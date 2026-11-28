@@ -15,7 +15,8 @@ hacer cada tipo de usuario en el sistema.
 
 Según RF-50, el sistema tiene **dos roles**: **Administrador** y **Cliente**. En una
 versión anterior del backlog aparecían también cajero y bodeguero, pero los quitamos
-porque no están en el SRS.
+porque no están en el SRS. En el Sprint 3 se pidió un tercer perfil, el **auditor**,
+que todavía es una propuesta (§ 5).
 
 Además de los dos roles, en la tabla aparece el **visitante**: alguien que entra a la
 tienda sin iniciar sesión. No es un rol en la base de datos (no tiene cuenta), pero
@@ -51,6 +52,7 @@ lo incluimos porque la tienda pública tiene que funcionar para esa persona.
 | Cambiar precios y márgenes (RF-51) y gestionar ofertas de descuento (aprobado #10) | ❌ | ❌ | ✅ | ✅ |
 | Registrar ingresos y salidas de mercancía (RF-13, RF-14) | ❌ | ❌ | ✅ | ✅ |
 | Registrar ventas y gestionar pedidos (estado, edición de líneas y pedidos manuales) | ❌ | ❌ | ✅ | ✅ |
+| Confirmar o rechazar un pago con SINPE Móvil y marcar «Pago recibido» en contra entrega y efectivo (HU-32) | ❌ | ❌ | ✅ | ✅ |
 | Consultar clientes y reportes | ❌ | ❌ | ✅ | ✅ |
 | Corregir los datos de un cliente (aprobado #3) | ❌ | ❌ | ✅ | ✅ |
 | Configurar tarifas de envío, datos fiscales y términos (aprobados #11 a #13) | ❌ | ❌ | ❌ | ✅ |
@@ -58,7 +60,7 @@ lo incluimos porque la tienda pública tiene que funcionar para esa persona.
 | Ver la bitácora de auditoría (RF-52) | ❌ | ❌ | ✅ | ✅ |
 
 Todavía no tienen ruta en el servidor: gestionar ofertas, consultar la lista de
-clientes y los reportes, corregir los datos de un cliente, y configurar tarifas, datos fiscales y
+clientes y los reportes, corregir los datos de un cliente, confirmar pagos (HU-32), y configurar tarifas, datos fiscales y
 términos. Se implementan en sprints posteriores; la matriz las incluye para que la
 regla quede definida desde ahora.
 
@@ -188,3 +190,49 @@ Cómo quedó (migración 016, SCRUM-119):
   desactivar.
 - `GET /api/admin/sesion` devuelve `esPropietario`, para que el panel muestre la
   gestión de empleados solo al dueño.
+
+---
+
+## 5. Auditor (propuesta, Sprint 3)
+
+El 26 de noviembre llegó un requerimiento extra: un **tercer perfil de usuario, el
+auditor** (HU-30). Todavía **no está implementado** y sus permisos no están
+confirmados con el cliente (ver
+[`cambios-siguiente-sprint.md`](../requerimientos/cambios-siguiente-sprint.md)). Esta
+es la propuesta con la que se trabaja mientras tanto. Cuando se confirme, el auditor
+pasa a ser una columna más de la matriz del § 2.
+
+La idea es que el auditor **revisa y no toca**: puede ver lo que pasó en el sistema,
+pero no puede cambiar nada. Si una cuenta de auditor se ve comprometida, nadie puede
+usarla para modificar datos.
+
+| Acción | Auditor |
+|---|:---:|
+| Ver la página de inicio y el catálogo | ✅ |
+| Ver y editar sus propios datos y cambiar su contraseña | ✅ |
+| Consultar la bitácora de auditoría con sus filtros (RF-52) | ✅ |
+| Consultar y exportar los reportes | ✅ |
+| Usar el carrito, hacer pedidos o tener saldo a favor | ❌ |
+| Agregar, editar, desactivar o eliminar productos y familias | ❌ |
+| Importar el catálogo, registrar mercancía, ventas o pedidos | ❌ |
+| Cambiar el estado o las líneas de un pedido | ❌ |
+| Confirmar o rechazar pagos | ❌ |
+| Configurar el negocio o administrar cuentas | ❌ |
+
+Cómo se aplicaría:
+
+- **En la base de datos:** una especialización nueva de `usuarios.usuario`,
+  `admin.auditor` (migración 027), con `activo` y quién la creó. Igual que con los
+  otros roles, el rol sale de la tabla donde está el usuario y no de una columna que
+  se pueda editar.
+- **En el servidor:** `ROLES.AUDITOR`. Las rutas de lectura de la bitácora y de
+  `/api/reportes` usan `exigirSesion → exigirRol(ADMINISTRADOR, AUDITOR)`; todas las
+  demás rutas del panel siguen con `exigirRol(ADMINISTRADOR)`, así que el auditor
+  recibe 403 y el intento queda en la bitácora como `acceso_denegado`. El propietario
+  crea, lista y desactiva las cuentas de auditor, como las de los empleados.
+- **En el cliente web:** un panel de solo lectura con la bitácora y los reportes, sin
+  botones de acciones. Igual que con las demás rutas, eso es solo la experiencia de
+  uso; la protección real es la del servidor.
+- **Inicios de sesión fallidos:** el mismo requerimiento pide que un intento con un
+  usuario válido y la contraseña incorrecta quede auditado (HU-28). El auditor es
+  quien consulta esos registros en la bitácora.

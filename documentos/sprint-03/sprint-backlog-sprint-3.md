@@ -2,7 +2,7 @@
 
 **Sprint:** 11 de noviembre - 4 de diciembre de 2026
 
-**Fecha:** 19 de noviembre de 2026
+**Fecha:** 19 de noviembre de 2026 · **Actualizado:** 27 de noviembre de 2026 (épica E9 y cambios en S3-25 y S3-40 por el requerimiento extra del 26/11; épica E10 por la retroalimentación de la demo del Sprint 2 del 10/11)
 
 **Meta del sprint:** cerrar el proyecto. Que el administrador pueda analizar el negocio con los 5 reportes obligatorios y 4 electivos (con filtros, gráficos y exportación), que las ventas viejas no cambien aunque después se modifique o se borre un producto o una familia, que lo importante (inicios de sesión, pagos y cambios en el panel) quede en la bitácora y que todo el ciclo funcione junto sin romper nada de los sprints anteriores.
 
@@ -10,7 +10,7 @@ Lo manejamos igual que en los sprints anteriores: cada historia es una épica en
 
 El alcance sale del PDF del Sprint 3 ("Reportes de negocio y cierre del sistema"). Como el PDF pide terminar lo pendiente antes de meter cosas nuevas, también entran las historias que quedaron a medias en el Sprint 2 y unos pendientes pequeños del backlog.
 
-Las claves de este documento (E1 a E8 para las épicas y S3-01 a S3-47 para las tareas) son provisionales; cuando lo carguemos en Jira las cambiamos por las claves SCRUM. Por ahora todas las tareas están en "Por hacer", menos S3-01, que es esta entrega.
+Las claves de este documento (E1 a E10 para las épicas y S3-01 a S3-56 para las tareas) son provisionales; cuando lo carguemos en Jira las cambiamos por las claves SCRUM. Por ahora todas las tareas están en "Por hacer", menos S3-01, que es esta entrega.
 
 ## 1. Resumen por historia
 
@@ -26,7 +26,13 @@ Puntos de historia en escala Fibonacci. Cada reporte es una historia, porque el 
 | E6 | HU-02, HU-12, HU-06, PB-03, PB-04 y PB-33 Pendientes de los sprints anteriores | 29 | 6 | HU-02 5 + HU-12 13 + HU-06 5 + PB-03 2 + PB-04 2 + PB-33 2 |
 | E7 | HU-29 Historial y seguimiento de pedidos del cliente | 5 | 2 | Nueva; profe, 13/10 |
 | E8 | Cierre del Sprint 3: pruebas, documentación, manual y entrega final | - | 12 | |
-| | **Total** | **89** | **47** | |
+| E9 | HU-30 Perfil de auditor | 5 | 4 | Nueva; requerimiento extra del 26/11 |
+| E10 | HU-31 y HU-32 Retroalimentación de la demo del Sprint 2 | 8 | 5 | Nuevas; HU-31 3 + HU-32 5 |
+| | **Total** | **102** | **56** | |
+
+El requerimiento extra del 26/11 trae dos cosas. El **perfil de auditor** es la épica nueva E9. La **auditoría de la contraseña fallida de un usuario válido** ya estaba dentro de HU-28, así que no suma puntos: se precisó la tarea S3-25 y se agregó su prueba a S3-40.
+
+La épica E10 junta dos observaciones de la demo del Sprint 2 (10/11) que no se habían pasado al backlog del 19/11: los montos ambiguos al editar un pedido pagado (HU-31) y la confirmación de los pagos con SINPE Móvil, efectivo y contra entrega (HU-32).
 
 ## 2. Prioridades y fechas clave
 
@@ -39,7 +45,8 @@ Las fechas aplican lo que acordamos en la retrospectiva del Sprint 2: decidir el
 | Jue 19 nov | Documentos de la lección asincrónica (S3-01), reunión de decisiones (S3-02) y solicitud de datos al cliente (S3-03) |
 | Dom 22 nov | Migraciones 024 (integridad histórica), 025 (existencia mínima) y 026 (bitácora) integradas en `develop` |
 | Lun 23 nov | Datos de prueba con volumen, vista base de las ventas y módulo de reportes en el servidor |
-| Jue 26 nov | Integración a mitad del sprint: los 5 reportes obligatorios funcionando de punta a punta en `develop`, con gráficos |
+| Jue 26 nov | Integración a mitad del sprint: los 5 reportes obligatorios funcionando de punta a punta en `develop`, con gráficos. Llega el requerimiento extra (auditor y contraseña fallida) |
+| Vie 27 nov | Permisos del auditor confirmados con el cliente (S3-48) |
 | Sáb 28 nov | Reportes electivos, exportación y auditoría integrados |
 | Dom 29 nov | Se congelan funcionalidades, solo correcciones |
 | Lun 30 nov | Diagrama ER, DDL y guía de instalación finales |
@@ -54,6 +61,7 @@ Las fechas aplican lo que acordamos en la retrospectiva del Sprint 2: decidir el
 | Joaquín Rodríguez | 13 |
 | Jeferson Marín | 11 |
 | Agustín Soto | 10 |
+| Por asignar | 9 (épicas E9 y E10) |
 
 En el Sprint 2 Jeferson tuvo 28 tareas, casi el doble que los demás. En este sprint repartimos mejor el servidor: Joaquín hace la matriz cliente x familia y el inventario valorizado, Juan el historial del cliente y los pedidos por estado, y Agustín la exportación, la bitácora de pedidos, el formulario de contacto y las existencias iniciales, de punta a punta.
 
@@ -113,7 +121,7 @@ El PDF pide al menos 3. Elegimos los reportes 7, 8 y 10 porque el modelo ya tien
 | Clave | Tarea | Responsable | Prio. | Límite | Depende de |
 |---|---|---|---|---|---|
 | S3-24 | [BD] Migración 026: bitácora con identificador propio, correo opcional (para registrar intentos con correos que no existen) y categoría del evento | Joaquín Rodríguez | Must | 22 nov | S3-02 |
-| S3-25 | [BE] Registrar en la bitácora el inicio y el cierre de sesión, los intentos fallidos y los bloqueos | Jeferson Marín | Must | 26 nov | S3-24 |
+| S3-25 | [BE] Registrar en la bitácora el inicio y el cierre de sesión, los intentos fallidos y los bloqueos. Desde el 26/11 es requisito explícito que **el intento con un usuario válido y la contraseña incorrecta quede auditado**, con el motivo «contraseña incorrecta» y separado de los correos sin cuenta. El registro no espera a la base antes de responder, para que la respuesta tarde lo mismo exista o no la cuenta, y nunca guarda la contraseña escrita | Jeferson Marín | Must | 26 nov | S3-24 |
 | S3-26 | [BE] Registrar los pagos (aprobado, rechazado, contra entrega y con crédito), las facturas emitidas y las funciones de administración que todavía no se registran | Jeferson Marín | Must | 27 nov | S3-24 |
 | S3-27 | [FE] Consulta de la bitácora con filtros por categoría, usuario y rango de fechas | Agustín Soto | Must | 28 nov | S3-24 |
 
@@ -143,7 +151,7 @@ El PDF pide al menos 3. Elegimos los reportes 7, 8 y 10 porque el modelo ya tien
 | S3-37 | [Docs] Guía para instalar y ejecutar el sistema desde el repositorio y los scripts (README y `database/guia.md`) | Jeferson Marín | Must | 30 nov | - |
 | S3-38 | [Docs] Pruebas funcionales de cada reporte con capturas de los filtros, el resultado, el gráfico y la exportación | Agustín Soto | Must | 1 dic | - |
 | S3-39 | [Docs] Verificación de totales contra consultas SQL directas (reportes 2 y 3) y prueba de integridad histórica, con ambas salidas | Joaquín Rodríguez | Must | 1 dic | S3-04 |
-| S3-40 | [Docs] Prueba de seguridad (un cliente no entra a los reportes) y prueba de regresión del flujo completo de los sprints anteriores | Juan Loaiza | Must | 1 dic | - |
+| S3-40 | [Docs] Prueba de seguridad (un cliente no entra a los reportes; el auditor recibe 403 en todo lo que cambia datos; una contraseña fallida de un usuario válido aparece en la bitácora) y prueba de regresión del flujo completo de los sprints anteriores | Juan Loaiza | Must | 1 dic | S3-25, S3-50 |
 | S3-41 | [Docs] Manual breve de usuario del módulo de reportes: cómo acceder, filtrar, interpretar y exportar cada reporte | Agustín Soto | Must | 1 dic | - |
 | S3-42 | [Docs] Demo interna (1 de diciembre) y guion de la demo final: el administrador gestiona productos y familias, un cliente compra y el administrador ve esa venta en los reportes | Juan Loaiza | Must | 1 dic | - |
 | S3-43 | [Docs] Historias de usuario y criterios de aceptación de cada reporte con su estado | Juan Loaiza | Must | 2 dic | S3-38 |
@@ -151,6 +159,29 @@ El PDF pide al menos 3. Elegimos los reportes 7, 8 y 10 porque el modelo ya tien
 | S3-45 | [Docs] Retrospectiva final del proyecto | Juan Loaiza | Must | 2 dic | - |
 | S3-46 | [Docs] Documento del Sprint 3: lo implementado, reportes elegidos y su justificación, estrategia de integridad histórica, cambios frente al Sprint 2, evidencias, backlogs, historias y retrospectiva | Juan Loaiza | Must | 2 dic | S3-36 a S3-45 |
 | S3-47 | [Docs] Jira al día: cerrar las épicas del Sprint 2 y las del Sprint 3 cuando terminan sus historias | Juan Loaiza | Must | 4 dic | - |
+
+### E9 - HU-30 Perfil de auditor
+
+Requerimiento extra del 26/11. El auditor es un tercer perfil de solo lectura: revisa la bitácora y los reportes y no cambia nada. Los permisos de estas tareas siguen la propuesta de [`matriz-permisos.md`](../diseño/matriz-permisos.md) § 5 hasta que el cliente los confirme (S3-48). Las tareas están por asignar.
+
+| Clave | Tarea | Responsable | Prio. | Límite | Depende de |
+|---|---|---|---|---|---|
+| S3-48 | [Docs] Confirmar con el cliente qué puede ver el auditor y quién crea su cuenta; actualizar `matriz-permisos.md` con la columna del auditor y anotar la decisión en `cambios-siguiente-sprint.md` | Por asignar | Must | 27 nov | - |
+| S3-49 | [BD] Migración 027: especialización `admin.auditor` (correo, activo, quién la creó), con prueba SQL de que una cuenta de auditor no puede registrar movimientos de inventario ni tener carrito | Por asignar | Must | 28 nov | S3-24, S3-48 |
+| S3-50 | [BE] Rol `auditor` en la sesión y en `exigirRol`; la bitácora y los reportes aceptan administrador o auditor, y todo lo que cambia datos sigue siendo solo del administrador; el propietario crea, lista y desactiva cuentas de auditor; pruebas de 401 y 403 por ruta | Por asignar | Must | 29 nov | S3-49 |
+| S3-51 | [FE] Panel del auditor de solo lectura (bitácora y reportes, sin botones de acciones) y su ruta protegida; en Configuración, el propietario crea la cuenta del auditor | Por asignar | Must | 30 nov | S3-50, S3-27 |
+
+### E10 - HU-31 y HU-32 Retroalimentación de la demo del Sprint 2
+
+Observaciones del 10/11 sobre lo que ya estaba hecho. No cambian el modelo de pedidos ni el de créditos: cambian lo que se le muestra al administrador y agregan el paso de confirmar un pago. Las tareas están por asignar.
+
+| Clave | Tarea | Responsable | Prio. | Límite | Depende de |
+|---|---|---|---|---|---|
+| S3-52 | [BE] Vista previa de un cambio a un pedido sin guardarlo: total actual y nuevo, monto pagado, crédito que se daría y diferencia por cobrar, con la misma regla de créditos que ya se aplica al guardar (PR #135); la respuesta del cambio guardado trae los mismos montos (HU-31) | Por asignar | Should | 29 nov | - |
+| S3-53 | [FE] Los diálogos de agregar, quitar, cambiar la cantidad y reemplazar muestran esos montos antes de confirmar; el aviso de éxito y el detalle del pedido muestran «pagado», «crédito otorgado» y «por cobrar» (HU-31) | Por asignar | Should | 30 nov | S3-52 |
+| S3-54 | [BD] Migración 028: en `pagos.pago`, el número de comprobante, quién confirmó o rechazó el pago, cuándo y el motivo del rechazo; con prueba SQL de que un pago aprobado no vuelve a pendiente (HU-32) | Por asignar | Should | 28 nov | - |
+| S3-55 | [BE] SINPE Móvil en la tienda queda «pendiente» con su comprobante hasta que un administrador lo confirma o lo rechaza; «Pago recibido» para contra entrega y efectivo; la factura se emite al confirmar; todo queda en la bitácora; filtro de pago por confirmar en el listado del panel (HU-32) | Por asignar | Should | 29 nov | S3-54 |
+| S3-56 | [FE] El checkout pide el número de comprobante de SINPE y muestra «pago por confirmar»; «Mis pedidos» muestra el estado del pago; en el detalle del pedido del panel, botones «Confirmar pago», «Rechazar pago» y «Pago recibido» con confirmación (HU-32) | Por asignar | Should | 30 nov | S3-55 |
 
 ## 4. Riesgos del sprint
 
@@ -161,4 +192,6 @@ El PDF pide al menos 3. Elegimos los reportes 7, 8 y 10 porque el modelo ya tien
 | Los reportes no muestran nada útil con pocos datos | Los datos de prueba (S3-04) cumplen el mínimo del PDF: 30 clientes, 200 pedidos y 3 meses |
 | El cliente no entrega a tiempo los datos fiscales, las tarifas o el correo del negocio | Se piden el 19 de noviembre (S3-03). Si no llegan antes del congelamiento, HU-12 y PB-04 se entregan con los datos de prueba y se documentan como pendientes del cliente |
 | Integrar todo al final, como nos pasó en el Sprint 2 | Los reportes obligatorios tienen que estar integrados el 26 de noviembre y el congelamiento es el 29 |
-| Es el último sprint y nos cae con exámenes | Si nos atrasamos, salen primero las tareas Could (S3-23) y después las Should (E7, S3-29, S3-30, S3-32 y S3-33) |
+| El requerimiento del auditor llegó el 26/11, tres días antes del congelamiento, y sus permisos no están definidos | Se acepta como excepción al congelamiento solo para E9 (la tarea del panel cierra el 30/11). Mientras el cliente no confirme, se implementa la propuesta de solo lectura, que es la más segura y la más fácil de ampliar después. La auditoría de la contraseña fallida va primero, porque ya estaba planificada en S3-25 |
+| La retroalimentación de la demo del Sprint 2 (10/11) no se pasó al backlog del 19/11 y se agregó el 27/11 | Entra como E10, con prioridad Should, y con la misma excepción al congelamiento que E9 (las tareas del cliente web cierran el 30/11). HU-31 va primero porque es más pequeña y solo cambia lo que se muestra. De aquí en adelante, la retroalimentación de cada revisión se anota el mismo día en `cambios-siguiente-sprint.md` |
+| Es el último sprint y nos cae con exámenes | Si nos atrasamos, salen primero las tareas Could (S3-23) y después las Should (E7, E10, S3-29, S3-30, S3-32 y S3-33) |

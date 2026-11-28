@@ -6,7 +6,7 @@ Estos son los reportes que vamos a hacer en el Sprint 3. Usamos la misma numerac
 
 ## Reglas que aplican a todos
 
-- **Acceso:** solo los ven las cuentas de administrador (incluidos los empleados), con el mismo inicio de sesión y manejo de sesiones del Sprint 2. Un cliente que entra a la ruta de un reporte recibe 403 y el intento queda en la bitácora; un visitante sin sesión recibe 401.
+- **Acceso:** solo los ven las cuentas de administrador (incluidos los empleados), con el mismo inicio de sesión y manejo de sesiones del Sprint 2. Un cliente que entra a la ruta de un reporte recibe 403 y el intento queda en la bitácora; un visitante sin sesión recibe 401. Desde el requerimiento extra del 26/11, el **auditor** (HU-30) también los consulta y los exporta, sin poder cambiar nada ([`matriz-permisos.md`](../diseño/matriz-permisos.md) § 5; falta que el cliente lo confirme).
 - **Filtros:** el rango de fechas es obligatorio en todos. Donde aplica se filtra también por familia, producto o cliente.
 - **Presentación:** tabla con encabezados claros, montos en dólares con formato de moneda y totales generales cuando corresponde.
 - **Gráficos:** 6 de los reportes llevan gráfico además de la tabla (el PDF pide al menos 3).

@@ -1,6 +1,6 @@
 # Product Backlog actualizado sprint 3
 
-**Fecha:** 19 de noviembre de 2026
+**Fecha:** 19 de noviembre de 2026 · **Actualizado:** 27 de noviembre de 2026 (requerimiento extra del 26/11: perfil de auditor y auditoría de contraseñas fallidas; retroalimentación de la demo del Sprint 2 del 10/11: montos al editar un pedido pagado y confirmación de pagos)
 
 **Cliente:** Daniel Cabezas
 
@@ -14,6 +14,12 @@ Partimos del Product Backlog al cierre del Sprint 2 (10 de noviembre) y lo actua
 - **Elemento nuevo:** PB-33 (existencias iniciales como movimiento), que sale de los pendientes del Sprint 2 y deja el inventario valorizado consistente con su historial.
 - **Se resuelve con un reporte:** PB-29 (umbral de alerta configurable) entra con el reporte 7 (HU-23), que agrega la existencia mínima por producto.
 - **Siguen en el Sprint 3 desde el Sprint 2:** HU-02 y HU-12, que quedaron parciales, y HU-06, PB-03 y PB-04, que no entraron. El PDF pide atender los pendientes antes de agregar funcionalidades nuevas.
+- **Requerimiento extra del 26/11:** llegaron dos pedidos nuevos para el proyecto:
+  - un **tercer perfil de usuario, el auditor**, que entra como historia nueva (HU-30);
+  - que **un intento de inicio de sesión con un usuario válido y la contraseña incorrecta quede auditado**. Ya estaba dentro de HU-28, pero ahora es un requisito explícito, así que HU-28 tiene un criterio propio para ese caso.
+- **Retroalimentación de la demo del Sprint 2 (10/11):** dos observaciones que no habían entrado al backlog del 19/11:
+  - **Mensajes ambiguos al editar un pedido pagado:** cuando el administrador agrega o quita productos, el sistema tiene que decir exactamente cuánto se pagó, cuánto crédito queda y cuánto falta por cobrar (HU-31);
+  - **Confirmar los pagos con SINPE Móvil o en efectivo:** tiene que haber algo con qué comprobar que el pago se recibió (HU-32). Se relaciona con PB-11.
 - **Pasan a trabajo futuro:** HU-13 (descuento por nivel de fidelidad) y lo que depende de ella (descuentos de PB-01, PB-13 y PB-25), la gestión de clientes en el panel (PB-20 a PB-22) y el carrito del administrador (PB-32). La justificación de cada una está en la sección 4.
 
 ## 2. Historias nuevas
@@ -136,11 +142,14 @@ Como administrador, quiero que los reportes de períodos pasados no cambien aunq
 
 Como propietario del negocio, quiero que las actividades importantes del sistema queden registradas, para saber quién hizo qué y cuándo si algo sale mal.
 
-- Épica: EP-07 Administración y seguridad - Prioridad: Alta (M) - 5 puntos - Sprint 3 - Amplía RF-52 - PDF del Sprint 3 sección b)
+- Épica: EP-07 Administración y seguridad - Prioridad: Alta (M) - 5 puntos - Sprint 3 - Amplía RF-52 - PDF del Sprint 3 sección b) - Requerimiento extra del 26/11 (contraseña fallida de un usuario válido)
 
 | Criterio |
 |---|
 | Dado que alguien inicia sesión, cierra sesión, falla la contraseña o queda bloqueado<br>Cuando consulto la bitácora<br>Entonces veo el evento con el correo usado y la fecha, aunque el correo no exista en el sistema |
+| Dado que alguien intenta entrar con el correo de una cuenta que existe y una contraseña incorrecta<br>Cuando un administrador o el auditor consulta la bitácora<br>Entonces ve el evento «inicio de sesión fallido» con el correo de esa cuenta, la fecha y la hora y el motivo «contraseña incorrecta», separado de los intentos con correos que no tienen cuenta |
+| Dado ese mismo intento fallido<br>Cuando el servidor le responde a quien intentó entrar<br>Entonces recibe el mismo mensaje «credenciales inválidas» de siempre y la respuesta tarda lo mismo exista o no la cuenta, y la contraseña que escribió no se guarda en ninguna parte, ni siquiera con hash |
+| Dado que una cuenta llega a 5 intentos fallidos y queda bloqueada<br>Cuando consulto la bitácora<br>Entonces veo cada intento fallido y el bloqueo, y también los intentos que llegaron mientras estaba bloqueada |
 | Dado que se procesa un pago (aprobado, rechazado, contra entrega o con crédito)<br>Cuando consulto la bitácora<br>Entonces veo el pago con su pedido, monto, resultado y fecha |
 | Dado que un administrador crea, modifica o elimina productos, familias, inventario, pedidos o empleados<br>Cuando consulto la bitácora<br>Entonces veo quién lo hizo, cuándo y el valor anterior y nuevo, y puedo filtrar por categoría, usuario y fechas |
 
@@ -155,6 +164,53 @@ Como cliente, quiero ver el historial de mis pedidos filtrado por los que vienen
 | Dado que tengo pedidos en varios estados<br>Cuando filtro por "En tránsito" o "Entregados"<br>Entonces solo veo los pedidos que están en ese estado |
 | Dado que abro uno de mis pedidos<br>Cuando lo consulto<br>Entonces veo cada estado por el que pasó con su fecha |
 | Dado que mi pedido está en tránsito<br>Cuando confirmo "Recibí mi pedido"<br>Entonces el pedido pasa a "entregado", queda en su historial y ya no puedo volver a confirmarlo |
+
+### HU-30 - Perfil de auditor
+
+Como propietario del negocio, quiero darle a una persona una cuenta de auditor que pueda revisar lo que pasa en el sistema sin poder cambiar nada, para que alguien de afuera controle las operaciones sin riesgo de que modifique datos.
+
+- Épica: EP-07 Administración y seguridad - Prioridad: Alta (M) - 5 puntos - Sprint 3 - Requerimiento extra del 26/11 - Relacionada con HU-28, RF-50 y RF-52
+
+Es un **tercer perfil**, aparte del administrador (que incluye a los empleados) y del cliente. Los permisos exactos todavía no los definió el cliente; los criterios de abajo siguen la propuesta de [`matriz-permisos.md`](../diseño/matriz-permisos.md) § 5 y se ajustan cuando se confirme.
+
+| Criterio |
+|---|
+| Dado que soy el propietario<br>Cuando creo una cuenta de auditor con nombre, correo y contraseña (con la misma política de contraseñas)<br>Entonces el auditor puede iniciar sesión, y la creación queda en la bitácora |
+| Dado que soy auditor<br>Cuando entro al sistema<br>Entonces veo un panel de solo lectura con la bitácora y los reportes, con sus filtros y su exportación, y sin botones para crear, editar, eliminar ni cambiar estados |
+| Dado que soy auditor<br>Cuando intento cualquier acción que cambia datos (por ejemplo editar un producto o cambiar el estado de un pedido), aunque escriba la ruta a mano<br>Entonces el servidor responde 403 y el intento queda en la bitácora como acceso denegado |
+| Dado que soy auditor<br>Cuando intento usar el carrito, comprar, importar el Excel o administrar cuentas<br>Entonces el sistema no me lo permite |
+| Dado que el propietario desactiva la cuenta del auditor<br>Cuando el auditor intenta entrar o usar una sesión abierta<br>Entonces ya no puede, y la cuenta no se borra para conservar lo que consultó |
+
+### HU-31 - Montos claros al editar un pedido pagado
+
+Como administrador, quiero ver cuánto se pagó, cuánto crédito se le da al cliente y cuánto falta por cobrar antes de agregar o quitar productos de un pedido ya pagado, para no equivocarme con el dinero del cliente.
+
+- Épica: EP-03 Carrito y pedidos - Prioridad: Media (S) - 3 puntos - Sprint 3 - Retroalimentación de la demo del Sprint 2 (10/11) - Amplía HU-17 y PB-31
+
+Hoy el diálogo para quitar un producto dice «lo cobrado queda como crédito a favor del cliente» sin decir cuánto, y desde la corrección del PR #135 ese crédito puede ser menor que el valor de la línea, o cero si el producto se agregó después y no se cobró. Al agregar un producto solo se avisa que «lo que se agregue no se cobra desde aquí», sin decir cuánto queda pendiente.
+
+| Criterio |
+|---|
+| Dado un pedido pagado<br>Cuando abro el diálogo para quitar un producto, bajar su cantidad o reemplazarlo<br>Entonces antes de confirmar veo el monto pagado, el total actual, el total nuevo y el crédito exacto que va a quedar a favor del cliente, que puede ser $0.00 |
+| Dado un pedido pagado<br>Cuando abro el diálogo para agregar un producto o subir su cantidad<br>Entonces antes de confirmar veo el monto pagado, el total nuevo y la diferencia que queda por cobrar |
+| Dado que confirmo el cambio<br>Cuando se guarda<br>Entonces el aviso dice el crédito otorgado o el monto por cobrar con los mismos números del diálogo, y el detalle del pedido muestra en todo momento «pagado», «crédito otorgado» y «por cobrar» |
+| Dado un pedido que no está pagado<br>Cuando lo edito<br>Entonces el diálogo solo muestra el total actual y el nuevo, sin hablar de crédito |
+
+### HU-32 - Confirmar los pagos con SINPE Móvil, efectivo y contra entrega
+
+Como administrador, quiero registrar el comprobante de un pago con SINPE Móvil y confirmar cuándo recibí el dinero en efectivo o contra entrega, para no despachar un pedido que todavía no se pagó.
+
+- Épica: EP-05 (la misma de HU-12 y PB-31) - Prioridad: Media (S) - 5 puntos - Sprint 3 - Retroalimentación de la demo del Sprint 2 (10/11) - Relacionada con PB-11, HU-12, RF-41 y RF-69
+
+Hoy el pago con SINPE Móvil en la tienda se aprueba solo, sin ningún comprobante. En las ventas manuales el efectivo, el datáfono y SINPE quedan aprobados apenas se registran. El pago contra entrega queda «pendiente», pero no hay forma de marcarlo como recibido, así que su factura nunca se emite.
+
+| Criterio |
+|---|
+| Dado que pago con SINPE Móvil en la tienda<br>Cuando confirmo la compra<br>Entonces el sistema me pide el número de comprobante de la transferencia, el pedido queda con el pago «por confirmar» y lo veo así en «Mis pedidos» |
+| Dado un pago con SINPE Móvil por confirmar<br>Cuando el administrador revisa el comprobante en el detalle del pedido y confirma que recibió el dinero<br>Entonces el pago pasa a aprobado, se emite la factura y queda en la bitácora quién lo confirmó y cuándo |
+| Dado que el comprobante no coincide o el dinero no llegó<br>Cuando el administrador rechaza el pago con un motivo<br>Entonces el pago queda rechazado, el pedido no se despacha y el motivo queda en la bitácora |
+| Dado un pedido contra entrega o una venta manual en efectivo<br>Cuando el administrador marca «Pago recibido» con el monto recibido<br>Entonces el pago pasa a aprobado, se emite la factura y queda en la bitácora |
+| Dado el listado de pedidos del panel<br>Cuando filtro por pago «por confirmar»<br>Entonces veo solo los pedidos que todavía esperan la confirmación de su pago |
 
 ### PB-33 - Existencias iniciales como movimiento
 
@@ -205,7 +261,10 @@ Prioridad MoSCoW entre paréntesis. Est. = puntos de historia.
 | HU-25 | Reporte 10: bitácora de modificaciones de pedidos | Alta (M) | 3 | S3 | **Nueva**, electiva. Planificada (E4). |
 | HU-26 | Reporte 6: productos más vendidos y sin movimiento | Baja (C) | 3 | S3 | **Nueva**, electiva. Planificada (E4) si sobra tiempo. |
 | HU-27 | Integridad histórica de las ventas | Alta (M) | 8 | S3 | **Nueva.** Planificada (E2). |
-| HU-28 | Logs de auditoría | Alta (M) | 5 | S3 | **Nueva.** Planificada (E5). |
+| HU-28 | Logs de auditoría | Alta (M) | 5 | S3 | **Nueva.** Planificada (E5). Desde el 26/11 incluye explícitamente la contraseña fallida de un usuario válido. |
+| HU-30 | Perfil de auditor | Alta (M) | 5 | S3 | **Nueva** (requerimiento extra del 26/11). Planificada (E9). Faltan confirmar sus permisos con el cliente. |
+| HU-31 | Montos claros al editar un pedido pagado | Media (S) | 3 | S3 | **Nueva** (demo del Sprint 2, 10/11). Planificada (E10). |
+| HU-32 | Confirmar los pagos con SINPE Móvil, efectivo y contra entrega | Media (S) | 5 | S3 | **Nueva** (demo del Sprint 2, 10/11). Planificada (E10). |
 | HU-29 | Historial y seguimiento de pedidos del cliente | Media (S) | 5 | S3 | **Nueva.** Planificada (E7). Absorbe PB-06 (historial) y lo que quedaba de HU-14. |
 | **Sprint 3: pendientes de los sprints anteriores** | | | | | |
 | HU-02 | Inicio de sesión con permisos por rol (cont.) | Alta (M) | 5 | S1 -> S3 | Parcial desde S2: falta probar el correo de recuperación con una bandeja real (E6). |
@@ -234,7 +293,7 @@ Prioridad MoSCoW entre paréntesis. Est. = puntos de historia.
 | PB-08 | Retiro programado de productos de temporada | Media (S) | 3 | - | Fuera del alcance inicial. |
 | PB-09 | Importación del archivo de clientes | Media (S) | 5 | - | Fuera del alcance inicial. |
 | PB-10 | Número de guía de despacho | Media (S) | 3 | - | Fuera del alcance inicial. |
-| PB-11 | Métodos de pago adicionales (SINPE, efectivo, datáfono) | Baja (C) | 5 | - | Emulados desde S2, sin integración real. |
+| PB-11 | Métodos de pago adicionales (SINPE, efectivo, datáfono) | Baja (C) | 5 | - | Emulados desde S2, sin integración real. La confirmación manual de SINPE, efectivo y contra entrega entra en S3 con HU-32. |
 | PB-12 | Notificación por correo del cambio de estado | Baja (C) | 3 | - | Fuera del alcance inicial. |
 | PB-14 | Respaldo automático de la base de datos | Muy baja (W) | 3 | - | Fuera del alcance inicial. |
 | PB-15 | Cupones de descuento con vigencia y tope de usos | Muy baja (W) | 5 | - | En suspenso desde el SRS. |
