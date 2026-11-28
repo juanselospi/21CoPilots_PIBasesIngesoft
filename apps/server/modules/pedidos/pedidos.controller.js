@@ -75,10 +75,17 @@ export class PedidosController {
     respuesta.json({ datos: aFactura(factura) });
   };
 
-  // GET / los pedidos del cliente con sesion
+  // GET /?estado los pedidos del cliente con sesion, sin estado salen todos
   listarMisPedidos = async (peticion, respuesta) => {
-    const pedidos = await this.#servicio.listarMisPedidos(peticion.usuario.correo);
+    const pedidos = await this.#servicio.listarMisPedidos(peticion.usuario.correo, peticion.query);
     respuesta.json({ datos: pedidos.map(aMiPedidoEnListado) });
+  };
+
+  // POST /:numCarrito/recibido, el cliente confirma que le llego el pedido
+  confirmarRecibido = async (peticion, respuesta) => {
+    const numCarrito = leerNumeroDeCarrito(peticion.params.numCarrito);
+    const pedido = await this.#servicio.confirmarRecibido(peticion.usuario.correo, numCarrito);
+    respuesta.json({ datos: aMiPedido(pedido) });
   };
 
   // GET /:numCarrito, el correo sale de la sesion asi que nadie puede ver el pedido de otro
