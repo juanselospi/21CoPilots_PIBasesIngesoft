@@ -119,10 +119,11 @@ export class CatalogoService {
       .filter((producto) => precioMin === null || producto.precioFinal >= precioMin)
       .filter((producto) => precioMax === null || producto.precioFinal <= precioMax)
       .sort((a, b) => ORDENES_DE_TIENDA[orden](a, b) || porSku(a, b));
+    const ordenados = conElCodigoExactoPrimero(filtrados, termino);
 
     return {
-      productos: filtrados.slice(desplazamiento, desplazamiento + limite),
-      total: filtrados.length,
+      productos: ordenados.slice(desplazamiento, desplazamiento + limite),
+      total: ordenados.length,
     };
   }
 
@@ -396,6 +397,15 @@ export const ORDENES_DE_ADMINISTRACION = Object.freeze({
 function porIngresoMasReciente(a, b) {
   const fecha = ({ ultimoIngreso }) => (ultimoIngreso ? new Date(ultimoIngreso).getTime() : 0);
   return fecha(b) - fecha(a);
+}
+
+// Si lo que buscaron es el codigo exacto de un producto, ese sale de primero sin importar el orden
+function conElCodigoExactoPrimero(productos, termino) {
+  if (!termino) return productos;
+  const codigo = termino.toUpperCase();
+  const exacto = productos.find(({ sku }) => sku.toUpperCase() === codigo);
+  if (!exacto) return productos;
+  return [exacto, ...productos.filter((producto) => producto !== exacto)];
 }
 
 /** Órdenes de la tienda; los empates van por SKU para que un producto no cambie de página. */

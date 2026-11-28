@@ -31,7 +31,7 @@ function Header({ categories, user, loadingSession, onLogOut, cartCount }) {
                 <Link to='/' className='header-logo'><Logo /></Link>
 
                 <form key={currentSearch} className='header-search' role='search' onSubmit={search}>
-                    <input type='search' name='q' aria-label='Buscar en la tienda' placeholder='Buscar en la tienda...' defaultValue={currentSearch} />
+                    <input type='search' name='q' aria-label='Buscar en la tienda por nombre o código' placeholder='Buscar por nombre o código...' defaultValue={currentSearch} />
                     <button type='submit' aria-label='Buscar'><Search size={20} /></button>
                 </form>
 
