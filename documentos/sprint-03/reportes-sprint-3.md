@@ -34,7 +34,7 @@ Cómo responden a las preguntas del PDF:
 | ¿Cómo se distribuyen las ventas entre las familias? | 2 y 5 |
 | ¿Qué margen real deja cada familia y cada producto? | 3 |
 | ¿Cómo evolucionan las ventas en el tiempo? | 4 |
-| ¿Los reportes siguen siendo correctos aunque un producto o una familia cambie después de la venta? | Todos, por la integridad histórica (HU-27); se demuestra en la prueba S3-39 |
+| ¿Los reportes siguen siendo correctos aunque un producto o una familia cambie después de la venta? | Todos, por la integridad histórica (HU-27); se demuestra en la prueba SCRUM-208 |
 
 ## Electivos elegidos
 
@@ -60,10 +60,10 @@ Cómo responden a las preguntas del PDF:
 
 | Cambio | Para qué | Tarea |
 |---|---|---|
-| Migración 024: nombre del producto, familia, costo unitario y margen configurado en cada línea del pedido, guardados al vender | Integridad histórica y margen real (reportes 1 a 6) | S3-09, S3-10 |
-| Migración 025: existencia mínima por producto | Reporte 7 | S3-19 |
-| Migración 026: bitácora con identificador propio, correo opcional y categoría del evento | Logs de auditoría y reporte 10 | S3-24 |
-| Vista base de las líneas de venta e índices por fecha del pedido | Una sola fuente para todos los reportes y desempeño | S3-05 |
+| Migración 024: nombre del producto, familia, costo unitario y margen configurado en cada línea del pedido, guardados al vender | Integridad histórica y margen real (reportes 1 a 6) | SCRUM-178, SCRUM-179 |
+| Migración 025: existencia mínima por producto | Reporte 7 | SCRUM-188 |
+| Migración 026: bitácora con identificador propio, correo opcional y categoría del evento | Logs de auditoría y reporte 10 | SCRUM-193 |
+| Vista base de las líneas de venta e índices por fecha del pedido | Una sola fuente para todos los reportes y desempeño | SCRUM-174 |
 
 El precio unitario y la tasa de impuesto ya se guardan en la línea desde el Sprint 2. Además, desde el Sprint 2 un producto con historial no se borra físicamente (queda "eliminado" y conserva sus ventas) y una familia con productos no se puede eliminar. La estrategia de integridad combina las dos opciones del PDF: guardar los datos en la línea del pedido e impedir el borrado físico de lo que tiene ventas.
 
@@ -71,31 +71,31 @@ El precio unitario y la tasa de impuesto ya se guardan en la línea desde el Spr
 
 | Parte | Responsable | Tarea |
 |---|---|---|
-| Vista base, índices y datos de prueba | Joaquín Rodríguez | S3-04, S3-05 |
-| Módulo de reportes en el servidor (rutas, filtros, casos vacíos) | Jeferson Marín | S3-06 |
-| Pantalla, filtros y gráficos | Agustín Soto | S3-07 |
-| Exportación a CSV y Excel | Agustín Soto | S3-08 |
-| Reportes 1 a 4 (servidor) | Jeferson Marín | S3-12 a S3-15 |
-| Reporte 5 (servidor) | Joaquín Rodríguez | S3-16 |
-| Reportes 1 a 3 (pantallas) | Agustín Soto | S3-17 |
-| Reportes 4 y 5 (pantallas) | Juan Loaiza | S3-18 |
-| Reporte 7 | Joaquín Rodríguez | S3-20 |
-| Reporte 8 | Juan Loaiza | S3-21 |
-| Reporte 10 | Agustín Soto | S3-22 |
-| Reporte 6 | Jeferson Marín | S3-23 |
-| Manual de usuario del módulo de reportes | Agustín Soto | S3-41 |
+| Vista base, índices y datos de prueba | Joaquín Rodríguez | SCRUM-173, SCRUM-174 |
+| Módulo de reportes en el servidor (rutas, filtros, casos vacíos) | Jeferson Marín | SCRUM-175 |
+| Pantalla, filtros y gráficos | Agustín Soto | SCRUM-176 |
+| Exportación a CSV y Excel | Agustín Soto | SCRUM-177 |
+| Reportes 1 a 4 (servidor) | Jeferson Marín | SCRUM-181 a SCRUM-184 |
+| Reporte 5 (servidor) | Joaquín Rodríguez | SCRUM-185 |
+| Reportes 1 a 3 (pantallas) | Agustín Soto | SCRUM-186 |
+| Reportes 4 y 5 (pantallas) | Juan Loaiza | SCRUM-187 |
+| Reporte 7 | Joaquín Rodríguez | SCRUM-189 |
+| Reporte 8 | Juan Loaiza | SCRUM-190 |
+| Reporte 10 | Agustín Soto | SCRUM-191 |
+| Reporte 6 | Jeferson Marín | SCRUM-192 |
+| Manual de usuario del módulo de reportes | Agustín Soto | SCRUM-210 |
 
 ## Cómo se verifica cada uno
 
 | # | Verificación |
 |---|---|
 | 1 | La suma de los montos de todos los clientes es igual al total de ventas del reporte 4 en el mismo período |
-| 2 | **Contra SQL directo (S3-39):** monto y unidades por familia comparados con una consulta sobre las líneas de los pedidos del período |
-| 3 | **Contra SQL directo (S3-39):** venta, costo y utilidad por familia comparados con una consulta sobre las líneas; el margen configurado coincide con el que tenía la familia al vender |
+| 2 | **Contra SQL directo (SCRUM-208):** monto y unidades por familia comparados con una consulta sobre las líneas de los pedidos del período |
+| 3 | **Contra SQL directo (SCRUM-208):** venta, costo y utilidad por familia comparados con una consulta sobre las líneas; el margen configurado coincide con el que tenía la familia al vender |
 | 4 | La variación de cada período coincide con el cálculo a mano a partir de los dos totales |
 | 5 | Los totales por fila coinciden con el reporte 1 y los totales por columna con el reporte 2 |
 | 7 | Las existencias de diez productos coinciden con `catalogo.producto.stock` (verificación de RF-45) |
 | 8 | El tiempo entre estados de un pedido coincide con las fechas de su historial |
 | 10 | Cada edición hecha a un pedido de prueba aparece con su usuario, fecha y valores |
-| Todos | **Integridad histórica (S3-39):** el reporte de un mes pasado da lo mismo antes y después de cambiar el costo o el margen de una familia y de eliminar o desactivar un producto |
-| Todos | **Seguridad (S3-40):** un cliente con sesión recibe 403 en la ruta de cada reporte |
+| Todos | **Integridad histórica (SCRUM-208):** el reporte de un mes pasado da lo mismo antes y después de cambiar el costo o el margen de una familia y de eliminar o desactivar un producto |
+| Todos | **Seguridad (SCRUM-209):** un cliente con sesión recibe 403 en la ruta de cada reporte |
