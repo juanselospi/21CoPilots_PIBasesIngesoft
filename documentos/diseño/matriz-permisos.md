@@ -151,6 +151,9 @@ configurar el negocio, que solo hace el propietario.
   | Propietario | `GET /api/admin/usuarios` | Listar administradores y empleados |
   | Propietario | `PATCH /api/admin/usuarios/:correo/activo` | Activar o desactivar un empleado |
 
+  Las cuatro rutas que editan las líneas de un pedido aceptan `?vistaPrevia=true`: hacen el
+  cambio, lo deshacen y solo responden los montos (pagado, crédito y por cobrar).
+
   Todo `/api/reportes` exige ser administrador, pero todavía no tiene rutas (HU-15).
   Las pruebas de rutas de cada módulo verifican el 401 y el 403.
 - **En la bitácora:** cada intento no autorizado publica el evento `acceso_denegado`

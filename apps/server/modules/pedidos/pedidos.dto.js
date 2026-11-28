@@ -183,3 +183,14 @@ export const aPedidoAdministrativo = (pedido) => ({
   estadosSiguientes: pedido.estadosSiguientes,
   lineasEditables: pedido.lineasEditables,
 });
+
+// Los montos de un cambio a las lineas, asi el panel dice que pasa con el dinero antes y despues de guardar
+export const aMontosDelCambio = (montos) => ({
+  totalActual: montos.totalActual,
+  totalNuevo: montos.totalNuevo,
+  pagado: montos.pagado,
+  credito: montos.credito,
+  creditoOtorgado: montos.creditoOtorgado,
+  porCobrar: montos.porCobrar,
+  moneda: "USD",
+});
