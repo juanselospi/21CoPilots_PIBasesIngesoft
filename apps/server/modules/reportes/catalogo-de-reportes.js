@@ -30,6 +30,13 @@ export const REPORTES = Object.freeze([
     consultar: (repositorio, filtros) => repositorio.ventasPorFamilia(filtros),
   },
   {
+    // Sin filtros responde una fila por familia; con familia o producto, una por producto
+    clave: "margen-por-familia",
+    titulo: "Margen por familia y por producto",
+    filtros: [FILTROS.familia, FILTROS.producto],
+    consultar: (repositorio, filtros) => repositorio.margen(filtros),
+  },
+  {
     // La clave que usa la pantalla «Reportes» (apps/client/src/utils/reportes.js)
     clave: "matriz-cliente-familia",
     titulo: "Matriz cliente × familia",

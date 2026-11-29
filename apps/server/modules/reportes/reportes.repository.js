@@ -7,6 +7,7 @@
  *
  *   ventasPorCliente()         HU-18, reporte 1
  *   ventasPorFamilia()         HU-19, reporte 2
+ *   margen()                   HU-20, reporte 3
  *   matrizClientePorFamilia()  HU-22, reporte 5
  *
  * POR IMPLEMENTAR
@@ -137,6 +138,79 @@ export class ReportesRepository {
         unidadesVendidas: sumar("unidadesVendidas"),
         montoVendido: sumar("montoVendido"),
         participacion: sumar("participacion"),
+      },
+    };
+  }
+
+  /**
+   * HU-20: venta, costo, utilidad y margen de cada familia o, al filtrar una
+   * familia o un producto, de cada producto. Todo sale de la línea del
+   * pedido, así un período pasado muestra el costo y el margen de entonces.
+   *
+   * El margen del motor de precios se suma sobre el costo (precio = costo ×
+   * (1 + margen)), así que el obtenido también se calcula sobre el costo
+   * para poder compararlos. El configurado se pondera por el costo de cada
+   * línea, porque el de la familia pudo cambiar dentro del período; si todo
+   * se vendió con el margen de la familia, los dos dan lo mismo.
+   * @returns `{ filas, totales }`; sin ventas, `totales` es null
+   */
+  async margen({ desde, hasta, familia = null, producto = null }) {
+    const porProducto = familia !== null || producto !== null;
+    // Las dos agrupaciones son fijas, así que no entra nada del usuario en el SQL
+    const agrupacion = porProducto
+      ? { columnas: `(array_agg(v.nombre_producto ORDER BY v.fecha DESC))[1] AS producto, v.sku`, grupo: "v.sku" }
+      : { columnas: "v.familia", grupo: "v.familia" };
+
+    const { rows } = await this.#pool.query(
+      `WITH grupos AS (
+         SELECT ${agrupacion.columnas},
+                sum(v.venta)                    AS venta,
+                sum(v.costo)                    AS costo,
+                sum(v.utilidad)                 AS utilidad,
+                sum(v.costo * v.margen_familia) AS costo_por_margen
+           FROM reportes.v_lineas_venta v
+          WHERE ${EN_EL_PERIODO}
+            AND ($3::text IS NULL OR v.familia = $3)
+            AND ($4::text IS NULL OR v.sku = $4)
+          GROUP BY ${agrupacion.grupo}
+       )
+       SELECT g.*,
+              round(100 * g.utilidad / nullif(g.costo, 0), 2)                         AS margen_obtenido,
+              round(g.costo_por_margen / nullif(g.costo, 0), 2)                       AS margen_configurado,
+              sum(g.venta) OVER ()                                                    AS total_venta,
+              sum(g.costo) OVER ()                                                    AS total_costo,
+              sum(g.utilidad) OVER ()                                                 AS total_utilidad,
+              round(100 * sum(g.utilidad) OVER () / nullif(sum(g.costo) OVER (), 0), 2) AS total_obtenido,
+              round(sum(g.costo_por_margen) OVER () / nullif(sum(g.costo) OVER (), 0), 2) AS total_configurado
+         FROM grupos g
+        ORDER BY g.venta DESC, ${porProducto ? "g.producto" : "g.familia"}`,
+      [desde, hasta, familia, producto]
+    );
+    if (rows.length === 0) return { filas: [], totales: null };
+
+    const numero = (valor) => (valor === null ? null : Number(valor));
+    const diferencia = (obtenido, configurado) =>
+      obtenido === null || configurado === null ? null : Math.round((obtenido - configurado) * 100) / 100;
+    const margenes = (obtenido, configurado) => ({
+      margenObtenido: numero(obtenido),
+      margenConfigurado: numero(configurado),
+      diferencia: diferencia(numero(obtenido), numero(configurado)),
+    });
+
+    const [primera] = rows;
+    return {
+      filas: rows.map((fila) => ({
+        ...(porProducto ? { producto: fila.producto, sku: fila.sku } : { familia: fila.familia }),
+        venta: Number(fila.venta),
+        costo: Number(fila.costo),
+        utilidad: Number(fila.utilidad),
+        ...margenes(fila.margen_obtenido, fila.margen_configurado),
+      })),
+      totales: {
+        venta: Number(primera.total_venta),
+        costo: Number(primera.total_costo),
+        utilidad: Number(primera.total_utilidad),
+        ...margenes(primera.total_obtenido, primera.total_configurado),
       },
     };
   }
