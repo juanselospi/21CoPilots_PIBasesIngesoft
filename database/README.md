@@ -156,7 +156,7 @@ database/
 ├── docker-compose.yml             PostgreSQL 17 (y Adminer opcional)
 ├── .env.example                   plantilla de variables (el .env real NO se sube)
 ├── .nvmrc                         versión de Node (22)
-├── migraciones/                   001 ... 022: un archivo por módulo, en orden de dependencias
+├── migraciones/                   001 ... 028: un archivo por módulo, en orden de dependencias
 ├── semillas/
 │   └── demo/                      usuarios, productos, mercancía, ofertas y pedidos de prueba
 ├── pruebas/                       pruebas SQL de las restricciones
@@ -188,6 +188,7 @@ database/
 | `020_cliente_sin_cuenta.sql` | `usuarios`, `clientes` | Cuenta «Venta sin cuenta» (C-25): los pedidos manuales para alguien sin cuenta van a su nombre, con el nombre real en `nombre_destinatario`; nadie puede entrar con ella |
 | `021_recuperacion_de_contrasena.sql` | `usuarios` | `RECUPERACION` (C-26): el hash del token de cada enlace para recuperar la contraseña, con vencimiento y fecha de uso (RF-54) |
 | `022_telefono_del_destinatario.sql` | `pedidos` | `PEDIDO` con el teléfono de quien compra sin cuenta, opcional (C-27) |
+| `028_confirmacion_de_pagos.sql` | `pagos` | `PAGO` con el comprobante de SINPE, quién lo confirmó o rechazó, cuándo y el motivo del rechazo; un pago aprobado o rechazado no cambia de estado (C-29, HU-32) |
 
 ---
 
