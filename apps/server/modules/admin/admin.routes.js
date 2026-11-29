@@ -14,8 +14,11 @@
  * POST   /usuarios                 solo el propietario
  * GET    /usuarios                 solo el propietario
  * PATCH  /usuarios/:correo/activo  solo el propietario
+ * POST   /auditores                 solo el propietario
+ * GET    /auditores                 solo el propietario
+ * PATCH  /auditores/:correo/activo  solo el propietario
  * PATCH  /parametros
- * GET    /bitacora
+ * GET    /bitacora                 administrador o auditor
  * POST   /importaciones
  * GET    /importaciones/plantilla
  *
@@ -31,6 +34,8 @@ export function crearRutasDeAdmin(controlador, { exigirRol, exigirPropietario, r
   const soloAdministrador = [exigirSesion, exigirRol(ROLES.ADMINISTRADOR)];
   // Los empleados también son administradores, pero no crean cuentas
   const soloPropietario = [exigirSesion, exigirPropietario];
+  // El auditor solo lee: entra a lo que no cambia datos
+  const administradorOAuditor = [exigirSesion, exigirRol(ROLES.ADMINISTRADOR, ROLES.AUDITOR)];
 
   rutas.post("/sesion", asincrono(controlador.iniciarSesion));
 
@@ -56,11 +61,15 @@ export function crearRutasDeAdmin(controlador, { exigirRol, exigirPropietario, r
   );
   rutas.get("/importaciones/plantilla", ...soloAdministrador, controlador.descargarPlantilla);
 
-  rutas.get("/bitacora", ...soloAdministrador, asincrono(controlador.listarBitacora));
+  rutas.get("/bitacora", ...administradorOAuditor, asincrono(controlador.listarBitacora));
 
   rutas.post("/usuarios", ...soloPropietario, asincrono(controlador.crearEmpleado));
   rutas.get("/usuarios", ...soloPropietario, asincrono(controlador.listarAdministradores));
   rutas.patch("/usuarios/:correo/activo", ...soloPropietario, asincrono(controlador.cambiarActivo));
+
+  rutas.post("/auditores", ...soloPropietario, asincrono(controlador.crearAuditor));
+  rutas.get("/auditores", ...soloPropietario, asincrono(controlador.listarAuditores));
+  rutas.patch("/auditores/:correo/activo", ...soloPropietario, asincrono(controlador.cambiarActivoDeAuditor));
 
   return rutas;
 }

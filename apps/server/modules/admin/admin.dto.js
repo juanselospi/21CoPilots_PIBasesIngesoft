@@ -42,6 +42,14 @@ export const aResultadoDeImportacion = (resultado, reporte = null) => ({
   },
 });
 
+/** Una cuenta de auditor para la pantalla de Configuración. */
+export const aAuditor = (cuenta) => ({
+  correo: cuenta.correo,
+  nombre: cuenta.nombre,
+  activo: cuenta.activo,
+  creadoPor: cuenta.creadoPor,
+});
+
 /** Fila de la bitácora para el panel. */
 export const aRegistroDeBitacora = (registro) => ({
   fecha: registro.fecha,

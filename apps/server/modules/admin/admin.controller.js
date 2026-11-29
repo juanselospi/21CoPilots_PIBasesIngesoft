@@ -8,7 +8,7 @@ import {
   borrarCookieDeSesion,
   escribirCookieDeSesion,
 } from "../../shared/http/autenticacion.js";
-import { aAdministrador, aUsuario, aResultadoDeImportacion, aRegistroDeBitacora } from "./admin.dto.js";
+import { aAdministrador, aAuditor, aUsuario, aResultadoDeImportacion, aRegistroDeBitacora } from "./admin.dto.js";
 import { CAMPO_DEL_ARCHIVO } from "./importacion/recibir-excel.js";
 import { RUTA_DE_LA_PLANTILLA } from "./importacion/columnas.js";
 import { generarReporteDeRechazos } from "./importacion/reporte-de-rechazos.js";
@@ -144,6 +144,26 @@ export class AdminController {
       responsable: peticion.usuario.correo,
     });
     respuesta.json({ datos: aAdministrador(cuenta) });
+  };
+
+  // POST /auditores con { nombre, correo, contrasena }, solo el propietario
+  crearAuditor = async (peticion, respuesta) => {
+    const cuenta = await this.#servicio.crearAuditor(peticion.body ?? {}, { responsable: peticion.usuario.correo });
+    respuesta.status(201).json({ datos: aAuditor(cuenta) });
+  };
+
+  // GET /auditores, solo el propietario
+  listarAuditores = async (_peticion, respuesta) => {
+    const cuentas = await this.#servicio.listarAuditores();
+    respuesta.json({ datos: cuentas.map(aAuditor) });
+  };
+
+  // PATCH /auditores/:correo/activo con { activo }, solo el propietario
+  cambiarActivoDeAuditor = async (peticion, respuesta) => {
+    const cuenta = await this.#servicio.cambiarActivoDeAuditor(peticion.params.correo, peticion.body ?? {}, {
+      responsable: peticion.usuario.correo,
+    });
+    respuesta.json({ datos: aAuditor(cuenta) });
   };
 
   // GET / importaciones/ plantilla de descarga

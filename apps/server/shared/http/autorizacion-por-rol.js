@@ -5,7 +5,7 @@
  * eslabón que protege una ruta (Chain of Responsibility).
  *
  * El rol no es una columna: sale de la tabla donde este el correo del usuario,
- * admin.administrador o clientes.cliente.
+ * admin.administrador, admin.auditor o clientes.cliente.
  */
 
 import { NoAutorizado } from "../errores/errores-de-dominio.js";
@@ -13,6 +13,8 @@ import { EVENTOS } from "../eventos/eventos-de-dominio.js";
 
 export const ROLES = Object.freeze({
   ADMINISTRADOR: "administrador",
+  // Revisa y no toca: lee la bitácora y los reportes, todo lo demás le da 403
+  AUDITOR: "auditor",
   CLIENTE: "cliente",
 });
 

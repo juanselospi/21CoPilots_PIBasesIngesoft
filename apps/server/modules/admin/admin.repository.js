@@ -1,25 +1,28 @@
 /**
  * CAPA DE PERSISTENCIA: Repositorio de administración.
  *
- * Escribe en `usuarios.usuario`, `usuarios.sesion` y `admin.administrador`.
+ * Escribe en `usuarios.usuario`, `usuarios.sesion`, `admin.administrador` y `admin.auditor`.
  * El usuario se identifica por su correo, que la base guarda en minusculas y sin espacios.
- * El rol no es una columna, sale de si el correo esta en admin.administrador o en clientes.cliente.
+ * El rol no es una columna, sale de si el correo esta en admin.administrador, admin.auditor o clientes.cliente.
  *
  * La contraseña llega ya transformada con hash; este repositorio jamás recibe ni devuelve una contraseña en limpio.
  */
 
 import { enTransaccion } from "../../shared/db/unidad-de-trabajo.js";
 
-// Una cuenta de administrador desactivada ya no tiene ese rol
+// Una cuenta de administrador o de auditor desactivada ya no tiene ese rol.
+// Si una cuenta tiene varios, gana el que más puede hacer
 const ROL_DEL_USUARIO = `
        CASE WHEN a.correo_usuario IS NOT NULL AND a.activo THEN 'administrador'
+            WHEN au.correo_usuario IS NOT NULL AND au.activo THEN 'auditor'
             WHEN c.correo_usuario IS NOT NULL THEN 'cliente'
        END AS rol,
        coalesce(a.es_propietario AND a.activo, false) AS "esPropietario"`;
 
 const ESPECIALIZACIONES_DEL_USUARIO = `
-  LEFT JOIN admin.administrador a ON a.correo_usuario = u.correo
-  LEFT JOIN clientes.cliente    c ON c.correo_usuario = u.correo`;
+  LEFT JOIN admin.administrador a  ON a.correo_usuario  = u.correo
+  LEFT JOIN admin.auditor       au ON au.correo_usuario = u.correo
+  LEFT JOIN clientes.cliente    c  ON c.correo_usuario  = u.correo`;
 
 export class AdminRepository {
   #pool;
@@ -163,6 +166,56 @@ export class AdminRepository {
   }
 
   /**
+   * Crea el usuario y su cuenta de auditor.
+   * @returns false si el correo ya tiene un usuario
+   */
+  async crearAuditor({ nombre, correo, contrasenaHash, creadoPor }) {
+    return enTransaccion(this.#pool, async (cliente) => {
+      const { rowCount } = await cliente.query(
+        `INSERT INTO usuarios.usuario (correo, contrasena, nombre) VALUES ($1, $2, $3)
+         ON CONFLICT (correo) DO NOTHING`,
+        [correo, contrasenaHash, nombre]
+      );
+      if (rowCount === 0) return false;
+
+      await cliente.query(`INSERT INTO admin.auditor (correo_usuario, creado_por) VALUES ($1, $2)`, [correo, creadoPor]);
+      return true;
+    });
+  }
+
+  async listarAuditores() {
+    const { rows } = await this.#pool.query(
+      `SELECT u.correo, u.nombre, au.activo, au.creado_por
+         FROM admin.auditor au
+         JOIN usuarios.usuario u ON u.correo = au.correo_usuario
+        ORDER BY u.nombre`
+    );
+    return rows.map(aAuditor);
+  }
+
+  async buscarAuditor(correo) {
+    const { rows } = await this.#pool.query(
+      `SELECT u.correo, u.nombre, au.activo, au.creado_por
+         FROM admin.auditor au
+         JOIN usuarios.usuario u ON u.correo = au.correo_usuario
+        WHERE au.correo_usuario = $1`,
+      [correo]
+    );
+    return rows[0] ? aAuditor(rows[0]) : null;
+  }
+
+  /** Igual que con los empleados: al desactivar se cierran sus sesiones. */
+  async cambiarActivoDeAuditor(correo, activo) {
+    await this.#pool.query(
+      `WITH cambio AS (
+         UPDATE admin.auditor SET activo = $2 WHERE correo_usuario = $1
+       )
+       DELETE FROM usuarios.sesion WHERE correo_usuario = $1 AND NOT $2`,
+      [correo, activo]
+    );
+  }
+
+  /**
    * RF-54: guarda el hash de un enlace nuevo. Los que la persona había pedido
    * antes y no usó dejan de servir, así solo vale el último correo.
    */
@@ -263,6 +316,13 @@ export class AdminRepository {
     };
   }
 }
+
+const aAuditor = (fila) => ({
+  correo: fila.correo,
+  nombre: fila.nombre,
+  activo: fila.activo,
+  creadoPor: fila.creado_por,
+});
 
 const aAdministrador = (fila) => ({
   correo: fila.correo,
