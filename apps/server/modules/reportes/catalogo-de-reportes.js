@@ -14,4 +14,50 @@
  *   }
  */
 
-export const REPORTES = Object.freeze([]);
+import { FILTROS } from "./validar-consulta-de-reporte.js";
+
+export const REPORTES = Object.freeze([
+  {
+    clave: "cliente-por-familia",
+    titulo: "Matriz cliente × familia",
+    filtros: [FILTROS.cliente, FILTROS.familia],
+    consultar: async (repositorio, filtros) => acomodarMatriz(await repositorio.matrizClientePorFamilia(filtros)),
+  },
+]);
+
+/**
+ * HU-22 (reporte 5): pasa los grupos que calculó la base a una tabla
+ * cruzada. No suma nada: las celdas, los totales por fila, por columna y el
+ * general vienen de la consulta.
+ *   filas:   una por cliente, de mayor a menor total, con el monto de cada
+ *            familia (0 si no compró) y su total
+ *   totales: las familias en orden alfabético (las columnas), el total de
+ *            cada una y el general
+ * @param grupos `{ correoCliente, nombreCliente, familia, monto }`, con
+ *   `correoCliente` o `familia` en null en los totales
+ */
+export function acomodarMatriz(grupos) {
+  const celdas = grupos.filter((g) => g.correoCliente !== null && g.familia !== null);
+  if (celdas.length === 0) return { filas: [], totales: null };
+
+  const familias = grupos
+    .filter((g) => g.correoCliente === null && g.familia !== null)
+    .map((g) => g.familia)
+    .sort((a, b) => a.localeCompare(b, "es"));
+  const enCero = () => Object.fromEntries(familias.map((familia) => [familia, 0]));
+
+  const filas = grupos
+    .filter((g) => g.correoCliente !== null && g.familia === null)
+    .map((g) => ({ correoCliente: g.correoCliente, nombreCliente: g.nombreCliente, porFamilia: enCero(), total: g.monto }));
+  const filaDe = new Map(filas.map((fila) => [fila.correoCliente, fila]));
+  for (const celda of celdas) filaDe.get(celda.correoCliente).porFamilia[celda.familia] = celda.monto;
+
+  // De mayor a menor; los empates por nombre, para que el orden no cambie
+  filas.sort((a, b) => b.total - a.total || a.nombreCliente.localeCompare(b.nombreCliente, "es"));
+
+  const porFamilia = enCero();
+  for (const g of grupos) if (g.correoCliente === null && g.familia !== null) porFamilia[g.familia] = g.monto;
+  const general = grupos.find((g) => g.correoCliente === null && g.familia === null).monto;
+
+  return { filas, totales: { familias, porFamilia, general } };
+}
