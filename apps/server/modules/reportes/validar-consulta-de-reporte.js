@@ -4,6 +4,7 @@
  */
 
 import { crearValidacion, texto } from "../../shared/validacion/validar-campos.js";
+import { CANALES } from "../pedidos/administracion/validar-consulta-de-pedidos.js";
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -17,6 +18,7 @@ export const FILTROS = Object.freeze({
   cliente: "cliente",
   top: "top",
   agrupacion: "agrupacion",
+  canal: "canal",
 });
 
 // "2026-02-30" pasa el patrón pero no existe; así se descarta
@@ -87,6 +89,14 @@ export function validarConsultaDeReporte(consulta = {}, filtrosDelReporte = []) 
       validacion.anotar("agrupacion", `La agrupación tiene que ser ${AGRUPACIONES.join(", ")}.`);
     }
     filtros.agrupacion = agrupacion;
+  }
+
+  if (acepta(FILTROS.canal)) {
+    const canal = leer("canal")?.toLowerCase() ?? null;
+    if (canal !== null && !CANALES.includes(canal)) {
+      validacion.anotar("canal", `El canal tiene que ser ${CANALES.join(", ")}.`);
+    }
+    filtros.canal = canal;
   }
 
   validacion.lanzarSiHayProblemas();

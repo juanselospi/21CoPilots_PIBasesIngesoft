@@ -8,6 +8,7 @@
  *   ventasPorCliente()         HU-18, reporte 1
  *   ventasPorFamilia()         HU-19, reporte 2
  *   margen()                   HU-20, reporte 3
+ *   ventasPorPeriodo()         HU-21, reporte 4
  *   matrizClientePorFamilia()  HU-22, reporte 5
  *
  * POR IMPLEMENTAR
@@ -26,6 +27,9 @@ const ZONA_HORARIA_DE_LA_TIENDA = "America/Costa_Rica";
 const EN_EL_PERIODO = `
       v.fecha >= ($1::date)::timestamp AT TIME ZONE '${ZONA_HORARIA_DE_LA_TIENDA}'
   AND v.fecha <  ($2::date + 1)::timestamp AT TIME ZONE '${ZONA_HORARIA_DE_LA_TIENDA}'`;
+
+// La unidad de date_trunc de cada agrupación del reporte 4
+const UNIDAD_DE_AGRUPACION = Object.freeze({ dia: "day", semana: "week", mes: "month" });
 
 export class ReportesRepository {
   #pool;
@@ -211,6 +215,65 @@ export class ReportesRepository {
         costo: Number(primera.total_costo),
         utilidad: Number(primera.total_utilidad),
         ...margenes(primera.total_obtenido, primera.total_configurado),
+      },
+    };
+  }
+
+  /**
+   * HU-21: monto y pedidos de cada día, semana (de lunes a domingo) o mes
+   * del período, con la variación respecto al anterior. Los que no tienen
+   * ventas salen con 0, para que el gráfico no se salte fechas. Sin período
+   * anterior, o si el anterior vendió 0, la variación queda vacía.
+   * La primera semana o el primer mes pueden empezar antes de `desde`: se
+   * nombran por su primer día, pero solo suman las ventas desde `desde`.
+   * @returns `{ filas, totales }`; si no hay ninguna venta, sin filas
+   */
+  async ventasPorPeriodo({ desde, hasta, agrupacion = "dia", familia = null, canal = null }) {
+    const unidad = UNIDAD_DE_AGRUPACION[agrupacion];
+    const { rows } = await this.#pool.query(
+      `WITH periodos AS (
+         SELECT generate_series(date_trunc($3, $1::date::timestamp),
+                                date_trunc($3, $2::date::timestamp),
+                                ('1 ' || $3)::interval)::date AS periodo
+       ),
+       ventas AS (
+         SELECT date_trunc($3, v.fecha AT TIME ZONE '${ZONA_HORARIA_DE_LA_TIENDA}')::date AS periodo,
+                sum(v.venta)                                   AS monto,
+                count(DISTINCT (v.correo_cliente, v.num_carrito)) AS pedidos
+           FROM reportes.v_lineas_venta v
+          WHERE ${EN_EL_PERIODO}
+            AND ($4::text IS NULL OR v.familia = $4)
+            AND ($5::text IS NULL OR v.canal = $5)
+          GROUP BY 1
+       ),
+       serie AS (
+         SELECT p.periodo, coalesce(v.monto, 0) AS monto, coalesce(v.pedidos, 0) AS pedidos
+           FROM periodos p
+           LEFT JOIN ventas v USING (periodo)
+       )
+       SELECT s.periodo::text AS periodo,
+              s.monto,
+              s.pedidos,
+              round(100 * (s.monto - lag(s.monto) OVER w) / nullif(lag(s.monto) OVER w, 0), 2) AS variacion
+         FROM serie s
+       WINDOW w AS (ORDER BY s.periodo)
+        ORDER BY s.periodo`,
+      [desde, hasta, unidad, familia, canal]
+    );
+    // Un período solo con ceros se trata como «sin ventas», con su mensaje
+    if (rows.every((fila) => Number(fila.pedidos) === 0)) return { filas: [], totales: null };
+
+    const filas = rows.map((fila) => ({
+      periodo: fila.periodo,
+      montoVendido: Number(fila.monto),
+      cantidadDePedidos: Number(fila.pedidos),
+      variacion: fila.variacion === null ? null : Number(fila.variacion),
+    }));
+    return {
+      filas,
+      totales: {
+        montoVendido: Math.round(filas.reduce((suma, fila) => suma + fila.montoVendido * 100, 0)) / 100,
+        cantidadDePedidos: filas.reduce((suma, fila) => suma + fila.cantidadDePedidos, 0),
       },
     };
   }
