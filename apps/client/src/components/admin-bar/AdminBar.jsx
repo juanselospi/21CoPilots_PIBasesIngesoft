@@ -15,6 +15,7 @@ const sections = [
     { to: '/admin/mercancia', label: 'Mercancía' },
     { to: '/admin/ventas', label: 'Ventas' },
     { to: '/admin/pedidos', label: 'Pedidos' },
+    { to: '/admin/reportes', label: 'Reportes' },
     { to: '/admin/configuracion', label: 'Configuración' },
 ]
 

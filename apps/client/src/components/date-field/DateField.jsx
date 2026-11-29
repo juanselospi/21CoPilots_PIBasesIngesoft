@@ -101,8 +101,8 @@ function Calendar({ value, onSelect }) {
 // Campo de fecha del panel con la identidad de DC Hobbies; reemplaza a <input type='date'>, cuyo calendario
 // lo dibuja el navegador y no se puede pintar. `value` y `onChange` usan texto 'AAAA-MM-DD' ('' sin fecha).
 // `label` nombra el campo para el lector de pantalla. Radix pone el portal, el cierre con Escape o clic afuera
-// y devolver el foco al campo al cerrar.
-function DateField({ value, onChange, label, className = '' }) {
+// y devolver el foco al campo al cerrar. Las demás props (aria-invalid, aria-describedby…) van al botón.
+function DateField({ value, onChange, label, className = '', ...triggerProps }) {
     const [open, setOpen] = useState(false)
 
     const select = (date) => {
@@ -116,6 +116,7 @@ function DateField({ value, onChange, label, className = '' }) {
                 type='button'
                 className={`control date-field-trigger ${className}`.trim()}
                 aria-label={`${label}: ${value ? fechaLarga(value) : 'sin fecha'}`}
+                {...triggerProps}
             >
                 <span className={value ? undefined : 'date-field-placeholder'}>{value ? fechaCorta(value) : 'Elegir fecha'}</span>
                 <CalendarDays size={16} className='date-field-icon' aria-hidden='true' />

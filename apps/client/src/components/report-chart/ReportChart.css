@@ -1,0 +1,178 @@
+/* Gráfico de los reportes (ReportChart.jsx); los colores de las series son --grafico-N de tokens.css */
+
+.report-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-tarjeta);
+  background: var(--color-superficie);
+}
+
+.report-chart-title {
+  color: var(--color-texto);
+  font-size: var(--texto-general);
+  font-weight: 700;
+}
+
+/* La caja que se mide; el tooltip se ubica dentro de ella */
+.report-chart-plot {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  touch-action: pan-y;
+}
+
+.report-chart-plot svg {
+  display: block;
+  overflow: visible;
+}
+
+/* Textos del gráfico: siempre con los colores de texto, nunca con el de la serie */
+.report-chart text {
+  fill: var(--color-texto-suave);
+  font-family: var(--fuente-texto);
+  font-size: var(--texto-etiqueta);
+  font-variant-numeric: tabular-nums;
+}
+
+.report-chart .report-chart-value {
+  fill: var(--color-texto);
+  font-weight: 700;
+}
+
+.report-chart-grid line {
+  stroke: var(--color-borde);
+  stroke-width: 1;
+}
+
+.report-chart .report-chart-baseline {
+  stroke: var(--color-texto-suave);
+  stroke-width: 1;
+}
+
+.report-chart-line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.report-chart-area {
+  opacity: 0.1;
+}
+
+/* Anillo del color del fondo para que el punto se lea encima de la línea */
+.report-chart-dot {
+  stroke: var(--color-superficie);
+  stroke-width: 2;
+}
+
+.report-chart-crosshair {
+  stroke: var(--color-texto-suave);
+  stroke-width: 1;
+}
+
+/* Separación de 2px entre las porciones del pastel */
+.report-chart-slice {
+  stroke: var(--color-superficie);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+/* Zona invisible, más grande que la marca, que activa el tooltip */
+.report-chart-hit {
+  fill: transparent;
+  cursor: crosshair;
+}
+
+/* Leyenda: en fila arriba del gráfico; la del pastel va en columna al lado */
+.report-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-texto);
+  font-size: var(--texto-pequeno);
+}
+
+.report-chart-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.report-chart-legend-column {
+  flex-direction: column;
+  flex: 0 1 340px;
+  min-width: 0;
+}
+
+.report-chart-legend-name {
+  overflow-wrap: anywhere;
+}
+
+.report-chart-legend-value {
+  margin-left: auto;
+  padding-left: 8px;
+  color: var(--color-texto-suave);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.report-chart-swatch {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+/* Pastel y leyenda lado a lado; en el celular la leyenda baja */
+.report-chart-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+
+.report-chart-tooltip {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 220px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-control);
+  background: var(--color-superficie);
+  box-shadow: var(--sombra);
+  color: var(--color-texto);
+  font-size: var(--texto-pequeno);
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 8px));
+}
+
+.report-chart-tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.report-chart-tooltip-value {
+  margin-left: auto;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.report-chart-note,
+.report-chart-empty {
+  margin: 0;
+  color: var(--color-texto-suave);
+  font-size: var(--texto-pequeno);
+}

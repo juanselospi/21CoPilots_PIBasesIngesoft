@@ -1,0 +1,154 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {
+    columnasDelReporte, consultaDelReporte, datosDelGrafico, etiquetaDeCampo, formatearEje, formatearValor, leerConsultaDeReportes,
+    parametrosAlCambiarDeReporte, periodoPorDefecto, presentacionDe, totalesDelReporte, validarFiltrosDeReporte, valorDeCelda,
+} from './reportes.js'
+
+const MENU = [
+    { clave: 'ventas-por-cliente', titulo: 'Ventas por cliente', filtros: ['cliente', 'top'] },
+    { clave: 'ventas-por-periodo', titulo: 'Ventas por período', filtros: ['agrupacion', 'familia'] },
+]
+
+const sinEspacios = (texto) => texto.replace(/\s/g, ' ')
+
+test('lee el reporte y los filtros de la URL e ignora lo que no sirve', () => {
+    const { reporte, valores } = leerConsultaDeReportes(
+        new URLSearchParams('reporte=ventas-por-cliente&desde=2026-11-01&hasta=2026-02-30&top=5&familia=Legos'),
+        MENU,
+    )
+    assert.equal(reporte.clave, 'ventas-por-cliente')
+    // La fecha que no existe se descarta y la familia no es un filtro de este reporte
+    assert.deepEqual(valores, { desde: '2026-11-01', hasta: '', cliente: '', top: '5' })
+
+    const alReves = leerConsultaDeReportes(new URLSearchParams('reporte=x&desde=2026-11-30&hasta=2026-11-01'), MENU)
+    assert.equal(alReves.reporte, null)
+    assert.deepEqual(alReves.valores, { desde: '2026-11-30', hasta: '' })
+})
+
+test('el período es obligatorio y los filtros se validan como en el servidor', () => {
+    assert.deepEqual(Object.keys(validarFiltrosDeReporte({ desde: '', hasta: '' })), ['desde', 'hasta'])
+    assert.ok(validarFiltrosDeReporte({ desde: '2026-11-30', hasta: '2026-11-01' }).hasta)
+    assert.deepEqual(
+        Object.keys(validarFiltrosDeReporte({ desde: '2026-11-01', hasta: '2026-11-30', cliente: 'ana', top: '101' }, ['cliente', 'top'])),
+        ['cliente', 'top'],
+    )
+    assert.deepEqual(
+        validarFiltrosDeReporte({ desde: '2026-11-15', hasta: '2026-11-15', cliente: 'ana@correo.test', top: '10' }, ['cliente', 'top']),
+        {},
+    )
+})
+
+test('al servidor van el período y solo los filtros del reporte con valor', () => {
+    assert.deepEqual(
+        consultaDelReporte({ desde: '2026-11-01', hasta: '2026-11-30', cliente: ' ana@correo.test ', top: '', familia: 'Legos' }, ['cliente', 'top']),
+        { desde: '2026-11-01', hasta: '2026-11-30', cliente: 'ana@correo.test' },
+    )
+})
+
+test('al cambiar de reporte conserva el período y los filtros que el nuevo también acepta', () => {
+    assert.deepEqual(periodoPorDefecto('2026-11-29'), { desde: '2026-11-01', hasta: '2026-11-29' })
+
+    const sinPeriodo = parametrosAlCambiarDeReporte(new URLSearchParams('top=5'), MENU[1], '2026-11-29')
+    assert.equal(sinPeriodo.toString(), 'reporte=ventas-por-periodo&desde=2026-11-01&hasta=2026-11-29')
+
+    const conPeriodo = parametrosAlCambiarDeReporte(
+        new URLSearchParams('reporte=ventas-por-periodo&desde=2026-10-01&hasta=2026-10-31&familia=Legos&agrupacion=mes'),
+        MENU[0],
+        '2026-11-29',
+    )
+    assert.equal(conPeriodo.toString(), 'reporte=ventas-por-cliente&desde=2026-10-01&hasta=2026-10-31')
+})
+
+test('los encabezados salen del nombre del campo, con tildes', () => {
+    assert.equal(etiquetaDeCampo('ticketPromedio'), 'Ticket promedio')
+    assert.equal(etiquetaDeCampo('fechaUltimaCompra'), 'Fecha última compra')
+    assert.equal(etiquetaDeCampo('porcentaje_participacion'), 'Porcentaje participación')
+})
+
+test('cada columna toma el formato de su nombre y de sus valores', () => {
+    const filas = [
+        { cliente: 'Ana', montoTotal: '1234.5', cantidadPedidos: 3, ticketPromedio: 411.5, participacion: 62.5, ultimaCompra: '2026-11-03', numCarrito: 12345 },
+        { cliente: 'Luis', montoTotal: 740, cantidadPedidos: 1, ticketPromedio: 740, participacion: 37.5, ultimaCompra: null, numCarrito: 7 },
+    ]
+    const columnas = columnasDelReporte(filas)
+    assert.deepEqual(
+        columnas.map(({ clave, formato }) => [clave, formato]),
+        [
+            ['cliente', 'texto'], ['montoTotal', 'moneda'], ['cantidadPedidos', 'entero'], ['ticketPromedio', 'moneda'],
+            ['participacion', 'porcentaje'], ['ultimaCompra', 'fecha'], ['numCarrito', 'texto'],
+        ],
+    )
+    assert.equal(sinEspacios(formatearValor('1234.5', 'moneda')), sinEspacios(formatearValor(1234.5, 'moneda')))
+    assert.match(formatearValor(1234.5, 'moneda'), /^\$/)
+    assert.equal(formatearValor(62.5, 'porcentaje'), '62,5 %')
+    assert.equal(formatearValor(null, 'moneda'), '—')
+    assert.equal(formatearValor(12345, 'texto'), '12345')
+})
+
+test('el eje usa números completos hasta 10 000 y compactos desde ahí, igual en todas sus marcas', () => {
+    assert.equal(sinEspacios(formatearEje(800, 'moneda', 1000)), '$800')
+    assert.equal(sinEspacios(formatearEje(1000, 'moneda', 1000)), '$1 000')
+    assert.equal(sinEspacios(formatearEje(5000, 'moneda', 20000)), '$5 mil')
+    assert.equal(sinEspacios(formatearEje(18250, 'moneda', 20000)), '$18,3 mil')
+    assert.equal(sinEspacios(formatearEje(-1250000, 'moneda', 2e6)), '-$1,3 M')
+    assert.equal(formatearEje(25, 'porcentaje', 50), '25 %')
+})
+
+test('la presentación puede fijar el formato de una columna', () => {
+    const filas = [{ familia: 'Legos', diferencia: -2.4 }]
+    assert.equal(columnasDelReporte(filas)[1].formato, 'numero')
+    assert.equal(columnasDelReporte(filas, presentacionDe('margen-por-familia'))[1].formato, 'porcentaje')
+})
+
+test('las ventas por semana o por mes muestran el período, no el primer día', () => {
+    const filas = [{ periodo: '2026-11-01', monto: 10 }]
+    assert.equal(columnasDelReporte(filas, { agrupacion: 'mes' })[0].formato, 'periodo-mes')
+    assert.equal(formatearValor('2026-11-01', 'periodo-mes'), 'Noviembre de 2026')
+    assert.equal(columnasDelReporte(filas, { agrupacion: 'dia' })[0].formato, 'fecha')
+})
+
+test('la matriz abre un objeto de montos en una columna por familia', () => {
+    const filas = [
+        { cliente: 'Ana', familias: { Legos: 10, 'Video Juegos': 5 }, total: 15 },
+        { cliente: 'Luis', familias: { 'Trading Cards': 2 }, total: 2 },
+    ]
+    const columnas = columnasDelReporte(filas, presentacionDe('matriz-cliente-familia'))
+    assert.deepEqual(columnas.map(({ etiqueta }) => etiqueta), ['Cliente', 'Legos', 'Video Juegos', 'Trading Cards', 'Total'])
+    assert.ok(columnas.slice(1).every(({ formato }) => formato === 'moneda'))
+    assert.equal(valorDeCelda(filas[1], columnas[1]), undefined)
+
+    const { porColumna, aparte } = totalesDelReporte({ familias: { Legos: 10 }, total: 17, clientes: 2 }, columnas)
+    assert.deepEqual(porColumna, { 'familias.Legos': 10, total: 17 })
+    assert.deepEqual(aparte, [{ clave: 'clientes', etiqueta: 'Clientes', texto: '2' }])
+})
+
+test('el gráfico usa la columna de texto como etiqueta y la serie que pide la presentación', () => {
+    const filas = [
+        { familia: 'Legos', venta: 100, margenObtenido: 30, margenConfigurado: 35, unidades: 4 },
+        { familia: 'Video Juegos', venta: 50, margenObtenido: 20, margenConfigurado: 25, unidades: 2 },
+    ]
+    const columnas = columnasDelReporte(filas)
+    const margen = datosDelGrafico(filas, columnas, presentacionDe('margen-por-familia').grafico)
+    assert.equal(margen.tipo, 'barras')
+    assert.deepEqual(margen.etiquetas, ['Legos', 'Video Juegos'])
+    assert.deepEqual(margen.series, [
+        { nombre: 'Margen obtenido', valores: [30, 20] },
+        { nombre: 'Margen configurado', valores: [35, 25] },
+    ])
+    assert.equal(margen.formato, 'porcentaje')
+
+    // Sin patrón que coincida usa la primera columna de montos
+    const pastel = datosDelGrafico(filas, columnas, { tipo: 'pastel', series: [/no-existe/] })
+    assert.deepEqual(pastel.series, [{ nombre: 'Venta', valores: [100, 50] }])
+
+    assert.equal(datosDelGrafico(filas, columnas, undefined), null)
+    assert.equal(datosDelGrafico([], [], { tipo: 'barras' }), null)
+})
+
+test('el Top se recorta en el gráfico y lo avisa', () => {
+    const filas = Array.from({ length: 12 }, (_, indice) => ({ cliente: `Cliente ${indice}`, monto: 100 - indice }))
+    const datos = datosDelGrafico(filas, columnasDelReporte(filas), presentacionDe('ventas-por-cliente').grafico)
+    assert.equal(datos.etiquetas.length, 10)
+    assert.equal(datos.nota, 'Se muestran los primeros 10 de 12.')
+})
