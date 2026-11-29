@@ -136,6 +136,25 @@ son las dos familias nuevas que pidió el profesor, con 5 productos cada una.
 tarifas de envío de prueba son $3,50 (mensajero), $5 (Uber Flash), $4 (Correos de
 Costa Rica) y $0 (entrega personal); la semilla solo llena las que siguen en 0.
 
+**Datos con volumen para los reportes** (`demo/05_volumen.sql`, SCRUM-173): 30 clientes
+(`cliente01@correo.test` … `cliente30@correo.test` / `Cliente123!`) y 200 pedidos del
+1 de septiembre al 28 de noviembre de 2026, más en noviembre que en septiembre, de
+todas las familias y todos los canales (algunos manuales a «Venta sin cuenta»). La
+mayoría están finalizados, cerca de un 10 % cancelados y algunos en disputa; los más
+recientes, colocados, procesados o en tránsito. Cada pedido tiene su pago (con factura
+si se aprobó) y su salida de inventario; un ingreso del 31/08 por lo vendido compensa
+esas salidas, así el stock y las alertas de arriba no cambian. Es determinista: todos
+ven los mismos pedidos. Los casos de integridad histórica que pide el PDF del Sprint 3:
+
+| Caso | Qué pasa | Qué deben mostrar los reportes |
+|---|---|---|
+| `PKM-003` | Producto nuevo con ventas en septiembre y octubre, **eliminado** el 3 de noviembre | Sus ventas siguen en los reportes de esos meses, con su nombre y su familia |
+| `ANI-002` | Con ventas hasta el 9 de noviembre, **descontinuado** el 10 | Igual: sus ventas no desaparecen |
+| «Funko Pop» | Su margen sube de **40 % a 45 %** el 15 de octubre | Las ventas anteriores guardan 40 % como margen de la familia y las posteriores 45 % (reporte 3) |
+
+Los tres cambios y algunas ediciones de pedidos (`pedido_modificado`) quedan en la
+bitácora, para el reporte 10.
+
 **Conectarse con DBeaver / VS Code:** host `localhost`, puerto `5433`, BD `dchobbies`,
 usuario `dchobbies`, clave `dchobbies_dev`. O levante Adminer con
 `docker compose --profile tools up -d` y abra <http://localhost:8080> (servidor: `db`).
