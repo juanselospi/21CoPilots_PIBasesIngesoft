@@ -95,11 +95,7 @@ export function componerSistema(configuracion) {
     facturacionElectronica,
   });
 
-  const reportes = crearModuloReportes({
-    pool,
-    exigirRol,
-    motorDePrecios: catalogo.motorDePrecios,
-  });
+  const reportes = crearModuloReportes({ pool, exigirRol });
 
   // Observadores del bus de eventos para registros
   registrarSuscriptorDeBitacora(busDeEventos, {

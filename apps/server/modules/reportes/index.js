@@ -1,7 +1,5 @@
 /**
  * Facade del módulo de reportes.
- *
- * Recibe el motor de precios del catalogo porque las vistas no traen el precio de venta.
  */
 
 import { ReportesRepository } from "./reportes.repository.js";
@@ -9,9 +7,9 @@ import { ReportesService } from "./reportes.service.js";
 import { ReportesController } from "./reportes.controller.js";
 import { crearRutasDeReportes } from "./reportes.routes.js";
 
-export function crearModuloReportes({ pool, exigirRol, motorDePrecios }) {
+export function crearModuloReportes({ pool, exigirRol }) {
   const repositorio = new ReportesRepository({ pool });
-  const servicio = new ReportesService({ repositorio, motorDePrecios });
+  const servicio = new ReportesService({ repositorio });
   const controlador = new ReportesController({ servicio });
 
   return {
