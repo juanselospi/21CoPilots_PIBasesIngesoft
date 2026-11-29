@@ -1,0 +1,235 @@
+/* Estilos de la pantalla «Reportes»; lo demás viene de Products.css y ProductTable.css */
+
+.reports-lead {
+  margin: 4px 0 0;
+  color: var(--color-texto-suave);
+  font-size: var(--texto-pequeno);
+}
+
+/* Menú a la izquierda y el reporte a la derecha; en pantallas angostas el menú va arriba */
+.reports-layout {
+  display: grid;
+  grid-template-columns: minmax(200px, 240px) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.reports-menu {
+  position: sticky;
+  top: 16px;
+  padding: 8px;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-tarjeta);
+  background: var(--color-superficie);
+}
+
+.reports-menu ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reports-menu a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radio-control);
+  color: var(--color-texto);
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.reports-menu a svg {
+  flex: none;
+  color: var(--color-texto-suave);
+}
+
+.reports-menu a:hover {
+  color: var(--color-enlace);
+}
+
+.reports-menu a:hover svg,
+.reports-menu a[aria-current='page'] svg {
+  color: inherit;
+}
+
+/* El reporte abierto, igual que la vista seleccionada de Productos */
+.reports-menu a[aria-current='page'] {
+  background: var(--color-tinte);
+  color: var(--color-enlace);
+  font-weight: 700;
+}
+
+.reports-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.reports-heading h2 {
+  margin: 0;
+  font-size: var(--texto-subtitulo);
+}
+
+.reports-heading p {
+  margin: 4px 0 0;
+  color: var(--color-texto-suave);
+  font-size: var(--texto-pequeno);
+}
+
+/* Filtros en una caja; bajan de línea si no caben */
+.reports-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px 16px;
+  padding: 16px;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-tarjeta);
+  background: var(--color-superficie);
+}
+
+.reports-filter {
+  display: flex;
+  flex: 1 1 170px;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 260px;
+}
+
+.reports-filter label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--color-texto-suave);
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+}
+
+.reports-filter .products-sort {
+  width: 100%;
+}
+
+.reports-filter-error {
+  color: var(--estado-error-texto);
+  font-size: var(--texto-etiqueta);
+  font-weight: 600;
+}
+
+/* «Ver reporte» a la altura de los campos (debajo de su etiqueta) */
+.reports-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 22px;
+}
+
+.reports-summary {
+  margin: 0;
+  color: var(--color-texto-suave);
+  font-size: var(--texto-pequeno);
+}
+
+/* Totales que no corresponden a una columna de la tabla */
+.reports-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.reports-total {
+  padding: 12px 16px;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-tarjeta);
+  background: var(--color-superficie);
+}
+
+.reports-total dt {
+  color: var(--color-texto-suave);
+  font-size: var(--texto-etiqueta);
+  font-weight: 700;
+}
+
+.reports-total dd {
+  margin: 4px 0 0;
+  color: var(--color-titulo);
+  font-size: var(--texto-subtitulo);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Totales generales al pie de la tabla */
+.reports-table tfoot th,
+.reports-table tfoot td {
+  padding: 12px 16px;
+  border-top: 2px solid var(--color-borde);
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  font-weight: 800;
+}
+
+.reports-table tfoot th {
+  text-align: left;
+  white-space: nowrap;
+}
+
+.product-table-wrapper:focus-visible {
+  outline: 2px solid var(--color-enlace);
+  outline-offset: 2px;
+}
+
+@media (max-width: 860px) {
+  .reports-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  /* El menú pasa a una fila que se desliza de lado */
+  .reports-menu {
+    position: static;
+    padding: 4px;
+    overflow-x: auto;
+  }
+
+  .reports-menu ul {
+    flex-direction: row;
+    width: max-content;
+  }
+
+  .reports-menu a {
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .reports {
+    padding: 24px 16px;
+  }
+
+  .reports-filters {
+    padding: 12px;
+  }
+
+  /* En el celular cada filtro ocupa media fila o la fila entera */
+  .reports-filter {
+    flex-basis: 140px;
+    max-width: none;
+  }
+
+  .reports-filter-actions {
+    flex: 1 1 100%;
+    margin-top: 0;
+  }
+
+  .reports-filter-actions .products-button {
+    flex: 1;
+  }
+}

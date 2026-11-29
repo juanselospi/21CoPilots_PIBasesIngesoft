@@ -54,6 +54,16 @@
   --estado-neutro-fondo: #EEF2F7;
   --estado-neutro-texto: #475569;
 
+  /* Series de los gráficos de reportes (components/report-chart), en este orden: así los pares
+     vecinos se distinguen también con daltonismo. El primero es el azul de la marca.
+     Varios quedan bajo 3:1 sobre blanco, por eso cada gráfico va con su tabla y su leyenda */
+  --grafico-1: #0A76AD;
+  --grafico-2: #F47230;
+  --grafico-3: #00B894;
+  --grafico-4: #F2A600;
+  --grafico-5: #EE7FAC;
+  --grafico-6: #008A17;
+
   /* Letra Rotulo: Bungee solo en el logo y los titulos */
   --fuente-marca: 'Bungee', 'Arial Black', sans-serif;
   --fuente-texto: 'Nunito Sans', 'Segoe UI', system-ui, sans-serif;
@@ -108,5 +118,13 @@
     --estado-info-texto: #93B4FF;
     --estado-neutro-fondo: #232C3F;
     --estado-neutro-texto: #B6C0D3;
+
+    /* Los mismos tonos, ajustados para el fondo oscuro */
+    --grafico-1: #338CED;
+    --grafico-2: #E76624;
+    --grafico-3: #00A888;
+    --grafico-4: #D28E05;
+    --grafico-5: #E24D8B;
+    --grafico-6: #0AAC23;
   }
 }

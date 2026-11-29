@@ -23,6 +23,7 @@ import Orders from './pages/orders/Orders.jsx'
 import Sales from './pages/sales/Sales.jsx'
 import OrderDetail from './pages/orders/OrderDetail.jsx'
 import Settings from './pages/settings/Settings.jsx'
+import Reports from './pages/reports/Reports.jsx'
 import Access from './pages/access/Access.jsx'
 import ForgotPassword from './pages/access/ForgotPassword.jsx'
 import ResetPassword from './pages/access/ResetPassword.jsx'
@@ -62,6 +63,7 @@ function App() {
               <Route path='ventas' element={<Sales />} />
               <Route path='pedidos' element={<Orders />} />
               <Route path='pedidos/:correo/:numCarrito' element={<OrderDetail />} />
+              <Route path='reportes' element={<Reports />} />
               <Route path='configuracion' element={<Settings />} />
             </Route>
           </Routes>
