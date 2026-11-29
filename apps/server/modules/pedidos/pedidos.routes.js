@@ -14,6 +14,8 @@
  *   POST   /admin                           RF-17  pedido manual o venta de otro canal
  *   GET    /admin/:correo/:numCarrito       RF-46  detalle para el administrador
  *   POST   /admin/:correo/:numCarrito/estado  RF-26, RF-28  también cancela
+ *   POST   /admin/:correo/:numCarrito/pagos/:numReferencia/confirmacion  HU-32  también «Pago recibido»
+ *   POST   /admin/:correo/:numCarrito/pagos/:numReferencia/rechazo       HU-32  con { motivo }
  *   POST   /admin/:correo/:numCarrito/lineas               agregar un producto
  *   PATCH  /admin/:correo/:numCarrito/lineas/:sku          cambiar la cantidad
  *   DELETE /admin/:correo/:numCarrito/lineas/:sku          quitar
@@ -51,6 +53,9 @@ export function crearRutasDePedidos(controlador, { exigirRol }) {
   rutas.post("/admin", asincrono(controlador.registrarPedidoManual));
   rutas.get("/admin/:correo/:numCarrito", asincrono(controlador.verParaAdministracion));
   rutas.post("/admin/:correo/:numCarrito/estado", asincrono(controlador.cambiarEstado));
+  // Un pago pendiente: confirmarlo (o «Pago recibido») o rechazarlo con su motivo
+  rutas.post("/admin/:correo/:numCarrito/pagos/:numReferencia/confirmacion", asincrono(controlador.confirmarPago));
+  rutas.post("/admin/:correo/:numCarrito/pagos/:numReferencia/rechazo", asincrono(controlador.rechazarPago));
   rutas.post("/admin/:correo/:numCarrito/lineas", asincrono(controlador.agregarLineaAlPedido));
   rutas.patch("/admin/:correo/:numCarrito/lineas/:sku", asincrono(controlador.cambiarCantidadDelPedido));
   rutas.delete("/admin/:correo/:numCarrito/lineas/:sku", asincrono(controlador.quitarLineaDelPedido));

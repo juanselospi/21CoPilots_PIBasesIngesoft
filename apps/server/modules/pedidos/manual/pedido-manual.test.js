@@ -20,6 +20,7 @@ const VENTA = Object.freeze({
   modalidadEntrega: "mensajero",
   direccion: "Heredia",
   metodoPago: "sinpe_movil",
+  numComprobante: "12345678",
   lineas: [
     { sku: "leg-001", cantidad: 2 },
     { sku: "BOO-001", cantidad: 4 },
@@ -173,9 +174,12 @@ test("HU-09: una venta por WhatsApp de dos productos es un solo pedido que descu
     ["LEG-001", -2, "venta_externa", ADMIN, `Pedido ${ANA}/4`],
     ["BOO-001", -1, "venta_externa", ADMIN, `Pedido ${ANA}/4`],
   ]);
-  // 2 x 113 + 4 x 11,30 + 3,50 de envío, cobrado en el momento
-  assert.deepEqual(estado.pagos.map((p) => [p.metodoPago, p.monto, p.estadoPago]), [["sinpe_movil", 274.7, "aprobado"]]);
-  assert.equal(estado.facturas.length, 1);
+  // 2 x 113 + 4 x 11,30 + 3,50 de envío
+  // SINPE queda por confirmar con su comprobante; la factura sale cuando se confirme
+  assert.deepEqual(estado.pagos.map((p) => [p.metodoPago, p.monto, p.estadoPago, p.numComprobante]), [
+    ["sinpe_movil", 274.7, "pendiente", "12345678"],
+  ]);
+  assert.equal(estado.facturas.length, 0);
   assert.equal(estado.compras, 1);
 
   const [, creado] = eventos.find(([nombre]) => nombre === EVENTOS.PEDIDO_CREADO_MANUAL);
@@ -250,4 +254,18 @@ test("registrar un pedido manual es solo del administrador y responde 201", asyn
   assert.equal((await enviar(ROLES.CLIENTE, VENTA)).status, 403);
   assert.equal((await enviar(ROLES.ADMINISTRADOR, { ...VENTA, canal: "web" })).status, 400);
   assert.equal((await enviar(ROLES.ADMINISTRADOR, VENTA)).status, 201);
+});
+
+test("en una venta manual el datáfono queda pagado y el efectivo por confirmar", async () => {
+  const conDatafono = crearEscenario();
+  await conDatafono.servicio.registrarPedidoManual({ ...VENTA, metodoPago: "datafono" }, { responsable: ADMIN });
+  assert.deepEqual(conDatafono.estado.pagos.map((p) => [p.metodoPago, p.estadoPago, p.numComprobante]), [["datafono", "aprobado", null]]);
+  assert.equal(conDatafono.estado.facturas.length, 1);
+
+  const conEfectivo = crearEscenario();
+  await conEfectivo.servicio.registrarPedidoManual({ ...VENTA, metodoPago: "efectivo" }, { responsable: ADMIN });
+  assert.deepEqual(conEfectivo.estado.pagos.map((p) => [p.metodoPago, p.estadoPago]), [["efectivo", "pendiente"]]);
+  assert.equal(conEfectivo.estado.facturas.length, 0);
+
+  assert.deepEqual(camposConProblemas({ ...VENTA, numComprobante: "1" }), ["numComprobante"]);
 });

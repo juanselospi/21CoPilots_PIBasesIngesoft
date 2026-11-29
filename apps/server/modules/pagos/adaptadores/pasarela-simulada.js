@@ -18,6 +18,10 @@ export class PasarelaSimulada extends PasarelaDePago {
     if (metodo === "contra_entrega") {
       return { resultado: "pendiente", referencia: null, motivo: "PAGO_CONTRA_ENTREGA" };
     }
+    // SINPE Móvil no se confirma solo: el negocio revisa el comprobante en su cuenta
+    if (metodo === "sinpe_movil") {
+      return { resultado: "pendiente", referencia: `SIM-${randomUUID()}`, motivo: "PAGO_POR_CONFIRMAR" };
+    }
 
     // La referencia es la llave de pagos.pago, así que no se puede repetir.
     const referencia = `SIM-${randomUUID()}`;

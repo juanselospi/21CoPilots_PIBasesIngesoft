@@ -32,6 +32,11 @@ export const EVENTOS = Object.freeze({
 
   /** RF-51: cambio de precio, margen o descuento. */
   PARAMETRO_MODIFICADO: "parametro_modificado",
+  /** Un administrador confirmó un pago pendiente (SINPE, contra entrega o efectivo). */
+  PAGO_CONFIRMADO: "pago_confirmado",
+  /** Un administrador rechazó un pago pendiente, con su motivo. */
+  PAGO_RECHAZADO: "pago_rechazado",
+
   /** El propietario creó una cuenta de empleado. */
   EMPLEADO_CREADO: "empleado_creado",
   /** El propietario activó o desactivó la cuenta de un empleado. */
