@@ -2,6 +2,8 @@
  * DTO + Mapper de carrito y pedidos.
  */
 
+import { ESTADOS } from "./estados/maquina-de-estados.js";
+
 /** Modalidad de entrega con su costo, para el checkout. */
 export const aModalidad = (modalidad) => ({
   modalidad: modalidad.modalidad,
@@ -131,6 +133,9 @@ export const aMiPedido = (pedido) => ({
   creditoOtorgado: pedido.creditoOtorgado ?? 0,
   // El enlace a la factura solo sale si ya hay una, contra entrega no la tiene hasta que se pague
   factura: pedido.factura && { numFactura: pedido.factura.numFactura },
+  // Cada estado por el que paso con su fecha, para la linea de tiempo
+  historial: pedido.historial.map(({ estado, fecha }) => ({ estado, fecha })),
+  puedeConfirmarRecibido: pedido.estado === ESTADOS.EN_TRANSITO,
 });
 
 // Lo que el panel muestra de cualquier pedido, en el listado y en el detalle

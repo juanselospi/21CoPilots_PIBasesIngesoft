@@ -27,6 +27,7 @@ import { validarConfirmacion } from "./confirmacion/validar-confirmacion.js";
 import { validarConsultaDePedidos } from "./administracion/validar-consulta-de-pedidos.js";
 import { validarCambioDeEstado } from "./administracion/validar-cambio-de-estado.js";
 import { validarPedidoManual } from "./manual/validar-pedido-manual.js";
+import { validarConsultaDeMisPedidos } from "./mis-pedidos/validar-consulta-de-mis-pedidos.js";
 import { validarRechazoDePago } from "./administracion/validar-rechazo-de-pago.js";
 import { admiteEdicion, ESTADOS, estadoAnterior, siguientesEstados, transicionar } from "./estados/maquina-de-estados.js";
 import { idDelPedido, motivoDelPedido } from "./referencia-del-pedido.js";
@@ -405,15 +406,51 @@ export class PedidosService {
     };
   }
 
-  // Usa la misma consulta del panel pero filtrada por el correo de la sesion.
-  // Los filtros y la paginacion del historial quedan para el otro sprint, por eso solo trae los ultimos
-  async listarMisPedidos(correo) {
+  // Usa la misma consulta del panel pero filtrada por el correo de la sesion y, si viene, por estado.
+  // La paginacion del historial queda para otra tarea, por eso solo trae los ultimos
+  async listarMisPedidos(correo, consulta = {}) {
+    const { estado } = validarConsultaDeMisPedidos(consulta);
     const { pedidos } = await this.#repositorio.listarParaAdministracion({
       correo,
+      estado,
       limite: MAXIMO_DE_MIS_PEDIDOS,
       pagina: 0,
     });
     return pedidos.map(conMontos);
+  }
+
+  /**
+   * El cliente avisa que le llego un pedido que iba en camino y pasa a entregado.
+   * Si ya estaba entregado no hace nada, asi un doble clic no da error ni repite el historial
+   * @returns el pedido como lo ve el cliente despues del cambio
+   */
+  async confirmarRecibido(correo, numCarrito) {
+    const estadoPrevio = await this.#repositorio.enTransaccion(async (cliente) => {
+      if (!(await this.#repositorio.bloquearPedido(cliente, correo, numCarrito))) {
+        throw new RecursoNoEncontrado("el pedido", numCarrito);
+      }
+      const historial = await this.#repositorio.historialDeEstados(correo, numCarrito, cliente);
+      const actual = historial.at(-1)?.estado;
+      if (actual === ESTADOS.FINALIZADO) return null;
+      if (actual !== ESTADOS.EN_TRANSITO) {
+        throw new ReglaDeNegocioViolada("Solo se puede confirmar la entrega de un pedido que va en camino.", "RF-27");
+      }
+
+      await this.#repositorio.registrarEstado(cliente, correo, numCarrito, ESTADOS.FINALIZADO);
+      return actual;
+    });
+
+    // Queda en la bitacora con el correo del cliente, asi se sabe que lo confirmo el y no el panel
+    if (estadoPrevio) {
+      await this.#busDeEventos.publicar(EVENTOS.ESTADO_DE_PEDIDO_CAMBIADO, {
+        correoUsuario: correo,
+        entidad: "pedido",
+        entidadId: idDelPedido(correo, numCarrito),
+        valorAnterior: { estado: estadoPrevio },
+        valorNuevo: { estado: ESTADOS.FINALIZADO, confirmadoPorElCliente: true },
+      });
+    }
+    return this.obtenerParaAdministracion(correo, numCarrito);
   }
 
   /** RF-46: los pedidos del panel con su total para paginar. */

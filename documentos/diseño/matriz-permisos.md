@@ -118,10 +118,11 @@ configurar el negocio, que solo hace el propietario.
   | Cliente | `PATCH /api/pedidos/carrito/lineas/:sku` | Cambiar la cantidad |
   | Cliente | `DELETE /api/pedidos/carrito/lineas/:sku` | Quitar una línea |
   | Cliente | `POST /api/pedidos` | Confirmar la compra |
-  | Cliente | `GET /api/pedidos` | Listar sus pedidos |
+  | Cliente | `GET /api/pedidos` | Listar sus pedidos, con `?estado=` opcional |
   | Cliente | `GET /api/pedidos/:numCarrito` | Ver un pedido suyo |
   | Cliente | `GET /api/pedidos/:numCarrito/pagos` | Ver los pagos de un pedido suyo |
   | Cliente | `GET /api/pedidos/:numCarrito/factura` | Ver la factura de un pedido suyo |
+  | Cliente | `POST /api/pedidos/:numCarrito/recibido` | Confirmar que le llegó un pedido suyo en tránsito |
   | Administrador | `GET /api/catalogo/admin/productos` | Listado del panel, con costos y márgenes |
   | Administrador | `POST /api/catalogo/productos` | Agregar un producto |
   | Administrador | `PATCH /api/catalogo/productos/:sku` | Editar un producto |
