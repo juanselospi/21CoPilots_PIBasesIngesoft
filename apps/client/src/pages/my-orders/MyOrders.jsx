@@ -1,4 +1,4 @@
-import { Link, useLocation } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { ChevronRight, Package } from 'lucide-react'
 import './MyOrders.css'
 import { OrderStatusChip } from '../orders/OrderChips.jsx'
@@ -8,22 +8,41 @@ import { useRecursoRemoto } from '../../hooks/useRecursoRemoto.js'
 import { useRestaurarScroll } from '../../hooks/useRestaurarScroll.js'
 import { useSesion } from '../../hooks/useSesion.js'
 import { backState, catalogPath, myOrderPath } from '../../routes.js'
+import { FILTROS_DE_MIS_PEDIDOS, leerFiltro, textoSinPedidos } from '../../utils/misPedidos.js'
 
 const dateFormat = new Intl.DateTimeFormat('es-CR', { dateStyle: 'medium' })
 
 // Lista de los pedidos del cliente con el estado vigente, del mas nuevo al mas viejo.
 // Se pide cada vez que se entra, asi sale el estado que puso el administrador.
-// Los filtros del historial quedan para otro sprint
+// El filtro va en la URL, asi al volver del detalle sigue el mismo
 function MyOrders() {
     const { usuario } = useSesion()
     const location = useLocation()
-    const pedidos = useRecursoRemoto((signal) => listarMisPedidos({ signal }), [usuario.correo])
+    const [searchParams, setSearchParams] = useSearchParams()
+    const filtro = leerFiltro(searchParams.get('estado'))
+    const pedidos = useRecursoRemoto((signal) => listarMisPedidos({ estado: filtro, signal }), [usuario.correo, filtro])
+
+    const changeFilter = (valor) => setSearchParams(valor ? { estado: valor } : {}, { replace: true })
 
     useRestaurarScroll(!pedidos.cargando)
 
     return (
         <main className='my-orders'>
             <h1 className='my-orders-title'>Mis pedidos</h1>
+
+            <div className='my-orders-filters' role='group' aria-label='Filtrar mis pedidos'>
+                {FILTROS_DE_MIS_PEDIDOS.map(({ valor, nombre }) => (
+                    <button
+                        key={nombre}
+                        type='button'
+                        className='my-orders-filter'
+                        aria-pressed={filtro === valor}
+                        onClick={() => changeFilter(valor)}
+                    >
+                        {nombre}
+                    </button>
+                ))}
+            </div>
 
             {pedidos.cargando && <p className='my-orders-card my-orders-status' role='status'>Cargando tus pedidos…</p>}
 
@@ -37,8 +56,12 @@ function MyOrders() {
             {pedidos.datos?.length === 0 && (
                 <div className='my-orders-card my-orders-status'>
                     <Package size={40} aria-hidden='true' />
-                    <p className='my-orders-status-title'>Todavía no tienes pedidos.</p>
-                    <Link to={catalogPath()} className='my-orders-button'>Ver el catálogo</Link>
+                    <p className='my-orders-status-title'>{textoSinPedidos(filtro)}</p>
+                    {filtro ? (
+                        <button type='button' className='my-orders-button' onClick={() => changeFilter('')}>Ver todos mis pedidos</button>
+                    ) : (
+                        <Link to={catalogPath()} className='my-orders-button'>Ver el catálogo</Link>
+                    )}
                 </div>
             )}
 

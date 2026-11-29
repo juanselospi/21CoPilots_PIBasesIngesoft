@@ -27,8 +27,15 @@ export function obtenerFactura(numCarrito, { signal } = {}) {
 }
 
 // Los pedidos del cliente con sesión y su estado vigente, del más nuevo al más viejo.
-export function listarMisPedidos({ signal } = {}) {
-    return pedir('/api/pedidos', { signal })
+// Con `estado` solo trae los de ese estado, por ejemplo en_transito o finalizado.
+export function listarMisPedidos({ estado, signal } = {}) {
+    return pedir('/api/pedidos', { parametros: { estado }, signal })
+}
+
+// El cliente avisa que le llegó un pedido que iba en camino y queda entregado. Responde el pedido como quedó.
+// Si el pedido está en otro estado el servidor responde 409.
+export function confirmarRecibido(numCarrito) {
+    return pedir(`/api/pedidos/${encodeURIComponent(numCarrito)}/recibido`, { metodo: 'POST' })
 }
 
 // Un pedido del cliente con sus líneas y pagos. Si no es suyo el servidor responde 404.
