@@ -18,6 +18,12 @@ import { FILTROS } from "./validar-consulta-de-reporte.js";
 
 export const REPORTES = Object.freeze([
   {
+    clave: "ventas-por-cliente",
+    titulo: "Ventas por cliente",
+    filtros: [FILTROS.cliente, FILTROS.top],
+    consultar: (repositorio, filtros) => repositorio.ventasPorCliente(filtros),
+  },
+  {
     // La clave que usa la pantalla «Reportes» (apps/client/src/utils/reportes.js)
     clave: "matriz-cliente-familia",
     titulo: "Matriz cliente × familia",
