@@ -267,7 +267,7 @@ Prioridad MoSCoW entre paréntesis. Est. = puntos de historia.
 | HU-32 | Confirmar los pagos con SINPE Móvil, efectivo y contra entrega | Media (S) | 5 | S3 | **Nueva** (demo del Sprint 2, 10/11). Planificada (E10). |
 | HU-29 | Historial y seguimiento de pedidos del cliente | Media (S) | 5 | S3 | **Nueva.** Planificada (E7). Absorbe PB-06 (historial) y lo que quedaba de HU-14. |
 | **Sprint 3: pendientes de los sprints anteriores** | | | | | |
-| HU-02 | Inicio de sesión con permisos por rol (cont.) | Alta (M) | 5 | S1 -> S3 | Parcial desde S2: falta probar el correo de recuperación con una bandeja real (E6). |
+| HU-02 | Inicio de sesión con permisos por rol (cont.) | Alta (M) | 5 | S1 -> S3 | **Completa** (29/11). El correo de recuperación se probó con una bandeja real de Gmail; capturas en `evidencias/acceso/recuperacion-de-contrasena/`. |
 | HU-12 | Confirmación del pedido, pago y facturación (cont.) | Alta (M) | 13 | S2 -> S3 | Parcial desde S2: faltan la cédula jurídica y la dirección reales del negocio (E6). |
 | HU-06 | Búsqueda y filtrado de productos (cliente) | Media (S) | 5 | S3 | Casi toda entró en S2 (PR #107). Falta buscar por código exacto (E6). |
 | HU-14 | Seguimiento de pedidos | Alta (M) | 5 | S2 / S3 | Repartida: cambio de estado y cancelación en HU-17 (S2); seguimiento del cliente en HU-29 (S3). |

@@ -3,7 +3,8 @@
  */
 
 import { EntradaInvalida } from "../../../shared/errores/errores-de-dominio.js";
-import { crearValidacion } from "../../../shared/validacion/validar-campos.js";
+import { crearValidacion, texto } from "../../../shared/validacion/validar-campos.js";
+import { problemaDelComprobante } from "../../pagos/reglas-de-comprobante.js";
 import { validarEntrega } from "../entrega/modalidades-de-entrega.js";
 
 // Los que puede escoger el cliente en la tienda; efectivo y datáfono son de ventas en el negocio
@@ -41,6 +42,17 @@ export function validarConfirmacion(datos = {}) {
     validacion.anotar("datosTarjeta", "Indique el número de la tarjeta, de 12 a 19 dígitos.");
   }
 
+  // SINPE Móvil queda pendiente hasta que el negocio encuentra este comprobante en su cuenta
+  const numComprobante = metodoPago === "sinpe_movil" ? texto(datos.numComprobante) : null;
+  const problemaDeComprobante = metodoPago === "sinpe_movil" ? problemaDelComprobante(numComprobante) : null;
+  if (problemaDeComprobante) validacion.anotar("numComprobante", problemaDeComprobante);
+
   validacion.lanzarSiHayProblemas();
-  return { ...entrega, metodoPago, datosTarjeta: metodoPago === "tarjeta" ? datosTarjeta : null, usarCredito };
+  return {
+    ...entrega,
+    metodoPago,
+    datosTarjeta: metodoPago === "tarjeta" ? datosTarjeta : null,
+    numComprobante,
+    usarCredito,
+  };
 }

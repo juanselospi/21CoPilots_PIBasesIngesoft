@@ -9,6 +9,7 @@ import {
   aMiPedido,
   aMiPedidoEnListado,
   aModalidad,
+  aMontosDelCambio,
   aPago,
   aPedidoAdministrativo,
   aPedidoConfirmado,
@@ -114,6 +115,24 @@ export class PedidosController {
     respuesta.json({ datos: aPedidoAdministrativo(pedido) });
   };
 
+  // POST /admin/:correo/:numCarrito/pagos/:numReferencia/confirmacion. Sirve también para «Pago recibido»
+  confirmarPago = async (peticion, respuesta) => {
+    const { correo, numCarrito } = leerPedido(peticion.params);
+    const pedido = await this.#servicio.confirmarPago(correo, numCarrito, peticion.params.numReferencia, {
+      responsable: peticion.usuario.correo,
+    });
+    respuesta.json({ datos: aPedidoAdministrativo(pedido) });
+  };
+
+  // POST /admin/:correo/:numCarrito/pagos/:numReferencia/rechazo con { motivo }
+  rechazarPago = async (peticion, respuesta) => {
+    const { correo, numCarrito } = leerPedido(peticion.params);
+    const pedido = await this.#servicio.rechazarPago(correo, numCarrito, peticion.params.numReferencia, peticion.body ?? {}, {
+      responsable: peticion.usuario.correo,
+    });
+    respuesta.json({ datos: aPedidoAdministrativo(pedido) });
+  };
+
   // POST /admin/:correo/:numCarrito/estado con { estado }
   cambiarEstado = async (peticion, respuesta) => {
     const { correo, numCarrito } = leerPedido(peticion.params);
@@ -154,14 +173,28 @@ export class PedidosController {
     );
   };
 
-  // Después de cada cambio el panel recibe el pedido completo, con los montos nuevos
+  // Despues de cada cambio el panel recibe el pedido completo y en meta los montos del cambio.
+  // Con ?vistaPrevia=true no se guarda nada y solo responde esos montos
   async #editarYResponder(peticion, respuesta, editar, estado = 200) {
     const pedido = leerPedido(peticion.params);
     const sku = peticion.params.sku?.trim().toUpperCase();
-    await editar({ ...pedido, sku }, { responsable: peticion.usuario.correo });
+    const vistaPrevia = leerVistaPrevia(peticion.query);
+    const { montos } = await editar({ ...pedido, sku }, { responsable: peticion.usuario.correo, vistaPrevia });
+
+    if (vistaPrevia) {
+      respuesta.json({ datos: aMontosDelCambio(montos) });
+      return;
+    }
     const actualizado = await this.#servicio.obtenerParaAdministracion(pedido.correo, pedido.numCarrito);
-    respuesta.status(estado).json({ datos: aPedidoAdministrativo(actualizado) });
+    respuesta.status(estado).json({ datos: aPedidoAdministrativo(actualizado), meta: { cambio: aMontosDelCambio(montos) } });
   }
+}
+
+function leerVistaPrevia(consulta) {
+  const valor = consulta.vistaPrevia;
+  if (valor === undefined || valor === "false") return false;
+  if (valor === "true") return true;
+  throw new EntradaInvalida('"vistaPrevia" tiene que ser true o false.', ["vistaPrevia"]);
 }
 
 function leerPedido(params) {

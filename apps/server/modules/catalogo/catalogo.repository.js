@@ -79,7 +79,7 @@ const COLUMNA_DE_FAMILIA = Object.freeze({
 
 
 /**
- * Productos con filtro opcional por categoría y por nombre.
+ * Productos con filtro opcional por categoría y por nombre, o por el SKU exacto.
  * Qué productos se muestran al público lo decide el servicio, no este SQL.
  */
 
@@ -101,7 +101,8 @@ export class CatalogoRepository {
          FROM ${PRODUCTO_CON_FAMILIA}
         WHERE p.estado <> 'eliminado'
           AND ($1::text IS NULL OR p.categoria = $1)
-          AND ($2::text IS NULL OR p.nombre ILIKE '%' || $2 || '%')
+          AND ($2::text IS NULL OR p.nombre ILIKE '%' || $2 || '%'
+                                OR lower(p.sku) = lower($2))
         ORDER BY p.nombre`,
       [categoria, termino]
     );

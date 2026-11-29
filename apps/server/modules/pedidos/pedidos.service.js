@@ -28,6 +28,7 @@ import { validarConsultaDePedidos } from "./administracion/validar-consulta-de-p
 import { validarCambioDeEstado } from "./administracion/validar-cambio-de-estado.js";
 import { validarPedidoManual } from "./manual/validar-pedido-manual.js";
 import { validarConsultaDeMisPedidos } from "./mis-pedidos/validar-consulta-de-mis-pedidos.js";
+import { validarRechazoDePago } from "./administracion/validar-rechazo-de-pago.js";
 import { admiteEdicion, ESTADOS, estadoAnterior, siguientesEstados, transicionar } from "./estados/maquina-de-estados.js";
 import { idDelPedido, motivoDelPedido } from "./referencia-del-pedido.js";
 
@@ -104,7 +105,7 @@ export class PedidosService {
    * rechaza se revierte todo y el carrito queda como estaba (RF-39).
    */
   async confirmar(correo, datos) {
-    const { modalidadEntrega, direccion, metodoPago, datosTarjeta, usarCredito } = validarConfirmacion(datos);
+    const { modalidadEntrega, direccion, metodoPago, datosTarjeta, numComprobante, usarCredito } = validarConfirmacion(datos);
     const { costoEntrega } = await this.cotizarEntrega({ modalidadEntrega, direccion });
 
     const { pedido, movimientos } = await this.#repositorio.enTransaccion(async (cliente) => {
@@ -203,6 +204,7 @@ export class PedidosService {
             estadoPago: pago.resultado === "aprobado" ? "aprobado" : "pendiente",
             correoCliente: correo,
             numCarrito: carrito.numCarrito,
+            numComprobante,
           })
         );
       }
@@ -324,16 +326,21 @@ export class PedidosService {
       });
       await this.#clientes.sumarCompra(cliente, correo);
 
+      // El datáfono confirma al pasar la tarjeta; el efectivo y SINPE quedan por confirmar
+      // hasta que un administrador marca «Pago recibido» o revisa el comprobante
       const { total } = totalesDelPedido(lineas, costoEntrega);
       const pago = await this.#pagos.registrar(cliente, {
         numReferencia: `LOCAL-${randomUUID()}`,
         monto: total,
         metodoPago: venta.metodoPago,
-        estadoPago: "aprobado",
+        estadoPago: venta.metodoPago === "datafono" ? "aprobado" : "pendiente",
         correoCliente: correo,
         numCarrito,
+        numComprobante: venta.numComprobante,
       });
-      await this.#facturar(cliente, { correo, numCarrito, numReferencia: pago.numReferencia, lineas });
+      if (pago.estadoPago === "aprobado") {
+        await this.#facturar(cliente, { correo, numCarrito, numReferencia: pago.numReferencia, lineas });
+      }
       return { numCarrito, movimientos, total };
     });
 
@@ -536,6 +543,71 @@ export class PedidosService {
       });
     }
     return this.obtenerParaAdministracion(correo, numCarrito);
+  }
+
+  /**
+   * HU-32: un administrador confirma un pago pendiente: el comprobante de
+   * SINPE apareció en la cuenta, o recibió el efectivo o el contra entrega.
+   * Si con esto el pedido ya no tiene nada por cobrar, se emite la factura.
+   * @returns el pedido como lo ve el panel
+   */
+  async confirmarPago(correo, numCarrito, numReferencia, { responsable }) {
+    return this.#revisarPago(correo, numCarrito, numReferencia, { responsable, estadoPago: "aprobado" });
+  }
+
+  /** HU-32: rechaza un pago pendiente con su motivo; el pedido queda como está. */
+  async rechazarPago(correo, numCarrito, numReferencia, datos, { responsable }) {
+    const motivo = validarRechazoDePago(datos);
+    return this.#revisarPago(correo, numCarrito, numReferencia, { responsable, estadoPago: "rechazado", motivo });
+  }
+
+  async #revisarPago(correo, numCarrito, numReferencia, { responsable, estadoPago, motivo = null }) {
+    const { pago, factura } = await this.#repositorio.enTransaccion(async (cliente) => {
+      if (!(await this.#repositorio.bloquearPedido(cliente, correo, numCarrito))) {
+        throw new RecursoNoEncontrado("el pedido", idDelPedido(correo, numCarrito));
+      }
+      const actual = await this.#pagos.bloquearDelPedido(cliente, { numReferencia, correoCliente: correo, numCarrito });
+      if (!actual) throw new RecursoNoEncontrado("el pago", numReferencia);
+      if (actual.estadoPago !== "pendiente") {
+        throw new ReglaDeNegocioViolada(`Este pago ya está ${actual.estadoPago}; no se puede revisar otra vez.`, "HU-32");
+      }
+
+      const historial = await this.#repositorio.historialDeEstados(correo, numCarrito, cliente);
+      if (estadoPago === "aprobado" && historial.at(-1)?.estado === ESTADOS.CANCELADO) {
+        throw new ReglaDeNegocioViolada("El pedido está cancelado; su pago ya no se confirma.", "HU-32");
+      }
+
+      const pago = await this.#pagos.revisar(cliente, { numReferencia, estadoPago, revisadoPor: responsable, motivoRechazo: motivo });
+      const factura = estadoPago === "aprobado" ? await this.#facturarSiYaSePago(cliente, correo, numCarrito, numReferencia) : null;
+      return { pago, factura };
+    });
+
+    await this.#busDeEventos.publicar(estadoPago === "aprobado" ? EVENTOS.PAGO_CONFIRMADO : EVENTOS.PAGO_RECHAZADO, {
+      correoUsuario: responsable,
+      entidad: "pago",
+      entidadId: numReferencia,
+      valorAnterior: { estado: "pendiente" },
+      valorNuevo: {
+        estado: estadoPago,
+        pedido: idDelPedido(correo, numCarrito),
+        monto: pago.monto,
+        metodoPago: pago.metodoPago,
+        ...(motivo ? { motivo } : {}),
+        ...(factura ? { numFactura: factura.numFactura } : {}),
+      },
+    });
+    return this.obtenerParaAdministracion(correo, numCarrito);
+  }
+
+  // Un pedido lleva una sola factura, y solo cuando ya no le queda nada por cobrar
+  async #facturarSiYaSePago(cliente, correo, numCarrito, numReferencia) {
+    if (await this.#pagos.tienePendientes(cliente, { correoCliente: correo, numCarrito })) return null;
+    if (await this.#facturas.buscarPorPedido(correo, numCarrito)) return null;
+
+    const guardadas = await this.#repositorio.lineasDelPedido(correo, numCarrito, cliente);
+    const nombres = await this.#productosParaVenta(guardadas.map(({ sku }) => sku));
+    const lineas = guardadas.map((linea) => ({ ...linea, nombre: nombres.get(linea.sku)?.nombre ?? linea.sku }));
+    return this.#facturar(cliente, { correo, numCarrito, numReferencia, lineas });
   }
 
   // Devuelve lo que salió por el pedido; lo que estaba en contrapedido nunca se descontó

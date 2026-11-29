@@ -70,7 +70,13 @@ export const aPago = (pago) => ({
   moneda: "USD",
   metodoPago: pago.metodoPago,
   estadoPago: pago.estadoPago,
+  numComprobante: pago.numComprobante ?? null,
+  fechaRevision: pago.fechaRevision ?? null,
+  motivoRechazo: pago.motivoRechazo ?? null,
 });
+
+/** El panel ve además quién confirmó o rechazó el pago. */
+const aPagoAdministrativo = (pago) => ({ ...aPago(pago), revisadoPor: pago.revisadoPor ?? null });
 
 /** RF-41: la factura como comprobante, con el emisor y el receptor. */
 export const aFactura = (factura) => ({
@@ -175,7 +181,7 @@ export const aPedidoAdministrativo = (pedido) => ({
     tasaImpuesto: linea.tasaImpuesto,
     subtotal: linea.subtotal,
   })),
-  pagos: pedido.pagos.map(aPago),
+  pagos: pedido.pagos.map(aPagoAdministrativo),
   // Lo que se le acreditó al cliente por cambios a este pedido ya pagado
   creditoOtorgado: pedido.creditoOtorgado ?? 0,
   factura: pedido.factura && {
@@ -187,4 +193,15 @@ export const aPedidoAdministrativo = (pedido) => ({
   // Los botones de acción del panel salen de aquí
   estadosSiguientes: pedido.estadosSiguientes,
   lineasEditables: pedido.lineasEditables,
+});
+
+// Los montos de un cambio a las lineas, asi el panel dice que pasa con el dinero antes y despues de guardar
+export const aMontosDelCambio = (montos) => ({
+  totalActual: montos.totalActual,
+  totalNuevo: montos.totalNuevo,
+  pagado: montos.pagado,
+  credito: montos.credito,
+  creditoOtorgado: montos.creditoOtorgado,
+  porCobrar: montos.porCobrar,
+  moneda: "USD",
 });

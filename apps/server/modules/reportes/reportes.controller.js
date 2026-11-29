@@ -1,15 +1,8 @@
 /**
  * CAPA DE API: Controlador de reportes.
- *
- * POR IMPLEMENTAR
- *   ventasPorProducto   RF-44
- *   ventasPorFamilia    RF-45
- *   pedidosPorCliente   RF-46
- *   exportar            RF-48
- *
- * El período (fecha inicial y final) se valida aquí, no en el servicio:
- * es validación de entrada, no regla de negocio (RF-47).
  */
+
+import { aReporteDisponible, aRespuestaDeReporte } from "./reportes.dto.js";
 
 export class ReportesController {
   #servicio;
@@ -17,4 +10,15 @@ export class ReportesController {
   constructor({ servicio }) {
     this.#servicio = servicio;
   }
+
+  // GET /
+  listar = (_peticion, respuesta) => {
+    respuesta.json({ datos: this.#servicio.listar().map(aReporteDisponible) });
+  };
+
+  // GET /:clave?desde&hasta&...  Sin datos responde 200 con la lista vacía y el mensaje
+  generar = async (peticion, respuesta) => {
+    const reporte = await this.#servicio.generar(peticion.params.clave, peticion.query);
+    respuesta.json(aRespuestaDeReporte(reporte));
+  };
 }

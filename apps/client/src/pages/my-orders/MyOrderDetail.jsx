@@ -1,19 +1,23 @@
+import { useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import './MyOrders.css'
 import { OrderStatusChip, PaymentStatusChip } from '../orders/OrderChips.jsx'
 import BackButton from '../../components/back-button/BackButton.jsx'
+import ConfirmDialog from '../../components/confirm-dialog/ConfirmDialog.jsx'
+import ModalPresence from '../../components/modal-presence/ModalPresence.jsx'
 import { priceFormat } from '../../components/product-card/productFormat.js'
-import { obtenerMiPedido } from '../../api/pedidos.js'
+import { confirmarRecibido, obtenerMiPedido } from '../../api/pedidos.js'
 import { useRecursoRemoto } from '../../hooks/useRecursoRemoto.js'
 import { MY_ORDERS_PATH, backState, invoicePath } from '../../routes.js'
 import { nombreDelMetodo } from '../../utils/checkout.js'
+import { lineaDeTiempo } from '../../utils/misPedidos.js'
 import { MODALIDADES } from '../../utils/pedidosAdmin.js'
 
 const dateFormat = new Intl.DateTimeFormat('es-CR', { dateStyle: 'long', timeStyle: 'short' })
 const PENDING = 'pendiente'
 
-// Detalle de un pedido del cliente: entrega, lineas, pagos y el enlace a la factura.
-// Es solo para ver, el cliente no puede cancelar, eso lo hace el administrador.
+// Detalle de un pedido del cliente: seguimiento, entrega, lineas, pagos y el enlace a la factura.
+// Lo unico que el cliente puede hacer es avisar que le llego un pedido en camino, cancelar lo hace el administrador.
 // Si el pedido no es suyo el servidor responde 404 y sale su mensaje
 function MyOrderDetail() {
     const { numCarrito } = useParams()
@@ -34,12 +38,24 @@ function MyOrderDetail() {
                 </div>
             )}
 
-            {pedido.datos && <OrderInfo pedido={pedido.datos} />}
+            {pedido.datos && <OrderInfo key={pedido.datos.numCarrito} pedido={pedido.datos} />}
         </main>
     )
 }
 
-function OrderInfo({ pedido }) {
+function OrderInfo({ pedido: inicial }) {
+    const [pedido, setPedido] = useState(inicial)
+    const [confirming, setConfirming] = useState(false)
+    const [notice, setNotice] = useState(null)
+    const timeline = lineaDeTiempo(pedido.historial)
+
+    // El servidor responde el pedido como quedo, asi no hay que volver a pedirlo
+    const confirmReceived = async () => {
+        setPedido(await confirmarRecibido(pedido.numCarrito))
+        setConfirming(false)
+        setNotice('Gracias por avisar, tu pedido quedó como entregado.')
+    }
+
     return (
         <article className='my-orders-card my-orders-detail'>
             <header className='my-orders-detail-header'>
@@ -49,6 +65,30 @@ function OrderInfo({ pedido }) {
                 </div>
                 <OrderStatusChip estado={pedido.estado} />
             </header>
+
+            {timeline.length > 0 && (
+                <section>
+                    <h2>Seguimiento</h2>
+                    <ol className='my-orders-timeline'>
+                        {timeline.map(({ estado, nombre, fecha }, index) => (
+                            <li
+                                key={`${estado}-${fecha}`}
+                                className={index === timeline.length - 1 ? 'my-orders-timeline-current' : undefined}
+                            >
+                                <strong>{nombre}</strong>
+                                <span>{dateFormat.format(new Date(fecha))}</span>
+                            </li>
+                        ))}
+                    </ol>
+
+                    {pedido.puedeConfirmarRecibido && (
+                        <button type='button' className='my-orders-button' onClick={() => setConfirming(true)}>
+                            Recibí mi pedido
+                        </button>
+                    )}
+                    {notice && <p className='my-orders-notice-ok' role='status'>{notice}</p>}
+                </section>
+            )}
 
             <section>
                 <h2>Entrega</h2>
@@ -127,6 +167,20 @@ function OrderInfo({ pedido }) {
             </section>
 
             <InvoiceLink pedido={pedido} />
+
+            <ModalPresence>
+                {confirming && (
+                    <ConfirmDialog
+                        title='¿Ya te llegó el pedido?'
+                        message={`El pedido ${pedido.numCarrito} va a quedar como entregado y no se puede deshacer.`}
+                        confirmLabel='Sí, ya me llegó'
+                        busyLabel='Confirmando...'
+                        cancelLabel='Todavía no'
+                        onConfirm={confirmReceived}
+                        onCancel={() => setConfirming(false)}
+                    />
+                )}
+            </ModalPresence>
         </article>
     )
 }

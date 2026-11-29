@@ -47,6 +47,11 @@ export function pedirEnlaceDeRecuperacion(correo) {
     return pedir('/api/admin/contrasena/recuperacion', { metodo: 'POST', cuerpo: { correo } })
 }
 
+// Revisa al abrir el enlace si todavía sirve, sin gastarlo. Si no, el servidor responde 400 con TOKEN_INVALIDO
+export function revisarEnlaceDeRecuperacion(token, { signal } = {}) {
+    return pedir('/api/admin/contrasena/restablecimiento/revision', { metodo: 'POST', cuerpo: { token }, signal })
+}
+
 /**
  * Cambia la contraseña con el token que llegó en el enlace del correo.
  * Si el token no sirve (vencido, ya usado o inventado) el servidor responde 400 con el código TOKEN_INVALIDO.

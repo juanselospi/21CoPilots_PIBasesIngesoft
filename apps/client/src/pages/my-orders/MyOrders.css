@@ -258,6 +258,86 @@
   font-size: var(--texto-pequeno);
 }
 
+/* Filtros de la lista, el que esta activo va con el color principal */
+.my-orders-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.my-orders-filter {
+  padding: 8px 16px;
+  border: 1px solid var(--color-borde);
+  border-radius: 999px;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font: inherit;
+  font-size: var(--texto-pequeno);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.my-orders-filter:hover {
+  border-color: var(--color-principal);
+}
+
+.my-orders-filter[aria-pressed='true'] {
+  border-color: var(--color-principal);
+  background: var(--color-principal);
+  color: var(--color-sobre-principal);
+}
+
+/* Linea de tiempo del detalle, el estado vigente va resaltado */
+.my-orders-timeline {
+  margin: 0 0 16px 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.my-orders-timeline li {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 0 0 16px 22px;
+  border-left: 2px solid var(--color-borde);
+}
+
+.my-orders-timeline li:last-child {
+  padding-bottom: 0;
+  border-left-color: transparent;
+}
+
+.my-orders-timeline li::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: -7px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--color-borde);
+}
+
+.my-orders-timeline .my-orders-timeline-current::before {
+  background: var(--color-principal);
+}
+
+.my-orders-timeline span {
+  color: var(--color-texto-suave);
+  font-size: var(--texto-pequeno);
+}
+
+.my-orders-detail section .my-orders-notice-ok {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-radius: var(--radio-control);
+  background: var(--estado-ok-fondo);
+  color: var(--estado-ok-texto);
+  font-size: var(--texto-pequeno);
+}
+
 /* En celular el estado y el total bajan debajo del numero del pedido */
 @media (max-width: 640px) {
   .my-orders-row {

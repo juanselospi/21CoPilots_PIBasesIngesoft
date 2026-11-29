@@ -471,6 +471,45 @@ test("recién llegados: con la misma fecha desempata por SKU y el orden es váli
   assert.equal(validarConsultaPublica({ orden: "recientes" }).orden, "recientes");
 });
 
+test("buscar por el codigo exacto pone ese producto de primero, sin importar mayusculas", async () => {
+  const servicio = crearServicioConProductos([
+    producto("PKM-001", "Trading Cards", 3),
+    producto("PKM-002", "Trading Cards", 3),
+    producto("PKM-003", "Trading Cards", 3),
+  ]);
+
+  const { productos, total } = await servicio.listarCatalogo({ termino: "pkm-003", limite: 2, desplazamiento: 0 });
+
+  assert.deepEqual(productos.map(({ sku }) => sku), ["PKM-003", "PKM-001"]);
+  assert.equal(total, 3);
+});
+
+test("si lo que buscaron no es un codigo exacto el orden queda igual", async () => {
+  const servicio = crearServicioConProductos([
+    producto("PKM-002", "Trading Cards", 3),
+    producto("PKM-001", "Trading Cards", 3),
+  ]);
+
+  const { productos } = await servicio.listarCatalogo({ termino: "pkm", limite: 10, desplazamiento: 0 });
+
+  assert.deepEqual(productos.map(({ sku }) => sku), ["PKM-001", "PKM-002"]);
+});
+
+test("el termino de la busqueda le llega al repositorio", async () => {
+  const consultas = [];
+  const repositorio = {
+    listar: async (filtros) => {
+      consultas.push(filtros);
+      return [];
+    },
+  };
+  const servicio = new CatalogoService({ repositorio, motorDePrecios });
+
+  await servicio.listarCatalogo({ termino: "PKM-003", limite: 10, desplazamiento: 0 });
+
+  assert.deepEqual(consultas, [{ categoria: null, termino: "PKM-003" }]);
+});
+
 // Familia Legos: 20 % de importación y 50 % de margen.
 const legos = { porcentajeImportacion: 20, margenGanancia: 50 };
 

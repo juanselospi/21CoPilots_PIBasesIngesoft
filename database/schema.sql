@@ -113,6 +113,24 @@ COMMENT ON EXTENSION pgcrypto IS 'cryptographic functions';
 
 
 --
+-- Name: rechazar_cambio_de_pago_cerrado(); Type: FUNCTION; Schema: pagos; Owner: -
+--
+
+CREATE FUNCTION pagos.rechazar_cambio_de_pago_cerrado() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    IF OLD.estado_pago <> 'pendiente' AND NEW.estado_pago IS DISTINCT FROM OLD.estado_pago THEN
+        RAISE EXCEPTION 'El pago % ya está % y no puede pasar a %',
+            OLD.num_referencia, OLD.estado_pago, NEW.estado_pago
+            USING ERRCODE = 'check_violation', CONSTRAINT = 'ck_pago_estado_cerrado';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+
+--
 -- Name: verificar_saldo_credito(); Type: FUNCTION; Schema: pagos; Owner: -
 --
 
@@ -362,10 +380,18 @@ CREATE TABLE pagos.pago (
     estado_pago character varying(20) DEFAULT 'pendiente'::character varying NOT NULL,
     correo_cliente character varying(255) NOT NULL,
     num_carrito integer NOT NULL,
+    num_comprobante character varying(50),
+    confirmado_por character varying(255),
+    fecha_confirmacion timestamp with time zone,
+    motivo_rechazo text,
+    CONSTRAINT ck_pago_comprobante CHECK (((num_comprobante IS NULL) OR (btrim((num_comprobante)::text) <> ''::text))),
+    CONSTRAINT ck_pago_confirmacion CHECK (((confirmado_por IS NULL) = (fecha_confirmacion IS NULL))),
     CONSTRAINT ck_pago_estado CHECK (((estado_pago)::text = ANY ((ARRAY['pendiente'::character varying, 'aprobado'::character varying, 'rechazado'::character varying])::text[]))),
     CONSTRAINT ck_pago_metodo CHECK (((metodo_pago)::text = ANY ((ARRAY['tarjeta'::character varying, 'sinpe_movil'::character varying, 'efectivo'::character varying, 'datafono'::character varying, 'contra_entrega'::character varying, 'credito'::character varying])::text[]))),
     CONSTRAINT ck_pago_monto CHECK ((monto >= (0)::numeric)),
-    CONSTRAINT ck_pago_referencia CHECK ((btrim((num_referencia)::text) <> ''::text))
+    CONSTRAINT ck_pago_motivo_rechazo CHECK (((((estado_pago)::text = 'rechazado'::text) OR (motivo_rechazo IS NULL)) AND (((estado_pago)::text <> 'rechazado'::text) OR (confirmado_por IS NULL) OR (btrim(COALESCE(motivo_rechazo, ''::text)) <> ''::text)))),
+    CONSTRAINT ck_pago_referencia CHECK ((btrim((num_referencia)::text) <> ''::text)),
+    CONSTRAINT ck_pago_revisado_no_pendiente CHECK (((confirmado_por IS NULL) OR ((estado_pago)::text <> 'pendiente'::text)))
 );
 
 
@@ -878,6 +904,13 @@ CREATE INDEX ix_pago_pedido ON pagos.pago USING btree (correo_cliente, num_carri
 
 
 --
+-- Name: ix_pago_pendiente; Type: INDEX; Schema: pagos; Owner: -
+--
+
+CREATE INDEX ix_pago_pendiente ON pagos.pago USING btree (fecha) WHERE ((estado_pago)::text = 'pendiente'::text);
+
+
+--
 -- Name: ix_agrega_sku; Type: INDEX; Schema: pedidos; Owner: -
 --
 
@@ -945,6 +978,13 @@ CREATE TRIGGER tg_credito_solo_insercion BEFORE DELETE OR UPDATE ON clientes.cre
 --
 
 CREATE TRIGGER tg_producto_administra_solo_insercion BEFORE DELETE OR UPDATE ON inventario.producto_administra FOR EACH ROW EXECUTE FUNCTION public.rechazar_modificacion();
+
+
+--
+-- Name: pago tg_pago_estado_cerrado; Type: TRIGGER; Schema: pagos; Owner: -
+--
+
+CREATE TRIGGER tg_pago_estado_cerrado BEFORE UPDATE OF estado_pago ON pagos.pago FOR EACH ROW EXECUTE FUNCTION pagos.rechazar_cambio_de_pago_cerrado();
 
 
 --
@@ -1054,6 +1094,14 @@ ALTER TABLE ONLY inventario.producto_administra
 
 ALTER TABLE ONLY inventario.producto_administra
     ADD CONSTRAINT producto_administra_sku_fkey FOREIGN KEY (sku) REFERENCES catalogo.producto(sku) ON UPDATE CASCADE;
+
+
+--
+-- Name: pago pago_confirmado_por_fkey; Type: FK CONSTRAINT; Schema: pagos; Owner: -
+--
+
+ALTER TABLE ONLY pagos.pago
+    ADD CONSTRAINT pago_confirmado_por_fkey FOREIGN KEY (confirmado_por) REFERENCES admin.administrador(correo_usuario) ON UPDATE CASCADE;
 
 
 --

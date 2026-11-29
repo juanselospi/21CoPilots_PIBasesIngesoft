@@ -246,7 +246,7 @@ export class PedidosRepository {
    * resumen de productos, del más nuevo al más viejo. `busqueda` (ver
    * interpretarBusqueda) compara por partes el nombre del cliente y su correo.
    */
-  async listarParaAdministracion({ estado, canal, correo, busqueda = null, desde, hasta, limite, pagina }) {
+  async listarParaAdministracion({ estado, canal, pago = null, correo, busqueda = null, desde, hasta, limite, pagina }) {
     if (busqueda?.invalida) return { pedidos: [], total: 0 };
 
     const { rows } = await this.#pool.query(
@@ -279,9 +279,13 @@ export class PedidosRepository {
           AND ($6::text IS NULL
                OR ${SIN_TILDES("v.cliente")} LIKE '%' || $6 || '%'
                OR lower(v.correo_cliente) LIKE '%' || $6 || '%')
+          AND ($9::text IS NULL
+               OR EXISTS (SELECT 1 FROM pagos.pago pa
+                           WHERE pa.correo_cliente = v.correo_cliente AND pa.num_carrito = v.num_carrito
+                             AND pa.estado_pago = $9))
         ORDER BY v.fecha_pedido_realizado DESC, v.correo_cliente, v.num_carrito DESC
         LIMIT $7 OFFSET $8`,
-      [estado, canal, correo, desde, hasta, busqueda?.texto ?? null, limite, pagina * limite]
+      [estado, canal, correo, desde, hasta, busqueda?.texto ?? null, limite, pagina * limite, pago]
     );
 
     return {
