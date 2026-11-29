@@ -85,7 +85,7 @@ cp .env.example .env       # en Windows PowerShell: copy .env.example .env
 npm install                # instala las herramientas de BD (pg, dotenv)
 npm run db:up              # descarga y levanta PostgreSQL 17 en Docker (puerto 5433)
 npm run db:reset           # crea todos los esquemas y tablas y carga las semillas
-npm run db:test            # debe terminar con "256 prueba(s) aprobada(s)" (sección 5.6)
+npm run db:test            # debe terminar con "265 prueba(s) aprobada(s)" (sección 5.6)
 ```
 
 Desde la raíz del repositorio también funciona con `--prefix`, por ejemplo
@@ -190,6 +190,7 @@ database/
 | `022_telefono_del_destinatario.sql` | `pedidos` | `PEDIDO` con el teléfono de quien compra sin cuenta, opcional (C-27) |
 | `023_producto_eliminado.sql` | `catalogo`, `reportes` | `PRODUCTO` con estado `eliminado`: conserva su historial y no sale en `v_existencias` (C-28) |
 | `024_integridad_historica.sql` | `pedidos` | `AGREGA` guarda los datos de la venta: nombre del producto, familia, costo unitario, margen aplicado y margen de la familia, que llenan triggers al crear el pedido y no cambian (C-30, HU-27) |
+| `025_existencia_minima.sql` | `catalogo`, `reportes` | `PRODUCTO` con `existencia_minima` (2 por defecto; 0 = sin alerta), el umbral de su alerta de existencias bajas; `v_existencias` agrega `existencia_minima` y `bajo_minimo` (C-31, HU-23) |
 | `028_confirmacion_de_pagos.sql` | `pagos` | `PAGO` con el comprobante de SINPE, quién lo confirmó o rechazó, cuándo y el motivo del rechazo; un pago aprobado o rechazado no cambia de estado (C-29, HU-32) |
 | `029_vista_lineas_venta.sql` | `reportes` | `v_lineas_venta`, la vista base de los reportes de ventas: una fila por línea vendida, sin pedidos cancelados, con los datos guardados en la línea y venta, costo y utilidad sin impuesto (C-34). `v_venta_por_producto` pasa a leer de ella |
 
@@ -352,7 +353,8 @@ cargadas, comprueban además que los datos de prueba son coherentes.
 | `21_datos_de_venta.sql` | Datos de la venta en cada línea del pedido | 024 | 13 |
 | `22_vista_lineas_venta.sql` | Vista base de las líneas de venta | 029 | 6 |
 | `23_integridad_historica.sql` | Una venta no cambia si después cambian su producto o su familia, y lo que tiene ventas no se borra (HU-27) | 024, 029 | 9 |
-| **Total** | | | **256** |
+| `24_existencia_minima.sql` | Existencia mínima por producto y `bajo_minimo` | 025 | 9 |
+| **Total** | | | **265** |
 
 Si agrega pruebas, actualice esta tabla y el total de `guia.md`.
 

@@ -350,8 +350,10 @@ CREATE TABLE catalogo.producto (
     imagen character varying(500),
     contrapedido boolean DEFAULT false NOT NULL,
     estado character varying(20) DEFAULT 'activo'::character varying NOT NULL,
+    existencia_minima integer DEFAULT 2 NOT NULL,
     CONSTRAINT ck_producto_categoria CHECK ((btrim((categoria)::text) <> ''::text)),
     CONSTRAINT ck_producto_estado CHECK (((estado)::text = ANY ((ARRAY['activo'::character varying, 'descontinuado'::character varying, 'eliminado'::character varying])::text[]))),
+    CONSTRAINT ck_producto_existencia_minima CHECK ((existencia_minima >= 0)),
     CONSTRAINT ck_producto_importacion CHECK ((importacion >= (0)::numeric)),
     CONSTRAINT ck_producto_item CHECK ((item >= (0)::numeric)),
     CONSTRAINT ck_producto_margen CHECK ((margen_ganancia > ('-100'::integer)::numeric)),
@@ -620,7 +622,9 @@ CREATE VIEW reportes.v_existencias AS
     (p.importacion IS NULL) AS importacion_heredada,
     (p.margen_ganancia IS NULL) AS margen_heredado,
     p.tasa_impuesto,
-    p.contrapedido
+    p.contrapedido,
+    p.existencia_minima,
+    (((p.estado)::text = 'activo'::text) AND (p.existencia_minima > 0) AND (p.stock <= p.existencia_minima)) AS bajo_minimo
    FROM (catalogo.producto p
      JOIN catalogo.familia f ON (((f.nombre)::text = (p.categoria)::text)))
   WHERE ((p.estado)::text <> 'eliminado'::text);

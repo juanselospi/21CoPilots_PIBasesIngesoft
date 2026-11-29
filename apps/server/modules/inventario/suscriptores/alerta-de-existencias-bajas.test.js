@@ -57,6 +57,47 @@ test("no avisa de un producto descontinuado aunque cruce el umbral", async () =>
   assert.deepEqual(alertas, []);
 });
 
+test("C-31: compara con la existencia mínima del producto, no con el valor por defecto", async () => {
+  const { bus, alertas } = crearBus();
+
+  // Con el valor por defecto (2) no avisaría
+  await bus.publicar(EVENTOS.MOVIMIENTO_REGISTRADO, {
+    sku: "LEG-001",
+    cantidad: -3,
+    existenciasResultantes: 3,
+    existenciaMinima: 5,
+  });
+
+  assert.equal(alertas.length, 1);
+  assert.equal(alertas[0].umbral, 5);
+});
+
+test("C-31: con una existencia mínima menor que el valor por defecto no avisa antes de tiempo", async () => {
+  const { bus, alertas } = crearBus();
+
+  await bus.publicar(EVENTOS.MOVIMIENTO_REGISTRADO, {
+    sku: "LEG-001",
+    cantidad: -1,
+    existenciasResultantes: 2,
+    existenciaMinima: 1,
+  });
+
+  assert.deepEqual(alertas, []);
+});
+
+test("C-31: un producto con existencia mínima 0 no avisa aunque se quede sin stock", async () => {
+  const { bus, alertas } = crearBus();
+
+  await bus.publicar(EVENTOS.MOVIMIENTO_REGISTRADO, {
+    sku: "LEG-001",
+    cantidad: -3,
+    existenciasResultantes: 0,
+    existenciaMinima: 0,
+  });
+
+  assert.deepEqual(alertas, []);
+});
+
 test("sin la cantidad del movimiento avisa siempre que quede en el umbral o por debajo", async () => {
   const { bus, alertas } = crearBus();
 

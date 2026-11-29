@@ -42,12 +42,14 @@ export class InventarioService {
   }
 
   /**
-   * RF-16: productos activos en el umbral o por debajo (RN-04). Se calcula del stock
-   * en cada consulta, así que un ingreso que lo sube saca al producto solo.
+   * RF-16: productos activos en su existencia mínima o por debajo (C-31). Se
+   * calcula del stock en cada consulta, así que un ingreso que lo sube saca al
+   * producto solo. `umbral` es el valor por defecto de la configuración, que
+   * sigue mostrando el panel; cada producto trae el suyo en `existenciaMinima`.
    */
   async listarAlertas() {
     const umbral = this.#umbralDeExistenciasBajas;
-    const productos = await this.#repositorio.listarExistenciasBajas(umbral);
+    const productos = await this.#repositorio.listarExistenciasBajas();
     return { umbral, productos };
   }
 

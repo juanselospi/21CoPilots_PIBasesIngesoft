@@ -237,6 +237,15 @@ test("etiqueta 'existencias_bajas' en el umbral o por debajo", () => {
   assert.deepEqual(calcularEtiquetas({ ...sinEtiquetas, existencias: 3 }, 5), ["existencias_bajas"]);
 });
 
+test("C-31: 'existencias_bajas' usa la existencia mínima del producto antes que el valor por defecto", () => {
+  assert.deepEqual(calcularEtiquetas({ ...sinEtiquetas, existencias: 3, existenciaMinima: 5 }, 2), ["existencias_bajas"]);
+  assert.deepEqual(calcularEtiquetas({ ...sinEtiquetas, existencias: 2, existenciaMinima: 1 }, 2), []);
+});
+
+test("C-31: con existencia mínima 0 nunca lleva 'existencias_bajas'", () => {
+  assert.deepEqual(calcularEtiquetas({ ...sinEtiquetas, existencias: 0, existenciaMinima: 0 }, 2), []);
+});
+
 test("un producto descontinuado no lleva 'existencias_bajas' aunque tenga poco stock", () => {
   const descontinuado = { ...sinEtiquetas, existencias: 0, disponibilidad: "descontinuado" };
 
