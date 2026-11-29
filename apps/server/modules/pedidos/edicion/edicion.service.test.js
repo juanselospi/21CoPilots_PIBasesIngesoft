@@ -279,6 +279,132 @@ test("si quita algo pagado despues de agregar otro, lo agregado se descuenta del
   assert.deepEqual(estado.creditos.map((c) => c.monto), [124.3]);
 });
 
+const EN_VISTA_PREVIA = { ...COMO_ADMIN, vistaPrevia: true };
+
+// Los cuatro cambios del panel, para correr cada uno en vista previa y de verdad
+const CAMBIOS = [
+  ["quitar", (servicio, opciones) => servicio.quitarLinea(ANA, 7, "LEG-001", opciones)],
+  ["bajar la cantidad", (servicio, opciones) => servicio.cambiarCantidad(ANA, 7, "BOO-001", { cantidad: 3 }, opciones)],
+  ["agregar", (servicio, opciones) => servicio.agregarLinea(ANA, 7, { sku: "PKM-001", cantidad: 1 }, opciones)],
+  ["reemplazar", (servicio, opciones) => servicio.reemplazarLinea(ANA, 7, "LEG-001", { skuNuevo: "PKM-001" }, opciones)],
+];
+
+test("la vista previa da los mismos montos que el cambio guardado y no guarda nada", async () => {
+  for (const [nombre, hacer] of CAMBIOS) {
+    const { servicio, estado, eventos } = crearEscenario({ cobrado: 274.7 });
+    const antes = structuredClone(estado);
+
+    const previa = await hacer(servicio, EN_VISTA_PREVIA);
+    assert.equal(previa.vistaPrevia, true, nombre);
+    assert.deepEqual(estado, antes, nombre);
+    assert.deepEqual(eventos, [], nombre);
+
+    const real = await hacer(servicio, COMO_ADMIN);
+    assert.deepEqual(previa.montos, real.montos, nombre);
+  }
+});
+
+test("los montos dicen lo pagado, el credito y lo que falta cobrar", async () => {
+  const quitar = crearEscenario({ cobrado: 274.7 });
+  const { montos: alQuitar } = await quitar.servicio.quitarLinea(ANA, 7, "LEG-001", EN_VISTA_PREVIA);
+  assert.deepEqual(alQuitar, {
+    totalActual: 274.7,
+    totalNuevo: 48.7,
+    pagado: 274.7,
+    credito: 226,
+    creditoOtorgado: 226,
+    porCobrar: 0,
+  });
+
+  const agregar = crearEscenario({ cobrado: 274.7 });
+  const { montos: alAgregar } = await agregar.servicio.agregarLinea(ANA, 7, { sku: "PKM-001", cantidad: 1 }, EN_VISTA_PREVIA);
+  assert.equal(alAgregar.totalNuevo, 376.4);
+  assert.equal(alAgregar.credito, 0);
+  assert.equal(alAgregar.porCobrar, 101.7);
+});
+
+test("quitar algo que se agrego sin cobrar muestra credito 0 antes de confirmar", async () => {
+  const { servicio } = crearEscenario({ cobrado: 274.7 });
+  await servicio.agregarLinea(ANA, 7, { sku: "PKM-001", cantidad: 1 }, COMO_ADMIN);
+
+  const { montos } = await servicio.quitarLinea(ANA, 7, "PKM-001", EN_VISTA_PREVIA);
+
+  assert.equal(montos.totalActual, 376.4);
+  assert.equal(montos.totalNuevo, 274.7);
+  assert.equal(montos.credito, 0);
+  assert.equal(montos.porCobrar, 0);
+});
+
+test("en un pedido sin pagar no hay credito y todo queda por cobrar", async () => {
+  const { servicio } = crearEscenario();
+
+  const { montos } = await servicio.quitarLinea(ANA, 7, "LEG-001", EN_VISTA_PREVIA);
+
+  assert.equal(montos.pagado, 0);
+  assert.equal(montos.credito, 0);
+  assert.equal(montos.porCobrar, 48.7);
+});
+
+test("la vista previa rechaza lo mismo que el cambio de verdad y no deja nada", async () => {
+  const conPocoStock = crearEscenario();
+  const antes = structuredClone(conPocoStock.estado);
+  await assert.rejects(
+    conPocoStock.servicio.cambiarCantidad(ANA, 7, "LEG-001", { cantidad: 4 }, EN_VISTA_PREVIA),
+    SinExistencias
+  );
+  assert.deepEqual(conPocoStock.estado, antes);
+
+  const enTransito = crearEscenario({ estadoDelPedido: "en_transito" });
+  await assert.rejects(enTransito.servicio.quitarLinea(ANA, 7, "LEG-001", EN_VISTA_PREVIA), ReglaDeNegocioViolada);
+});
+
+test("con ?vistaPrevia=true la ruta solo responde los montos y el cambio guardado los trae en meta", async (t) => {
+  const { servicio: edicion, estado } = crearEscenario();
+  const servicio = { obtenerParaAdministracion: async () => detalleVacio() };
+  const aplicacion = express();
+  aplicacion.use(express.json());
+  aplicacion.use((peticion, _respuesta, siguiente) => {
+    peticion.usuario = { correo: ADMIN, rol: ROLES.ADMINISTRADOR };
+    siguiente();
+  });
+  aplicacion.use(
+    "/api/pedidos",
+    crearRutasDePedidos(new PedidosController({ servicio, edicion }), { exigirRol: crearExigirRol({ publicar: async () => {} }) })
+  );
+  aplicacion.use(manejadorDeErrores);
+  const servidor = aplicacion.listen(0);
+  await new Promise((resolver) => servidor.once("listening", resolver));
+  t.after(() => new Promise((resolver) => servidor.close(resolver)));
+  const bajarLego = (consulta) =>
+    fetch(`http://localhost:${servidor.address().port}/api/pedidos/admin/ana%40correo.test/7/lineas/LEG-001${consulta}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ cantidad: 1 }),
+    });
+
+  const previa = await bajarLego("?vistaPrevia=true");
+  assert.equal(previa.status, 200);
+  const { datos } = await previa.json();
+  assert.deepEqual(datos, {
+    totalActual: 274.7,
+    totalNuevo: 161.7,
+    pagado: 0,
+    credito: 0,
+    creditoOtorgado: 0,
+    porCobrar: 161.7,
+    moneda: "USD",
+  });
+  assert.equal(estado.lineas["LEG-001"].cantidad, 2);
+
+  assert.equal((await bajarLego("?vistaPrevia=si")).status, 400);
+  assert.equal(estado.lineas["LEG-001"].cantidad, 2);
+
+  const guardado = await bajarLego("");
+  assert.equal(guardado.status, 200);
+  assert.deepEqual((await guardado.json()).meta.cambio, datos);
+  assert.equal(estado.lineas["LEG-001"].cantidad, 1);
+});
+
 test("editar las líneas es solo del administrador y responde el pedido actualizado", async (t) => {
   const { servicio: edicion, estado } = crearEscenario();
   const servicio = { obtenerParaAdministracion: async () => detalleVacio() };

@@ -11,6 +11,9 @@
  *
  * Si el pedido ya estaba pagado, lo que se quita queda como crédito a favor
  * del cliente: nunca se devuelve dinero.
+ *
+ * Con `vistaPrevia` se hace el mismo cambio pero se deshace al final y solo
+ * se devuelven los montos, para que el panel los muestre antes de confirmar.
  */
 
 import {
@@ -41,10 +44,10 @@ export class EdicionDePedidosService {
   }
 
   /** PATCH: cambia la cantidad; sube o baja el inventario por la diferencia. */
-  async cambiarCantidad(correo, numCarrito, sku, datos, { responsable }) {
+  async cambiarCantidad(correo, numCarrito, sku, datos, opciones) {
     const cantidad = validarCantidad(datos);
 
-    return this.#editar(correo, numCarrito, responsable, [sku], async (pedido) => {
+    return this.#editar(correo, numCarrito, opciones, [sku], async (pedido) => {
       const linea = pedido.linea(sku);
       if (cantidad < linea.cantidad) {
         // Lo que estaba en contrapedido se quita primero
@@ -60,8 +63,8 @@ export class EdicionDePedidosService {
   }
 
   /** DELETE: quita la línea y devuelve lo que salió. */
-  async quitarLinea(correo, numCarrito, sku, { responsable }) {
-    return this.#editar(correo, numCarrito, responsable, [sku], async (pedido) => {
+  async quitarLinea(correo, numCarrito, sku, opciones) {
+    return this.#editar(correo, numCarrito, opciones, [sku], async (pedido) => {
       const linea = pedido.linea(sku);
       if (pedido.lineas.size === 1) {
         throw new ReglaDeNegocioViolada("El pedido no puede quedar sin productos; cancélelo en su lugar.", "RF-28");
@@ -74,10 +77,10 @@ export class EdicionDePedidosService {
   }
 
   /** POST: agrega un producto que no estaba, con el precio de hoy. */
-  async agregarLinea(correo, numCarrito, datos, { responsable }) {
+  async agregarLinea(correo, numCarrito, datos, opciones) {
     const { sku, cantidad } = validarLinea(datos);
 
-    return this.#editar(correo, numCarrito, responsable, [sku], async (pedido) => {
+    return this.#editar(correo, numCarrito, opciones, [sku], async (pedido) => {
       if (pedido.lineas.has(sku)) {
         throw new ReglaDeNegocioViolada("Ese producto ya está en el pedido; cambie su cantidad.", "RF-26");
       }
@@ -94,10 +97,10 @@ export class EdicionDePedidosService {
    * línea nueva conserva el precio pagado, así que no se cobra ni se devuelve
    * diferencia.
    */
-  async reemplazarLinea(correo, numCarrito, sku, datos, { responsable }) {
+  async reemplazarLinea(correo, numCarrito, sku, datos, opciones) {
     const skuNuevo = validarReemplazo(datos, sku);
 
-    return this.#editar(correo, numCarrito, responsable, [sku, skuNuevo], async (pedido) => {
+    return this.#editar(correo, numCarrito, opciones, [sku, skuNuevo], async (pedido) => {
       const linea = pedido.linea(sku);
       if (pedido.lineas.has(skuNuevo)) {
         throw new ReglaDeNegocioViolada("El producto nuevo ya está en el pedido; cambie su cantidad.", "RF-26");
@@ -122,10 +125,33 @@ export class EdicionDePedidosService {
     });
   }
 
-  async #editar(correo, numCarrito, responsable, skus, cambio) {
+  async #editar(correo, numCarrito, { responsable, vistaPrevia = false }, skus, cambio) {
     const motivo = motivoDelPedido(correo, numCarrito);
 
-    const { anterior, nueva, credito = 0, movimientos } = await this.#repositorio.enTransaccion(async (cliente) => {
+    let hecho;
+    try {
+      hecho = await this.#hacerElCambio(correo, numCarrito, responsable, motivo, skus, cambio, vistaPrevia);
+    } catch (error) {
+      if (error instanceof VistaPreviaLista) return { vistaPrevia: true, montos: error.montos };
+      throw error;
+    }
+    const { anterior, nueva, credito = 0, movimientos, montos } = hecho;
+
+    await this.#inventario.publicarMovimientos(movimientos, { responsable });
+    await this.#busDeEventos.publicar(EVENTOS.PEDIDO_MODIFICADO, {
+      correoUsuario: responsable,
+      entidad: "pedido",
+      entidadId: idDelPedido(correo, numCarrito),
+      valorAnterior: anterior && aValorDeBitacora(anterior),
+      valorNuevo: valorNuevoDeBitacora(nueva, credito),
+    });
+    return { anterior, nueva, credito, movimientos, montos };
+  }
+
+  // En la vista previa se hace todo igual y al final se deshace la transaccion,
+  // asi los montos y los errores son los mismos que al guardar de verdad
+  async #hacerElCambio(correo, numCarrito, responsable, motivo, skus, cambio, vistaPrevia) {
+    return this.#repositorio.enTransaccion(async (cliente) => {
       const bloqueado = await this.#repositorio.bloquearPedido(cliente, correo, numCarrito);
       if (!bloqueado) throw new RecursoNoEncontrado("el pedido", idDelPedido(correo, numCarrito));
 
@@ -204,18 +230,38 @@ export class EdicionDePedidosService {
         quitar: (sku) => this.#repositorio.quitarLinea(correo, numCarrito, sku, cliente),
       };
 
-      return { ...(await cambio(pedido)), movimientos };
+      const antes = [...lineas.values()];
+      const resultado = await cambio(pedido);
+      const montos = await this.#montosDelCambio(cliente, correo, numCarrito, antes, resultado.credito ?? 0);
+      if (vistaPrevia) throw new VistaPreviaLista(montos);
+      return { ...resultado, movimientos, montos };
     });
+  }
 
-    await this.#inventario.publicarMovimientos(movimientos, { responsable });
-    await this.#busDeEventos.publicar(EVENTOS.PEDIDO_MODIFICADO, {
-      correoUsuario: responsable,
-      entidad: "pedido",
-      entidadId: idDelPedido(correo, numCarrito),
-      valorAnterior: anterior && aValorDeBitacora(anterior),
-      valorNuevo: valorNuevoDeBitacora(nueva, credito),
-    });
-    return { anterior, nueva, credito, movimientos };
+  // Como queda la plata del pedido despues del cambio, se calcula dentro de la misma transaccion
+  async #montosDelCambio(cliente, correo, numCarrito, antes, credito) {
+    const despues = await this.#repositorio.lineasDelPedido(correo, numCarrito, cliente);
+    const costoEntrega = await this.#repositorio.costoDeEntrega(correo, numCarrito, cliente);
+    const { cobrado, acreditado } = await this.#creditos.saldoDelPedido(cliente, { correo, numCarrito });
+    const totalNuevo = valorDelPedido(despues, costoEntrega);
+
+    return {
+      totalActual: valorDelPedido(antes, costoEntrega),
+      totalNuevo,
+      pagado: cobrado,
+      credito,
+      creditoOtorgado: acreditado,
+      // Lo pagado que no se devolvio como credito ya cubre parte del total, lo demas falta cobrarlo
+      porCobrar: Math.max(0, redondear(totalNuevo - (cobrado - acreditado))),
+    };
+  }
+}
+
+// Se lanza para que la transaccion de la vista previa se deshaga, no es un error de verdad
+class VistaPreviaLista extends Error {
+  constructor(montos) {
+    super("vista previa");
+    this.montos = montos;
   }
 }
 

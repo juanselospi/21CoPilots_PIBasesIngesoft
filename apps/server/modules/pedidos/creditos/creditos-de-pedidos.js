@@ -32,6 +32,13 @@ export class CreditosDePedidos {
     await this.#clientes.otorgarCreditoEnTransaccion(cliente, { correo, numCarrito, monto: credito, motivo });
     return credito;
   }
+
+  // Lo cobrado por el pedido y lo que ya se le devolvio como credito, para los montos del panel
+  async saldoDelPedido(cliente, { correo, numCarrito }) {
+    const cobrado = await this.#pagos.montoAprobado(correo, numCarrito, cliente);
+    const acreditado = await this.#clientes.creditoOtorgadoPorPedido(correo, numCarrito, cliente);
+    return { cobrado, acreditado };
+  }
 }
 
 const redondear = (monto) => Math.round((monto + Number.EPSILON) * 100) / 100;
