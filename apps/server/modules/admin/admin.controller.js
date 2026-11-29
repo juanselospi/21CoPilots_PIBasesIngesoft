@@ -88,6 +88,12 @@ export class AdminController {
     });
   };
 
+  // POST /contrasena/restablecimiento/revision con { token }. Responde 204 si el enlace todavía sirve
+  revisarEnlaceDeRecuperacion = async (peticion, respuesta) => {
+    await this.#servicio.revisarEnlaceDeRecuperacion({ token: peticion.body?.token });
+    respuesta.status(204).end();
+  };
+
   // POST /contrasena/restablecimiento con { token, contrasenaNueva }. Responde 204
   restablecerContrasena = async (peticion, respuesta) => {
     const { token, contrasenaNueva } = peticion.body ?? {};

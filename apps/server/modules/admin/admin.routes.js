@@ -10,6 +10,7 @@
  * PATCH  /contrasena
  * POST   /contrasena/recuperacion     pública
  * POST   /contrasena/restablecimiento pública, con el token del enlace
+ * POST   /contrasena/restablecimiento/revision pública, revisa el enlace sin gastarlo
  * POST   /usuarios                 solo el propietario
  * GET    /usuarios                 solo el propietario
  * PATCH  /usuarios/:correo/activo  solo el propietario
@@ -43,6 +44,8 @@ export function crearRutasDeAdmin(controlador, { exigirRol, exigirPropietario, r
   // Quien olvidó la contraseña no tiene sesión
   rutas.post("/contrasena/recuperacion", asincrono(controlador.solicitarRecuperacion));
   rutas.post("/contrasena/restablecimiento", asincrono(controlador.restablecerContrasena));
+  // El token va en el cuerpo y no en la URL para que no quede en los registros
+  rutas.post("/contrasena/restablecimiento/revision", asincrono(controlador.revisarEnlaceDeRecuperacion));
 
   // Primero se revisan la sesión y el rol, después se recibe el archivo para no cargar en memoria lo que mande alguien sin permiso
   rutas.post(

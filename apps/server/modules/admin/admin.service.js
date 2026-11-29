@@ -192,6 +192,17 @@ export class AdminService {
   }
 
   /**
+   * Se llama al abrir el enlace, para avisar antes de que la persona escriba
+   * la contraseña nueva. No gasta el enlace.
+   * @throws {TokenInvalido} si el enlace no existe, ya se usó o venció
+   */
+  async revisarEnlaceDeRecuperacion({ token }) {
+    if (typeof token !== "string" || token.trim() === "") throw new TokenInvalido();
+    const vigente = await this.#repositorio.enlaceDeRecuperacionVigente(hashearToken(token.trim()));
+    if (!vigente) throw new TokenInvalido();
+  }
+
+  /**
    * Cambia la contraseña con el token del enlace, una sola vez. Primero se
    * revisa la contraseña nueva, así un enlace no se gasta por un error al
    * escribirla. Cierra todas las sesiones de la cuenta.
