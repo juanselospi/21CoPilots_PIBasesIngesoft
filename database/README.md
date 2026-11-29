@@ -85,7 +85,7 @@ cp .env.example .env       # en Windows PowerShell: copy .env.example .env
 npm install                # instala las herramientas de BD (pg, dotenv)
 npm run db:up              # descarga y levanta PostgreSQL 17 en Docker (puerto 5433)
 npm run db:reset           # crea todos los esquemas y tablas y carga las semillas
-npm run db:test            # debe terminar con "241 prueba(s) aprobada(s)" (sección 5.6)
+npm run db:test            # debe terminar con "247 prueba(s) aprobada(s)" (sección 5.6)
 ```
 
 Desde la raíz del repositorio también funciona con `--prefix`, por ejemplo
@@ -156,7 +156,7 @@ database/
 ├── docker-compose.yml             PostgreSQL 17 (y Adminer opcional)
 ├── .env.example                   plantilla de variables (el .env real NO se sube)
 ├── .nvmrc                         versión de Node (22)
-├── migraciones/                   001 ... 028: un archivo por módulo, en orden de dependencias
+├── migraciones/                   001 ... 029: un archivo por módulo, en orden de dependencias
 ├── semillas/
 │   └── demo/                      usuarios, productos, mercancía, ofertas y pedidos de prueba
 ├── pruebas/                       pruebas SQL de las restricciones
@@ -191,6 +191,7 @@ database/
 | `023_producto_eliminado.sql` | `catalogo`, `reportes` | `PRODUCTO` con estado `eliminado`: conserva su historial y no sale en `v_existencias` (C-28) |
 | `024_integridad_historica.sql` | `pedidos` | `AGREGA` guarda los datos de la venta: nombre del producto, familia, costo unitario, margen aplicado y margen de la familia, que llenan triggers al crear el pedido y no cambian (C-30, HU-27) |
 | `028_confirmacion_de_pagos.sql` | `pagos` | `PAGO` con el comprobante de SINPE, quién lo confirmó o rechazó, cuándo y el motivo del rechazo; un pago aprobado o rechazado no cambia de estado (C-29, HU-32) |
+| `029_vista_lineas_venta.sql` | `reportes` | `v_lineas_venta`, la vista base de los reportes de ventas: una fila por línea vendida, sin pedidos cancelados, con los datos guardados en la línea y venta, costo y utilidad sin impuesto (C-34). `v_venta_por_producto` pasa a leer de ella |
 
 ---
 
@@ -349,7 +350,8 @@ cargadas, comprueban además que los datos de prueba son coherentes.
 | `19_producto_eliminado.sql` | Producto eliminado que conserva su historial | 023 | 6 |
 | `20_confirmacion_de_pagos.sql` | Confirmar o rechazar un pago | 028 | 11 |
 | `21_datos_de_venta.sql` | Datos de la venta en cada línea del pedido | 024 | 13 |
-| **Total** | | | **241** |
+| `22_vista_lineas_venta.sql` | Vista base de las líneas de venta | 029 | 6 |
+| **Total** | | | **247** |
 
 Si agrega pruebas, actualice esta tabla y el total de `guia.md`.
 

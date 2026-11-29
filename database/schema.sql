@@ -641,6 +641,36 @@ CREATE TABLE usuarios.usuario (
 
 
 --
+-- Name: v_lineas_venta; Type: VIEW; Schema: reportes; Owner: -
+--
+
+CREATE VIEW reportes.v_lineas_venta AS
+ SELECT pe.correo_cliente,
+    u.nombre AS nombre_cliente,
+    pe.num_carrito,
+    pe.canal,
+    pe.fecha_pedido_realizado AS fecha,
+    ep.estado,
+    a.sku,
+    a.nombre_producto,
+    a.familia,
+    a.cantidad_solicitada AS cantidad,
+    a.precio_unitario,
+    a.costo_unitario,
+    a.margen_aplicado,
+    a.margen_familia,
+    a.tasa_impuesto_aplicada AS tasa_impuesto,
+    round(((a.cantidad_solicitada)::numeric * a.precio_unitario), 2) AS venta,
+    round(((a.cantidad_solicitada)::numeric * a.costo_unitario), 2) AS costo,
+    (round(((a.cantidad_solicitada)::numeric * a.precio_unitario), 2) - round(((a.cantidad_solicitada)::numeric * a.costo_unitario), 2)) AS utilidad
+   FROM (((pedidos.pedido pe
+     JOIN pedidos.agrega a ON ((((a.correo_cliente)::text = (pe.correo_cliente)::text) AND (a.num_carrito = pe.num_carrito))))
+     JOIN usuarios.usuario u ON (((u.correo)::text = (pe.correo_cliente)::text)))
+     LEFT JOIN reportes.v_estado_pedido ep ON ((((ep.correo_cliente)::text = (pe.correo_cliente)::text) AND (ep.num_carrito = pe.num_carrito))))
+  WHERE ((ep.estado)::text IS DISTINCT FROM 'cancelado'::text);
+
+
+--
 -- Name: v_pedidos_por_cliente; Type: VIEW; Schema: reportes; Owner: -
 --
 
@@ -709,21 +739,17 @@ CREATE VIEW reportes.v_saldo_credito AS
 --
 
 CREATE VIEW reportes.v_venta_por_producto AS
- SELECT pe.correo_cliente,
-    pe.num_carrito,
-    pe.fecha_pedido_realizado,
-    p.sku,
-    p.nombre AS producto,
-    p.categoria,
-    a.cantidad_solicitada AS cantidad,
-    a.precio_unitario,
-    a.tasa_impuesto_aplicada,
-    ((a.cantidad_solicitada)::numeric * a.precio_unitario) AS monto
-   FROM (((pedidos.pedido pe
-     JOIN pedidos.agrega a ON ((((a.correo_cliente)::text = (pe.correo_cliente)::text) AND (a.num_carrito = pe.num_carrito))))
-     JOIN catalogo.producto p ON (((p.sku)::text = (a.sku)::text)))
-     LEFT JOIN reportes.v_estado_pedido ep ON ((((ep.correo_cliente)::text = (pe.correo_cliente)::text) AND (ep.num_carrito = pe.num_carrito))))
-  WHERE ((ep.estado)::text IS DISTINCT FROM 'cancelado'::text);
+ SELECT correo_cliente,
+    num_carrito,
+    fecha AS fecha_pedido_realizado,
+    sku,
+    nombre_producto AS producto,
+    familia AS categoria,
+    cantidad,
+    precio_unitario,
+    tasa_impuesto AS tasa_impuesto_aplicada,
+    venta AS monto
+   FROM reportes.v_lineas_venta;
 
 
 --
