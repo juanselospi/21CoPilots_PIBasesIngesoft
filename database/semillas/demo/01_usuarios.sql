@@ -4,18 +4,25 @@
 --   empleado@dchobbies.test   / Empleado123!    (empleado, lo creó el propietario)
 --   cliente@correo.test       / Cliente123!
 --   presencial@correo.test    / Presencial123!
+--   auditor@dchobbies.test    / Auditor123!     (auditor, lo creó el propietario)
 
 INSERT INTO usuarios.usuario (correo, contrasena, nombre) VALUES
     ('admin@dchobbies.test',   crypt('Admin123!',      gen_salt('bf', 10)), 'Administración DC Hobbies'),
     ('empleado@dchobbies.test', crypt('Empleado123!',  gen_salt('bf', 10)), 'Empleado de Prueba'),
     ('cliente@correo.test',    crypt('Cliente123!',    gen_salt('bf', 10)), 'Cliente de Prueba'),
-    ('presencial@correo.test', crypt('Presencial123!', gen_salt('bf', 10)), 'Comprador Presencial')
+    ('presencial@correo.test', crypt('Presencial123!', gen_salt('bf', 10)), 'Comprador Presencial'),
+    ('auditor@dchobbies.test', crypt('Auditor123!',    gen_salt('bf', 10)), 'Auditor de Prueba')
 ON CONFLICT DO NOTHING;
 
 -- Un solo propietario; el empleado es otra cuenta de administrador (016)
 INSERT INTO admin.administrador (correo_usuario, es_propietario, creado_por) VALUES
     ('admin@dchobbies.test',    true,  NULL),
     ('empleado@dchobbies.test', false, 'admin@dchobbies.test')
+ON CONFLICT DO NOTHING;
+
+-- Perfil de solo lectura (027); no es administrador ni cliente
+INSERT INTO admin.auditor (correo_usuario, creado_por) VALUES
+    ('auditor@dchobbies.test', 'admin@dchobbies.test')
 ON CONFLICT DO NOTHING;
 
 -- fecha_aceptacion_terminos: cuándo aceptó los términos y condiciones (RF-38)

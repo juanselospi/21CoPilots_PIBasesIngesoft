@@ -160,6 +160,35 @@ $$;
 
 
 --
+-- Name: verificar_auditor_disjunto(); Type: FUNCTION; Schema: admin; Owner: -
+--
+
+CREATE FUNCTION admin.verificar_auditor_disjunto() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+    v_choca boolean;
+BEGIN
+    IF TG_TABLE_NAME = 'auditor' THEN
+        v_choca := EXISTS (SELECT 1 FROM admin.administrador WHERE correo_usuario = NEW.correo_usuario)
+                OR EXISTS (SELECT 1 FROM clientes.cliente   WHERE correo_usuario = NEW.correo_usuario);
+    ELSE
+        v_choca := EXISTS (SELECT 1 FROM admin.auditor WHERE correo_usuario = NEW.correo_usuario);
+    END IF;
+
+    IF v_choca THEN
+        RAISE EXCEPTION 'El usuario % no puede ser auditor y también administrador o cliente', NEW.correo_usuario
+            USING ERRCODE    = 'check_violation',
+                  CONSTRAINT = 'ck_auditor_disjunto',
+                  TABLE      = TG_TABLE_NAME,
+                  SCHEMA     = TG_TABLE_SCHEMA;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+
+--
 -- Name: rechazar_cambio_de_pago_cerrado(); Type: FUNCTION; Schema: pagos; Owner: -
 --
 
@@ -344,6 +373,17 @@ CREATE TABLE admin.administrador (
     activo boolean DEFAULT true NOT NULL,
     CONSTRAINT ck_administrador_creador CHECK (((creado_por)::text <> (correo_usuario)::text)),
     CONSTRAINT ck_administrador_propietario_activo CHECK ((activo OR (NOT es_propietario)))
+);
+
+
+--
+-- Name: auditor; Type: TABLE; Schema: admin; Owner: -
+--
+
+CREATE TABLE admin.auditor (
+    correo_usuario character varying(255) NOT NULL,
+    activo boolean DEFAULT true NOT NULL,
+    creado_por character varying(255) NOT NULL
 );
 
 
@@ -861,6 +901,14 @@ ALTER TABLE ONLY admin.administrador
 
 
 --
+-- Name: auditor auditor_pkey; Type: CONSTRAINT; Schema: admin; Owner: -
+--
+
+ALTER TABLE ONLY admin.auditor
+    ADD CONSTRAINT auditor_pkey PRIMARY KEY (correo_usuario);
+
+
+--
 -- Name: bitacora bitacora_pkey; Type: CONSTRAINT; Schema: admin; Owner: -
 --
 
@@ -1036,6 +1084,13 @@ CREATE INDEX ix_administrador_creado_por ON admin.administrador USING btree (cre
 
 
 --
+-- Name: ix_auditor_creado_por; Type: INDEX; Schema: admin; Owner: -
+--
+
+CREATE INDEX ix_auditor_creado_por ON admin.auditor USING btree (creado_por);
+
+
+--
 -- Name: ix_bitacora_categoria_fecha; Type: INDEX; Schema: admin; Owner: -
 --
 
@@ -1162,6 +1217,20 @@ CREATE UNIQUE INDEX ux_sesion_token ON usuarios.sesion USING btree (token_hash);
 
 
 --
+-- Name: administrador tg_administrador_disjunto_de_auditor; Type: TRIGGER; Schema: admin; Owner: -
+--
+
+CREATE TRIGGER tg_administrador_disjunto_de_auditor BEFORE INSERT OR UPDATE OF correo_usuario ON admin.administrador FOR EACH ROW EXECUTE FUNCTION admin.verificar_auditor_disjunto();
+
+
+--
+-- Name: auditor tg_auditor_disjunto; Type: TRIGGER; Schema: admin; Owner: -
+--
+
+CREATE TRIGGER tg_auditor_disjunto BEFORE INSERT OR UPDATE OF correo_usuario ON admin.auditor FOR EACH ROW EXECUTE FUNCTION admin.verificar_auditor_disjunto();
+
+
+--
 -- Name: bitacora tg_bitacora_categoria; Type: TRIGGER; Schema: admin; Owner: -
 --
 
@@ -1173,6 +1242,13 @@ CREATE TRIGGER tg_bitacora_categoria BEFORE INSERT ON admin.bitacora FOR EACH RO
 --
 
 CREATE TRIGGER tg_bitacora_solo_insercion BEFORE DELETE OR UPDATE ON admin.bitacora FOR EACH ROW EXECUTE FUNCTION public.rechazar_modificacion();
+
+
+--
+-- Name: cliente tg_cliente_disjunto_de_auditor; Type: TRIGGER; Schema: clientes; Owner: -
+--
+
+CREATE TRIGGER tg_cliente_disjunto_de_auditor BEFORE INSERT OR UPDATE OF correo_usuario ON clientes.cliente FOR EACH ROW EXECUTE FUNCTION admin.verificar_auditor_disjunto();
 
 
 --
@@ -1252,6 +1328,22 @@ ALTER TABLE ONLY admin.administrador
 
 ALTER TABLE ONLY admin.administrador
     ADD CONSTRAINT administrador_creado_por_fkey FOREIGN KEY (creado_por) REFERENCES admin.administrador(correo_usuario) ON UPDATE CASCADE;
+
+
+--
+-- Name: auditor auditor_correo_usuario_fkey; Type: FK CONSTRAINT; Schema: admin; Owner: -
+--
+
+ALTER TABLE ONLY admin.auditor
+    ADD CONSTRAINT auditor_correo_usuario_fkey FOREIGN KEY (correo_usuario) REFERENCES usuarios.usuario(correo) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- Name: auditor auditor_creado_por_fkey; Type: FK CONSTRAINT; Schema: admin; Owner: -
+--
+
+ALTER TABLE ONLY admin.auditor
+    ADD CONSTRAINT auditor_creado_por_fkey FOREIGN KEY (creado_por) REFERENCES admin.administrador(correo_usuario) ON UPDATE CASCADE;
 
 
 --
