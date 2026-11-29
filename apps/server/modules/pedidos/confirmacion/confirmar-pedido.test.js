@@ -350,3 +350,28 @@ test("la factura de un pedido pagado en parte con crédito suma los dos pagos", 
 
   assert.deepEqual([factura.subtotal, factura.impuesto, factura.costoEntrega, factura.total], [200, 26, 3.5, 229.5]);
 });
+
+test("SINPE Móvil queda por confirmar con su comprobante y sin factura todavía", async () => {
+  const { servicio, estado } = crearEscenario({ resultadoDelPago: "pendiente" });
+
+  const pedido = await servicio.confirmar(ANA, {
+    modalidadEntrega: "mensajero",
+    direccion: "Heredia",
+    metodoPago: "sinpe_movil",
+    numComprobante: " 87654321 ",
+  });
+
+  assert.equal(pedido.pago.resultado, "pendiente");
+  assert.deepEqual(estado.pagos.map((p) => [p.metodoPago, p.estadoPago, p.numComprobante]), [["sinpe_movil", "pendiente", "87654321"]]);
+  assert.equal(pedido.factura, null);
+});
+
+test("SINPE Móvil sin comprobante no se confirma", async () => {
+  const { servicio, estado } = crearEscenario({ resultadoDelPago: "pendiente" });
+
+  await assert.rejects(
+    servicio.confirmar(ANA, { modalidadEntrega: "mensajero", direccion: "Heredia", metodoPago: "sinpe_movil" }),
+    (error) => error instanceof EntradaInvalida && error.detalles.campos.includes("numComprobante")
+  );
+  assert.deepEqual(estado.pagos, []);
+});

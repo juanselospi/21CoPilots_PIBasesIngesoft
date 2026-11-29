@@ -7,6 +7,7 @@ import { ESTADOS } from "../estados/maquina-de-estados.js";
 
 /** Por dónde llegó el pedido; los que no son web los registra un administrador. */
 export const CANALES = Object.freeze(["web", "whatsapp", "facebook", "telefono", "presencial"]);
+const ESTADOS_DE_PAGO = Object.freeze(["pendiente", "aprobado", "rechazado"]);
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const LIMITES_PERMITIDOS = Object.freeze([25, 50, 100]);
@@ -35,6 +36,8 @@ export function validarConsultaDePedidos(consulta = {}) {
 
   const estado = leerUnoDe("estado", Object.values(ESTADOS));
   const canal = leerUnoDe("canal", CANALES);
+  // "pendiente" es el filtro de pagos por confirmar del panel
+  const pago = leerUnoDe("pago", ESTADOS_DE_PAGO);
 
   const desde = leerFecha("desde");
   const hastaElDia = leerFecha("hasta");
@@ -59,6 +62,7 @@ export function validarConsultaDePedidos(consulta = {}) {
   return {
     estado,
     canal,
+    pago,
     correo: leer("correo")?.toLowerCase() ?? null,
     busqueda: interpretarBusqueda(leer("q")),
     desde,

@@ -107,6 +107,24 @@ export class PedidosController {
     respuesta.json({ datos: aPedidoAdministrativo(pedido) });
   };
 
+  // POST /admin/:correo/:numCarrito/pagos/:numReferencia/confirmacion. Sirve también para «Pago recibido»
+  confirmarPago = async (peticion, respuesta) => {
+    const { correo, numCarrito } = leerPedido(peticion.params);
+    const pedido = await this.#servicio.confirmarPago(correo, numCarrito, peticion.params.numReferencia, {
+      responsable: peticion.usuario.correo,
+    });
+    respuesta.json({ datos: aPedidoAdministrativo(pedido) });
+  };
+
+  // POST /admin/:correo/:numCarrito/pagos/:numReferencia/rechazo con { motivo }
+  rechazarPago = async (peticion, respuesta) => {
+    const { correo, numCarrito } = leerPedido(peticion.params);
+    const pedido = await this.#servicio.rechazarPago(correo, numCarrito, peticion.params.numReferencia, peticion.body ?? {}, {
+      responsable: peticion.usuario.correo,
+    });
+    respuesta.json({ datos: aPedidoAdministrativo(pedido) });
+  };
+
   // POST /admin/:correo/:numCarrito/estado con { estado }
   cambiarEstado = async (peticion, respuesta) => {
     const { correo, numCarrito } = leerPedido(peticion.params);
