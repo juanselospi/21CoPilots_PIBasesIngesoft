@@ -37,6 +37,10 @@ function crearEscenario({ duracionMinutos = 30, esperaEntreEnlacesSegundos = 0, 
       enlaces.set(tokenHash, { correo: correoUsuario, venceEn, usado: false });
       return true;
     },
+    enlaceDeRecuperacionVigente: async (tokenHash) => {
+      const enlace = enlaces.get(tokenHash);
+      return Boolean(enlace && !enlace.usado && enlace.venceEn > new Date());
+    },
     restablecerContrasena: async ({ tokenHash, contrasenaHash }) => {
       const enlace = enlaces.get(tokenHash);
       if (!enlace || enlace.usado || enlace.venceEn <= new Date()) return null;
@@ -108,6 +112,27 @@ test("RF-54: el enlace sirve una vez, cambia la contraseña y cierra las sesione
   const otraVez = await enviar("/restablecimiento", { token, contrasenaNueva: "Otra123!" });
   assert.equal(otraVez.estado, 400);
   assert.equal(otraVez.cuerpo.error.codigo, "TOKEN_INVALIDO");
+});
+
+test("al abrir el enlace se sabe si sirve, y revisarlo no lo gasta", async (t) => {
+  const { servicio, usuarios } = crearEscenario();
+  const { enviar, cerrar } = await levantarServidor(servicio);
+  t.after(cerrar);
+
+  const token = tokenDe((await enviar("/recuperacion", { correo: ANA })).cuerpo.datos.enlace);
+
+  assert.equal((await enviar("/restablecimiento/revision", { token })).estado, 204);
+  assert.equal((await enviar("/restablecimiento/revision", { token })).estado, 204);
+  assert.equal(usuarios.get(ANA).contrasenaHash, "viejo");
+
+  assert.equal((await enviar("/restablecimiento", { token, contrasenaNueva: NUEVA })).estado, 204);
+
+  // Ya usado, inventado o sin token: se rechaza antes de escribir la contraseña
+  for (const cuerpo of [{ token }, { token: "inventado" }, {}]) {
+    const revision = await enviar("/restablecimiento/revision", cuerpo);
+    assert.equal(revision.estado, 400);
+    assert.equal(revision.cuerpo.error.codigo, "TOKEN_INVALIDO");
+  }
 });
 
 test("la respuesta no dice si el correo tiene cuenta", async (t) => {

@@ -1,10 +1,10 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Check, X } from 'lucide-react'
 import './Access.css'
 import PasswordField from './PasswordField.jsx'
 import PasswordRules from '../../components/password-rules/PasswordRules.jsx'
-import { restablecerContrasena } from '../../api/sesion.js'
+import { restablecerContrasena, revisarEnlaceDeRecuperacion } from '../../api/sesion.js'
 import { useFormulario } from '../../hooks/useFormulario.js'
 import { reglasContrasena } from '../../utils/politicaContrasena.js'
 
@@ -19,12 +19,35 @@ const resetFields = {
 }
 
 // Pantalla a la que lleva el enlace del correo: /restablecer?token=...
-// El token solo se revisa al guardar, si no sirve se muestra el aviso para pedir otro enlace
+// El enlace se revisa al abrirlo, así un enlace usado o vencido se rechaza antes de escribir nada.
+// Al guardar se vuelve a revisar, por si venció mientras tanto
 function ResetPassword() {
     const [searchParams] = useSearchParams()
     const token = searchParams.get('token')
-    // 'form' mientras se llena, 'done' si se cambio y 'invalid' si el enlace no sirve o no trae token
-    const [status, setStatus] = useState(token ? 'form' : 'invalid')
+    // 'checking' mientras se revisa el enlace, 'form' mientras se llena, 'done' si se cambió
+    // e 'invalid' si el enlace no funciona o no trae token
+    const [status, setStatus] = useState(token ? 'checking' : 'invalid')
+
+    useEffect(() => {
+        if (!token) return
+        const controller = new AbortController()
+        revisarEnlaceDeRecuperacion(token, { signal: controller.signal })
+            .then(() => setStatus('form'))
+            .catch((error) => {
+                if (controller.signal.aborted) return
+                // Si falla por otra cosa (sin conexión, por ejemplo) se deja llenar el formulario y se revisa al guardar
+                setStatus(error.codigo === INVALID_TOKEN ? 'invalid' : 'form')
+            })
+        return () => controller.abort()
+    }, [token])
+
+    if (status === 'checking') {
+        return (
+            <div className='access-form access-result' role='status'>
+                <p>Revisando el enlace…</p>
+            </div>
+        )
+    }
 
     if (status === 'done') {
         return (
@@ -41,7 +64,7 @@ function ResetPassword() {
         return (
             <div className='access-form access-result' role='alert'>
                 <span className='access-result-icon access-result-icon-error' aria-hidden='true'><X size={28} /></span>
-                <h1>El enlace no sirve</h1>
+                <h1>El enlace no funciona</h1>
                 <p>El enlace no es válido o ya venció. Cada enlace se puede usar una sola vez, pide uno nuevo.</p>
                 <Link to='/recuperar-contrasena' className='access-submit'>Pedir otro enlace</Link>
                 <Link to='/acceso' className='access-secondary'>Volver a iniciar sesión</Link>

@@ -187,6 +187,16 @@ export class AdminRepository {
     });
   }
 
+  /** Solo consulta si el enlace todavía sirve; abrirlo no lo gasta. */
+  async enlaceDeRecuperacionVigente(tokenHash) {
+    const { rows } = await this.#pool.query(
+      `SELECT 1 FROM usuarios.recuperacion
+        WHERE token_hash = $1 AND fecha_uso IS NULL AND fecha_vencimiento > now()`,
+      [tokenHash]
+    );
+    return rows.length > 0;
+  }
+
   /**
    * Usa el enlace y cambia la contraseña en una transacción. Marcar el uso y
    * leer el dueño es una sola sentencia, así dos intentos a la vez no pueden
