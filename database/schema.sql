@@ -113,6 +113,53 @@ COMMENT ON EXTENSION pgcrypto IS 'cryptographic functions';
 
 
 --
+-- Name: categoria_de_evento(character varying); Type: FUNCTION; Schema: admin; Owner: -
+--
+
+CREATE FUNCTION admin.categoria_de_evento(p_evento character varying) RETURNS character varying
+    LANGUAGE sql IMMUTABLE
+    AS $$
+    SELECT CASE
+        WHEN p_evento LIKE 'inicio_sesion%'
+          OR p_evento LIKE 'cierre_sesion%'
+          OR p_evento LIKE 'cambio_contrasena%'
+          OR p_evento LIKE 'recuperacion%'    THEN 'sesion'
+        WHEN p_evento LIKE 'pago%'            THEN 'pago'
+        WHEN p_evento LIKE 'pedido%'
+          OR p_evento LIKE 'estado_pedido%'   THEN 'pedido'
+        WHEN p_evento LIKE 'movimiento%'
+          OR p_evento LIKE 'existencias%'     THEN 'inventario'
+        WHEN p_evento LIKE 'parametro%'
+          OR p_evento LIKE 'producto%'
+          OR p_evento LIKE 'estado_producto%'
+          OR p_evento LIKE 'familia%'         THEN 'catalogo'
+        WHEN p_evento LIKE 'empleado%'
+          OR p_evento LIKE 'estado_empleado%'
+          OR p_evento LIKE 'auditor%'         THEN 'cuenta'
+        WHEN p_evento LIKE 'acceso_denegado%'
+          OR p_evento LIKE 'reporte%'         THEN 'seguridad'
+        ELSE 'otro'
+    END
+$$;
+
+
+--
+-- Name: fijar_categoria_de_bitacora(); Type: FUNCTION; Schema: admin; Owner: -
+--
+
+CREATE FUNCTION admin.fijar_categoria_de_bitacora() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    IF NEW.categoria IS NULL THEN
+        NEW.categoria := admin.categoria_de_evento(NEW.evento);
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+
+--
 -- Name: rechazar_cambio_de_pago_cerrado(); Type: FUNCTION; Schema: pagos; Owner: -
 --
 
@@ -305,14 +352,35 @@ CREATE TABLE admin.administrador (
 --
 
 CREATE TABLE admin.bitacora (
-    correo_usuario character varying(255) NOT NULL,
+    correo_usuario character varying(255),
     fecha timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
     evento character varying(40) NOT NULL,
     entidad character varying(40),
     entidad_id character varying(100),
     valor_anterior jsonb,
     valor_nuevo jsonb,
-    CONSTRAINT ck_bitacora_evento CHECK ((btrim((evento)::text) <> ''::text))
+    id bigint NOT NULL,
+    correo_intentado character varying(255),
+    ip inet,
+    categoria character varying(20) NOT NULL,
+    CONSTRAINT ck_bitacora_categoria CHECK (((categoria)::text = ANY ((ARRAY['sesion'::character varying, 'pago'::character varying, 'pedido'::character varying, 'inventario'::character varying, 'catalogo'::character varying, 'cuenta'::character varying, 'seguridad'::character varying, 'otro'::character varying])::text[]))),
+    CONSTRAINT ck_bitacora_correo_intentado CHECK (((correo_intentado IS NULL) OR (btrim((correo_intentado)::text) <> ''::text))),
+    CONSTRAINT ck_bitacora_evento CHECK ((btrim((evento)::text) <> ''::text)),
+    CONSTRAINT ck_bitacora_un_correo CHECK (((correo_usuario IS NULL) OR (correo_intentado IS NULL)))
+);
+
+
+--
+-- Name: bitacora_id_seq; Type: SEQUENCE; Schema: admin; Owner: -
+--
+
+ALTER TABLE admin.bitacora ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME admin.bitacora_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
 );
 
 
@@ -797,7 +865,7 @@ ALTER TABLE ONLY admin.administrador
 --
 
 ALTER TABLE ONLY admin.bitacora
-    ADD CONSTRAINT bitacora_pkey PRIMARY KEY (correo_usuario, fecha);
+    ADD CONSTRAINT bitacora_pkey PRIMARY KEY (id);
 
 
 --
@@ -968,6 +1036,13 @@ CREATE INDEX ix_administrador_creado_por ON admin.administrador USING btree (cre
 
 
 --
+-- Name: ix_bitacora_categoria_fecha; Type: INDEX; Schema: admin; Owner: -
+--
+
+CREATE INDEX ix_bitacora_categoria_fecha ON admin.bitacora USING btree (categoria, fecha);
+
+
+--
 -- Name: ix_bitacora_entidad; Type: INDEX; Schema: admin; Owner: -
 --
 
@@ -979,6 +1054,13 @@ CREATE INDEX ix_bitacora_entidad ON admin.bitacora USING btree (entidad, entidad
 --
 
 CREATE INDEX ix_bitacora_fecha ON admin.bitacora USING btree (fecha);
+
+
+--
+-- Name: ix_bitacora_usuario_fecha; Type: INDEX; Schema: admin; Owner: -
+--
+
+CREATE INDEX ix_bitacora_usuario_fecha ON admin.bitacora USING btree (correo_usuario, fecha);
 
 
 --
@@ -1077,6 +1159,13 @@ CREATE INDEX ix_recuperacion_usuario ON usuarios.recuperacion USING btree (corre
 --
 
 CREATE UNIQUE INDEX ux_sesion_token ON usuarios.sesion USING btree (token_hash);
+
+
+--
+-- Name: bitacora tg_bitacora_categoria; Type: TRIGGER; Schema: admin; Owner: -
+--
+
+CREATE TRIGGER tg_bitacora_categoria BEFORE INSERT ON admin.bitacora FOR EACH ROW EXECUTE FUNCTION admin.fijar_categoria_de_bitacora();
 
 
 --
