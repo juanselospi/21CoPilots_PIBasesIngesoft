@@ -85,7 +85,7 @@ cp .env.example .env       # en Windows PowerShell: copy .env.example .env
 npm install                # instala las herramientas de BD (pg, dotenv)
 npm run db:up              # descarga y levanta PostgreSQL 17 en Docker (puerto 5433)
 npm run db:reset           # crea todos los esquemas y tablas y carga las semillas
-npm run db:test            # debe terminar con "247 prueba(s) aprobada(s)" (sección 5.6)
+npm run db:test            # debe terminar con "256 prueba(s) aprobada(s)" (sección 5.6)
 ```
 
 Desde la raíz del repositorio también funciona con `--prefix`, por ejemplo
@@ -351,7 +351,8 @@ cargadas, comprueban además que los datos de prueba son coherentes.
 | `20_confirmacion_de_pagos.sql` | Confirmar o rechazar un pago | 028 | 11 |
 | `21_datos_de_venta.sql` | Datos de la venta en cada línea del pedido | 024 | 13 |
 | `22_vista_lineas_venta.sql` | Vista base de las líneas de venta | 029 | 6 |
-| **Total** | | | **247** |
+| `23_integridad_historica.sql` | Una venta no cambia si después cambian su producto o su familia, y lo que tiene ventas no se borra (HU-27) | 024, 029 | 9 |
+| **Total** | | | **256** |
 
 Si agrega pruebas, actualice esta tabla y el total de `guia.md`.
 
