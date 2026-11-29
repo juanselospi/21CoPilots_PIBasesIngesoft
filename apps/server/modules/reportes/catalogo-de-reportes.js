@@ -18,7 +18,8 @@ import { FILTROS } from "./validar-consulta-de-reporte.js";
 
 export const REPORTES = Object.freeze([
   {
-    clave: "cliente-por-familia",
+    // La clave que usa la pantalla «Reportes» (apps/client/src/utils/reportes.js)
+    clave: "matriz-cliente-familia",
     titulo: "Matriz cliente × familia",
     filtros: [FILTROS.cliente, FILTROS.familia],
     consultar: async (repositorio, filtros) => acomodarMatriz(await repositorio.matrizClientePorFamilia(filtros)),
@@ -32,7 +33,8 @@ export const REPORTES = Object.freeze([
  *   filas:   una por cliente, de mayor a menor total, con el monto de cada
  *            familia (0 si no compró) y su total
  *   totales: las familias en orden alfabético (las columnas), el total de
- *            cada una y el general
+ *            cada una y el general. `porFamilia` y `total` se llaman igual
+ *            que en las filas, así la pantalla los pone al pie de su columna
  * @param grupos `{ correoCliente, nombreCliente, familia, monto }`, con
  *   `correoCliente` o `familia` en null en los totales
  */
@@ -57,7 +59,7 @@ export function acomodarMatriz(grupos) {
 
   const porFamilia = enCero();
   for (const g of grupos) if (g.correoCliente === null && g.familia !== null) porFamilia[g.familia] = g.monto;
-  const general = grupos.find((g) => g.correoCliente === null && g.familia === null).monto;
+  const total = grupos.find((g) => g.correoCliente === null && g.familia === null).monto;
 
-  return { filas, totales: { familias, porFamilia, general } };
+  return { filas, totales: { familias, porFamilia, total } };
 }

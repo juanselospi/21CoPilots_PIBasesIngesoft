@@ -36,7 +36,7 @@ function crearServicio(grupos = GRUPOS) {
 
 test("HU-22: una fila por cliente, una columna por familia y los totales que calculó la base", async () => {
   const { servicio } = crearServicio();
-  const reporte = await servicio.generar("cliente-por-familia", PERIODO);
+  const reporte = await servicio.generar("matriz-cliente-familia", PERIODO);
 
   assert.equal(reporte.titulo, "Matriz cliente × familia");
   assert.equal(reporte.mensaje, null);
@@ -49,14 +49,14 @@ test("HU-22: una fila por cliente, una columna por familia y los totales que cal
   assert.deepEqual(reporte.totales, {
     familias: ["Funko Pop", "Legos"],
     porFamilia: { "Funko Pop": 30, Legos: 95.5 },
-    general: 125.5,
+    total: 125.5,
   });
   assert.deepEqual(Object.keys(reporte.filas[0].porFamilia), reporte.totales.familias);
 });
 
 test("HU-22: los filtros de cliente y familia llegan normalizados a la consulta", async () => {
   const { servicio, consultas } = crearServicio();
-  await servicio.generar("cliente-por-familia", { ...PERIODO, cliente: " Ana@Correo.test ", familia: " Legos " });
+  await servicio.generar("matriz-cliente-familia", { ...PERIODO, cliente: " Ana@Correo.test ", familia: " Legos " });
 
   assert.deepEqual(consultas.at(-1), { ...PERIODO, cliente: "ana@correo.test", familia: "Legos" });
 });
@@ -64,14 +64,14 @@ test("HU-22: los filtros de cliente y familia llegan normalizados a la consulta"
 test("HU-22: el período es obligatorio y el Top no es un filtro de este reporte", async () => {
   const { servicio } = crearServicio();
 
-  await assert.rejects(servicio.generar("cliente-por-familia", { desde: "2026-11-01" }), EntradaInvalida);
-  await assert.rejects(servicio.generar("cliente-por-familia", { ...PERIODO, top: "5" }), EntradaInvalida);
+  await assert.rejects(servicio.generar("matriz-cliente-familia", { desde: "2026-11-01" }), EntradaInvalida);
+  await assert.rejects(servicio.generar("matriz-cliente-familia", { ...PERIODO, top: "5" }), EntradaInvalida);
 });
 
 test("HU-22: sin ventas en el período responde la tabla vacía con un mensaje", async () => {
   // Sin ventas el repositorio ya descartó el total general vacío
   const { servicio } = crearServicio([]);
-  const reporte = await servicio.generar("cliente-por-familia", PERIODO);
+  const reporte = await servicio.generar("matriz-cliente-familia", PERIODO);
 
   assert.deepEqual(reporte.filas, []);
   assert.equal(reporte.totales, null);
@@ -136,7 +136,7 @@ test("HU-22 en la base: las celdas y los totales de la matriz son sumas directas
     const sumaDeLaColumna = filas.reduce((suma, fila) => suma + centavos(fila.porFamilia[familia]), 0);
     assert.equal(sumaDeLaColumna, centavos(totales.porFamilia[familia]), `columna de ${familia}`);
   }
-  assert.equal(centavos(totales.general), general, "total general");
+  assert.equal(centavos(totales.total), general, "total general");
   // De mayor a menor
   assert.ok(filas.every((fila, i) => i === 0 || filas[i - 1].total >= fila.total));
 
@@ -144,5 +144,5 @@ test("HU-22 en la base: las celdas y los totales de la matriz son sumas directas
   const unCliente = filas[0].correoCliente;
   const filtrado = acomodarMatriz(await repositorio.matrizClientePorFamilia({ ...periodo, cliente: unCliente }));
   assert.deepEqual(filtrado.filas.map((fila) => fila.correoCliente), [unCliente]);
-  assert.equal(centavos(filtrado.totales.general), porCliente.get(unCliente));
+  assert.equal(centavos(filtrado.totales.total), porCliente.get(unCliente));
 });
