@@ -129,7 +129,8 @@ function Barras({ ancho, etiquetas, series, formato, mostrar }) {
                             y={arriba}
                             width={banda}
                             height={alto - arriba - abajo}
-                            onPointerEnter={() => mostrar({ x: centro, y: y(Math.max(0, ...series.map(({ valores }) => valores[indice]))), ...detalleDelPunto(etiquetas, series, formato, indice) })}
+                            // Fijo sobre la barra más alta del grupo, no sigue al cursor
+                            onPointerEnter={() => mostrar({ fijo: true, x: centro, y: y(Math.max(0, ...series.map(({ valores }) => valores[indice]))), ...detalleDelPunto(etiquetas, series, formato, indice) })}
                         />
                     </g>
                 )
@@ -324,10 +325,18 @@ function Pastel({ ancho, etiquetas, series, formato, mostrar }) {
         <div className='report-chart-pie'>
             <svg width={lado} height={lado} aria-hidden='true'>
                 {arcos.length === 1 ? (
-                    <circle cx={centro} cy={centro} r={radio} fill={color(0)} onPointerEnter={() => mostrarParte(arcos[0])} />
+                    <circle cx={centro} cy={centro} r={radio} fill={color(0)} onPointerEnter={() => mostrarParte(arcos[0])} onPointerLeave={() => mostrar(null)} />
                 ) : (
+                    // Fuera del círculo no hay tooltip: al salir de una porción se quita
                     arcos.map((arco) => (
-                        <path key={arco.indice} className='report-chart-slice' d={arco.d} fill={color(arco.indice)} onPointerEnter={() => mostrarParte(arco)} />
+                        <path
+                            key={arco.indice}
+                            className='report-chart-slice'
+                            d={arco.d}
+                            fill={color(arco.indice)}
+                            onPointerEnter={() => mostrarParte(arco)}
+                            onPointerLeave={() => mostrar(null)}
+                        />
                     ))
                 )}
             </svg>
@@ -355,13 +364,42 @@ function resumen(titulo, etiquetas, series, formato) {
     return `${titulo}. ${puntos.join('; ')}${mas}. Los datos completos están en la tabla del reporte.`
 }
 
+// Separación entre el cursor y el tooltip
+const DISTANCIA = 14
+
+// El tooltip va arriba a la derecha del cursor; si no cabe, se voltea a la izquierda o hacia abajo.
+// Las barras verticales lo piden `fijo`: centrado sobre la barra, sin seguir al cursor.
+function posicionDelTooltip({ x, y }, ancho, fijo) {
+    if (fijo) {
+        return { left: Math.min(Math.max(x, 90), ancho - 90), top: y, transform: 'translate(-50%, calc(-100% - 8px))' }
+    }
+    const izquierda = x > ancho - 240
+    const abajo = y < 90
+    return {
+        left: x + (izquierda ? -DISTANCIA : DISTANCIA),
+        top: y + (abajo ? DISTANCIA : -DISTANCIA),
+        transform: `translate(${izquierda ? '-100%' : '0'}, ${abajo ? '0' : '-100%'})`,
+    }
+}
+
 function ReportChart({ tipo = 'barras', titulo, nota, etiquetas, series: todas, formato = 'numero' }) {
     const [medir, ancho] = useAncho()
     const [tooltip, setTooltip] = useState(null)
+    // Dónde está el cursor (o el dedo) dentro del gráfico; el tooltip lo sigue
+    const [puntero, setPuntero] = useState(null)
     const series = todas.slice(0, MAXIMO_DE_COLORES)
     const Forma = FORMAS[tipo] ?? Barras
 
     if (etiquetas.length === 0 || series.length === 0) return null
+
+    const seguir = (evento) => {
+        const caja = evento.currentTarget.getBoundingClientRect()
+        setPuntero({ x: evento.clientX - caja.left, y: evento.clientY - caja.top })
+    }
+    const ocultar = () => {
+        setTooltip(null)
+        setPuntero(null)
+    }
 
     return (
         <figure className='report-chart'>
@@ -381,14 +419,17 @@ function ReportChart({ tipo = 'barras', titulo, nota, etiquetas, series: todas, 
                 className='report-chart-plot'
                 role='img'
                 aria-label={resumen(titulo, etiquetas, series, formato)}
-                onPointerLeave={() => setTooltip(null)}
+                onPointerMove={seguir}
+                onPointerDown={seguir}
+                onPointerLeave={ocultar}
             >
                 {ancho > 0 && <Forma ancho={ancho} etiquetas={etiquetas} series={series} formato={formato} mostrar={setTooltip} />}
                 {tooltip && (
                     <div
                         className='report-chart-tooltip'
                         aria-hidden='true'
-                        style={{ left: Math.min(Math.max(tooltip.x, 90), ancho - 90), top: tooltip.y }}
+                        // Sin cursor todavía (un toque sin mover), junto a la marca
+                        style={posicionDelTooltip(tooltip.fijo ? tooltip : (puntero ?? tooltip), ancho, tooltip.fijo)}
                     >
                         <strong>{tooltip.titulo}</strong>
                         {tooltip.filas.map((fila) => (

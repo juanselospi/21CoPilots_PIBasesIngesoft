@@ -154,8 +154,9 @@
   box-shadow: var(--sombra);
   color: var(--color-texto);
   font-size: var(--texto-pequeno);
+  /* Su propio ancho aunque esté cerca del borde; se voltea antes de salirse */
+  width: max-content;
   pointer-events: none;
-  transform: translate(-50%, calc(-100% - 8px));
 }
 
 .report-chart-tooltip-row {
