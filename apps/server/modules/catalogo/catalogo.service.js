@@ -431,15 +431,20 @@ function coincideDisponibilidadDelPanel(producto, disponibilidad) {
   return producto.disponibilidad === disponibilidad;
 }
 
-/** Etiquetas del producto ya compuesto, en orden fijo y solo las que aplican. */
+/**
+ * Etiquetas del producto ya compuesto, en orden fijo y solo las que aplican.
+ * El umbral de «existencias bajas» es la existencia mínima del producto
+ * (C-31; 0 = sin alerta); si no la trae, el valor por defecto.
+ */
 export function calcularEtiquetas(producto, umbralDeExistenciasBajas) {
   const etiquetas = [];
 
   if (producto.admiteContrapedido) etiquetas.push(ETIQUETAS.CONTRAPEDIDO);
   if (producto.margenGanancia < 0) etiquetas.push(ETIQUETAS.MARGEN_NEGATIVO);
   const descontinuado = producto.disponibilidad === DISPONIBILIDAD.DESCONTINUADO;
+  const umbral = producto.existenciaMinima ?? umbralDeExistenciasBajas;
   // Igual que la alerta de inventario: uno descontinuado no se va a reponer, así que no avisa
-  if (!descontinuado && producto.existencias <= umbralDeExistenciasBajas) etiquetas.push(ETIQUETAS.EXISTENCIAS_BAJAS);
+  if (!descontinuado && umbral > 0 && producto.existencias <= umbral) etiquetas.push(ETIQUETAS.EXISTENCIAS_BAJAS);
   const oculto =
     producto.disponibilidad === DISPONIBILIDAD.NO_DISPONIBLE || descontinuado || producto.familia?.activa === false;
   if (oculto) etiquetas.push(ETIQUETAS.OCULTO_EN_TIENDA);

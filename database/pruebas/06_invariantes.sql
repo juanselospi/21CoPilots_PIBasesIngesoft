@@ -115,3 +115,17 @@ SELECT pg_temp.debe_cumplirse(
     'Ningún cliente tiene saldo de crédito negativo',
     NOT EXISTS (SELECT 1 FROM reportes.v_saldo_credito WHERE saldo < 0)
 );
+
+-- Sprint 3 (migración 024)
+
+-- C-30: los triggers llenan la línea al crear el pedido o al agregarla a uno
+SELECT pg_temp.debe_cumplirse(
+    'Toda línea de un pedido tiene sus datos de venta',
+    NOT EXISTS (
+        SELECT 1
+        FROM   pedidos.agrega a
+        JOIN   pedidos.pedido pe ON pe.correo_cliente = a.correo_cliente
+                                AND pe.num_carrito    = a.num_carrito
+        WHERE  a.nombre_producto IS NULL
+    )
+);

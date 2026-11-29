@@ -74,7 +74,9 @@ test("las alertas de inventario responden al administrador con el umbral", async
     servicio: {
       listarAlertas: async () => ({
         umbral: 2,
-        productos: [{ sku: "LEG-001", nombre: "Halcón", familia: "Legos", existencias: 2, admiteContrapedido: false }],
+        productos: [
+          { sku: "LEG-001", nombre: "Halcón", familia: "Legos", existencias: 2, existenciaMinima: 2, admiteContrapedido: false },
+        ],
       }),
     },
   });
@@ -88,7 +90,14 @@ test("las alertas de inventario responden al administrador con el umbral", async
 
   assert.equal(respuesta.status, 200);
   assert.deepEqual(cuerpo.meta, { umbral: 2, total: 1 });
-  assert.deepEqual(cuerpo.datos[0], { sku: "LEG-001", nombre: "Halcón", familia: "Legos", existencias: 2, admiteContrapedido: false });
+  assert.deepEqual(cuerpo.datos[0], {
+    sku: "LEG-001",
+    nombre: "Halcón",
+    familia: "Legos",
+    existencias: 2,
+    existenciaMinima: 2,
+    admiteContrapedido: false,
+  });
 });
 
 test("registrar un ingreso responde 201 con el movimiento y exige administrador", async (t) => {

@@ -44,6 +44,8 @@ servidor pueda traducir cada error a un mensaje de negocio.
 erDiagram
     USUARIO ||--o| ADMINISTRADOR : "es (traslapada)"
     USUARIO ||--o| CLIENTE : "es (traslapada)"
+    USUARIO ||--o| AUDITOR : "es (disjunta, C-33)"
+    ADMINISTRADOR ||--o{ AUDITOR : "Crea (C-33)"
     USUARIO ||--o{ SESION : "Necesita (RF-53)"
     USUARIO ||--o{ RECUPERACION : "Solicita (RF-54)"
     FAMILIA ||--o{ PRODUCTO : "Pertenece (C-15)"
@@ -59,7 +61,7 @@ erDiagram
     PAGO ||--o| FACTURA : "Respalda (RF-41)"
     ADMINISTRADOR ||--o{ PRODUCTO_ADMINISTRA : "Administrar (RF-13)"
     PRODUCTO ||--o{ PRODUCTO_ADMINISTRA : Administrar
-    USUARIO ||--o{ BITACORA : "Registra (RF-52)"
+    USUARIO |o--o{ BITACORA : "Registra (RF-52, C-32)"
     ADMINISTRADOR |o--o{ ADMINISTRADOR : "Crea (C-21)"
     CLIENTE ||--o{ CREDITO : "Tiene a favor (C-22)"
     PEDIDO |o--o{ CREDITO : Origina
@@ -100,7 +102,8 @@ sesión.
 | `nombre` | Nombre para mostrar; no puede estar vacío |
 
 El usuario no tiene columna de rol: es administrador si su correo está en
-`admin.administrador`, cliente si está en `clientes.cliente`, o ambos (§ 2.2).
+`admin.administrador`, cliente si está en `clientes.cliente`, o ambos, y auditor si
+está en `admin.auditor`, que no se combina con los otros dos (§ 2.2).
 
 **`sesion`** — sesiones iniciadas (RF-53), entidad débil de `usuario`. El navegador
 guarda el token en una cookie `HttpOnly`; aquí solo se guarda su hash (`token_hash`,
@@ -127,20 +130,40 @@ usuario, se borran sus enlaces.
 | `creado_por` | Administrador que creó la cuenta; opcional (el propietario no tiene). Llave foránea a `administrador`, indexada; una cuenta no se crea a sí misma |
 | `activo` | `true` por defecto. Una cuenta se desactiva en vez de borrarse; el propietario no se puede desactivar |
 
-**`admin.bitacora`** — registro de auditoría (RF-52, RNF-10, C-20). **Solo inserción.**
-Su llave es `(correo_usuario, fecha)`: solo se registran acciones de usuarios con
-sesión, así que el correo es obligatorio (llave foránea a `usuario`). `fecha` toma
-`clock_timestamp()`, para que dos registros del mismo usuario en una transacción no
-choquen. No se puede borrar un usuario que tenga registros en la bitácora.
+**`admin.auditor`** — especialización de `usuario` para el perfil de solo lectura de la
+bitácora y los reportes (HU-30, C-33). Puede haber varios. Un auditor **no** puede ser
+también administrador ni cliente: lo rechazan los triggers `tg_auditor_disjunto`,
+`tg_administrador_disjunto_de_auditor` y `tg_cliente_disjunto_de_auditor`, con
+`ck_auditor_disjunto`. Por eso las llaves foráneas a `administrador` y a `cliente`
+también lo dejan fuera del inventario, los pedidos manuales y el carrito.
 
 | Columna | Descripción |
 |---|---|
-| `correo_usuario`, `fecha` | Quién y cuándo; forman la llave |
+| `correo_usuario` | Llave primaria y llave foránea a `usuario`; si se borra el usuario, se borra su perfil |
+| `activo` | `true` por defecto; una cuenta se desactiva en vez de borrarse |
+| `creado_por` | Administrador que creó la cuenta; obligatorio. Llave foránea a `administrador`, indexada |
+
+**`admin.bitacora`** — registro de auditoría (RF-52, RNF-10, HU-28, C-20, C-32).
+**Solo inserción.** Su llave es `id`, propia (C-32): así también caben los intentos con
+un correo que no existe y los eventos sin usuario, como un pago que aprueba la
+pasarela. No se puede borrar un usuario que tenga registros en la bitácora. Nunca se
+guardan contraseñas, enlaces de recuperación ni comprobantes completos.
+
+| Columna | Descripción |
+|---|---|
+| `id` | Llave primaria, autoincremental (`GENERATED ALWAYS AS IDENTITY`): quien inserta no la pone |
+| `correo_usuario` | Quién; opcional, llave foránea a `usuario` (sigue el cambio de correo con `ON UPDATE CASCADE`) |
+| `correo_intentado` | Lo que se escribió en un intento con un correo que no tiene cuenta; opcional y no en blanco. Nunca va junto con `correo_usuario` (`ck_bitacora_un_correo`) |
+| `fecha` | Cuándo; toma `clock_timestamp()`, así dos registros de una transacción tienen horas distintas |
 | `evento` | Qué pasó, por ejemplo `acceso_denegado` o `estado_pedido_cambiado`; no en blanco |
+| `categoria` | `sesion`, `pago`, `pedido`, `inventario`, `catalogo`, `cuenta`, `seguridad` u `otro`. Si el servidor no la manda, la deduce del prefijo del evento la función `admin.categoria_de_evento` (trigger `tg_bitacora_categoria`); un evento sin categoría conocida queda como `otro` |
+| `ip` | Desde dónde vino la petición (`INET`); opcional |
 | `entidad`, `entidad_id` | Qué registro se tocó (por ejemplo `pedido` y su llave); opcionales e indexados juntos (`ix_bitacora_entidad`) |
 | `valor_anterior`, `valor_nuevo` | El registro antes y después del cambio, en `JSONB`; opcionales |
 
-`ix_bitacora_fecha` sirve para consultar por rango de fechas sin filtrar por usuario.
+`ix_bitacora_fecha` sirve para consultar por rango de fechas sin filtrar por usuario,
+`ix_bitacora_usuario_fecha` para las consultas por usuario (era la llave hasta la 026) e
+`ix_bitacora_categoria_fecha` para filtrar por categoría.
 
 **`clientes.cliente`** — especialización de `usuario` con los datos del comprador
 (RF-33).
@@ -212,6 +235,7 @@ sus productos (`ON UPDATE CASCADE`).
 | `margen_ganancia` | Porcentaje sobre el costo total; admite negativos para liquidación (RN-02), pero mayor que −100. `NULL` = hereda el de su familia; un valor lo sobrescribe |
 | `tasa_impuesto` | Porcentaje de impuesto de venta, 13 por defecto (RES-06); entre 0 y 100 |
 | `stock` | Existencias actuales; 0 o más (RN-13). Es la fila que se bloquea con `FOR UPDATE` al vender |
+| `existencia_minima` | Umbral de la alerta de existencias bajas de este producto: entero de 0 o más, 2 por defecto; 0 = sin alerta. No se hereda de la familia (C-31, RF-16) |
 | `contrapedido` | Si se puede pedir aunque no haya stock (RN-03, RF-23) |
 | `estado` | `activo` (por defecto) o `descontinuado`: baja lógica que saca el producto del catálogo sin perder su historial y se puede revertir (RF-18, C-16). Indexada (`ix_producto_estado`) |
 
@@ -265,6 +289,22 @@ Llave `(correo_cliente, num_carrito, sku)`.
 | `cantidad_solicitada` | Mayor que 0 |
 | `precio_unitario` | Precio sin impuesto, fijado al agregar (RF-25). Un cambio posterior en el costo o el margen no lo altera |
 | `tasa_impuesto_aplicada` | Tasa de impuesto que se le aplicó; entre 0 y 100 |
+| `nombre_producto`, `familia` | El nombre del producto y el de su familia el día de la venta (C-30). `familia` es texto, sin llave foránea: si la familia se renombra, la venta conserva el nombre viejo |
+| `costo_unitario` | Costo total ese día: `item × (1 + importación / 100)`, con la importación propia o la heredada, redondeado a 2 decimales; 0 o más (C-30) |
+| `margen_aplicado` | Margen que usó el motor de precios, propio o heredado (C-30) |
+| `margen_familia` | Margen configurado en la familia ese día. El reporte 3 compara con él el margen obtenido, `(precio − costo) / costo` (C-30) |
+
+Las cinco columnas de C-30 son los **datos de la venta**: van todas llenas o todas
+vacías (`ck_agrega_datos_venta`). En un carrito sin pedido quedan vacías. Las llena la
+base de datos con la función `pedidos.datos_de_venta(sku)`, en dos momentos: al crear
+el pedido (trigger `tg_pedido_datos_de_venta`, sobre las líneas de su carrito) y al
+agregar una línea a un pedido que ya existe, en una edición o una venta manual
+(`tg_agrega_datos_de_venta`). Una vez llenas no cambian: el trigger
+`tg_agrega_datos_venta_fijos` lo rechaza con `ck_agrega_datos_venta_fijos`. La
+cantidad, el precio y el SKU (por `ON UPDATE CASCADE`) sí pueden cambiar. En las
+líneas anteriores a la migración 024, el costo es el del último ingreso de inventario
+antes de la venta (o el `item` de ese momento) y los márgenes son los de ese momento:
+son aproximados.
 
 **`oferta`** — descuentos que define el administrador (aprobado #10, RN-08, RN-09).
 
@@ -349,8 +389,9 @@ descuento y el total se derivan de las líneas del pedido.
 | Vista | Uso |
 |---|---|
 | `v_estado_pedido` | Estado vigente de cada pedido: el último registro de su historial (RF-26, RF-27) |
-| `v_venta_por_producto` | Ventas por producto y categoría, sin pedidos cancelados (RF-44, RF-45). Se filtra por `fecha_pedido_realizado` para el rango de fechas (RF-47) |
-| `v_existencias` | Stock de cada producto con las entradas del precio; el precio lo calcula el servicio. La importación, el margen y el costo total son los efectivos (heredados de la familia si el producto no tiene valor propio), y `importacion_heredada` y `margen_heredado` dicen si se heredaron |
+| `v_lineas_venta` | **Vista base de los reportes de ventas** (C-34): una fila por línea de los pedidos cuyo estado vigente no es `cancelado` (incluye `en_disputa`), de todos los canales. Trae el cliente (`correo_cliente`, `nombre_cliente`), el pedido (`num_carrito`, `canal`, `fecha` del pedido, `estado`), los datos de la línea guardados al vender (`sku`, `nombre_producto`, `familia`, `cantidad`, `precio_unitario`, `costo_unitario`, `margen_aplicado`, `margen_familia`, `tasa_impuesto`) y los montos sin impuesto: `venta = round(cantidad × precio_unitario, 2)`, `costo = round(cantidad × costo_unitario, 2)` y `utilidad = venta − costo`. Nada sale de `catalogo.producto` ni de `catalogo.familia`. Las ventas sin cuenta salen como el cliente «Venta sin cuenta» (C-25). Se filtra por `fecha`, que usa el índice `ix_pedido_fecha` |
+| `v_venta_por_producto` | Ventas por producto y categoría, sin pedidos cancelados (RF-44, RF-45). Se filtra por `fecha_pedido_realizado` para el rango de fechas (RF-47). Desde la migración 029 lee de `v_lineas_venta`, con las mismas columnas: el producto y la categoría son los del día de la venta |
+| `v_existencias` | Stock de cada producto con las entradas del precio; el precio lo calcula el servicio. La importación, el margen y el costo total son los efectivos (heredados de la familia si el producto no tiene valor propio), y `importacion_heredada` y `margen_heredado` dicen si se heredaron. No incluye los productos eliminados (C-28). Trae `existencia_minima` y `bajo_minimo`: un producto activo (incluidos los de contrapedido) con mínimo mayor que 0 y el stock en su mínimo o por debajo (C-31). Los descontinuados salen en la vista, pero nunca están bajo el mínimo |
 | `v_pedidos_por_cliente` | Pedidos de cada cliente con fecha, modalidad, oferta, subtotal, impuesto, costo de entrega y estado (RF-46) |
 | `v_registro_mercancia` | Entradas y salidas de mercancía con su fecha, responsable, tipo, costo unitario y motivo (RF-14, RF-19, RF-20) |
 | `v_saldo_credito` | Crédito a favor de cada cliente: otorgado, usado y saldo (C-22) |
@@ -373,17 +414,22 @@ cruzan varias tablas y que por eso garantiza el servicio y no un `CHECK`:
 - todo pedido en línea es de un cliente que aceptó los términos antes de comprar (RF-38);
 - un pedido cancelado no vuelve a cambiar de estado (RN-15);
 - si hay administradores, exactamente uno es el propietario (C-21);
-- un crédito que viene de un pedido es de un pedido con un pago aprobado (C-22).
+- un crédito que viene de un pedido es de un pedido con un pago aprobado (C-22);
+- toda línea de un pedido tiene sus datos de venta (C-30).
 
 Un pago con crédito que pasa del saldo a favor sí lo rechaza la base de datos, con el
-trigger `tg_pago_saldo_credito` (C-22).
+trigger `tg_pago_saldo_credito` (C-22). Los datos de la venta de cada línea también
+los guarda la base de datos, con triggers, y no se pueden cambiar (C-30): así el
+historial de ventas es el mismo para todos los canales.
 
 La base de datos **no** decide:
 
 - qué transiciones de estado del pedido son legales (RN-15);
 - el precio de venta ni si una oferta aplica a un pedido (RN-01, RN-09);
 - si un producto se muestra en el catálogo (RN-03);
-- cuándo se dispara la alerta de existencias bajas (RN-04);
+- cuándo se dispara la alerta de existencias bajas (RN-04): la base guarda el mínimo de
+  cada producto y `v_existencias` dice cuáles están bajo el mínimo (C-31), pero avisar
+  solo cuando el stock cruza el mínimo lo decide el servidor;
 - si un cliente de cierto nivel puede pagar contra entrega (RN-11).
 
 Todo eso vive en los servicios de `apps/server/`, con sus pruebas unitarias.
@@ -418,7 +464,7 @@ coinciden con los del documento del Sprint 1, § 3.2.
 | C-17 | **Producto_Administra:** tipo de movimiento (`ingreso`, `ajuste`, `venta_externa`, `venta_en_linea` o `reposicion`), costo unitario (RF-14) y motivo obligatorio en los ajustes (RF-20); administrador opcional solo en ventas en línea y reposiciones; llave `(sku, fecha)` con `clock_timestamp()`. Migración 013 (A5, SCRUM-91). | El histórico de costos y el motivo de los ajustes no tenían dónde guardarse, y una venta en línea no la registra un administrador. Una columna nula no puede ser parte de la llave primaria, así que el administrador sale de ella. Cambia la llave de C-11. | RF-13, RF-14, RF-15, RF-19, RF-20, HU-07, HU-08 |
 | C-18 | **Historial del estado:** el `CHECK` de estados admite `en_disputa`. **Pedido:** para los pedidos manuales se agregan el canal por el que llegó (`web` por defecto, `whatsapp`, `facebook`, `telefono` o `presencial`), quién lo creó (`creado_por`, llave foránea a `admin.administrador`) y el nombre del destinatario. Migración 014 (A6, SCRUM-92). | El cliente pidió un estado para pedidos con problemas, que se mantiene hasta resolverlo y queda en el historial. Un pedido que registra el administrador tiene que decir por dónde llegó, quién lo registró y a nombre de quién va. | RF-26, RF-28, `e2-6-10-2026` punto 1, `requerimientos-profesor` § 3 |
 | C-19 | **Cliente:** se agrega la fecha de aceptación de los términos y condiciones (`fecha_aceptacion_terminos`). Migración 014 (A6, SCRUM-92). | La aceptación de términos con su fecha no tenía dónde guardarse. | RF-38, RNF-16 |
-| C-20 | Entidad nueva **Bitácora** (`admin.bitacora`), de solo inserción: fecha, evento, entidad, identificador, valor anterior y valor nuevo. Llave `(correo_usuario, fecha)`, con `correo_usuario` obligatorio (llave foránea a `usuarios.usuario`) y `fecha DEFAULT clock_timestamp()`. Migración 015 (A7, SCRUM-93). | El EER no tenía dónde guardar los cambios auditables ni los accesos denegados. El profesor pidió el historial de cambios de los pedidos como control ante empleados malintencionados. `clock_timestamp()` evita que dos registros del mismo usuario en una transacción choquen. Solo se registran acciones de usuarios con sesión. | RF-52, RNF-10, `requerimientos-profesor` § 3 |
+| C-20 | Entidad nueva **Bitácora** (`admin.bitacora`), de solo inserción: fecha, evento, entidad, identificador, valor anterior y valor nuevo. Llave `(correo_usuario, fecha)`, con `correo_usuario` obligatorio (llave foránea a `usuarios.usuario`) y `fecha DEFAULT clock_timestamp()`. Migración 015 (A7, SCRUM-93). | El EER no tenía dónde guardar los cambios auditables ni los accesos denegados. El profesor pidió el historial de cambios de los pedidos como control ante empleados malintencionados. `clock_timestamp()` evita que dos registros del mismo usuario en una transacción choquen. Solo se registran acciones de usuarios con sesión. La llave y el correo obligatorio cambiaron con C-32. | RF-52, RNF-10, `requerimientos-profesor` § 3 |
 | C-21 | **Administrador:** puede haber varios. Se quita `ux_administrador_unico` y se agregan `es_propietario` (con índice único parcial: un solo dueño), `creado_por` y `activo`. Migración 016 (A8, SCRUM-94). | Un empleado es otra cuenta de administrador, no un rol nuevo; puede todo lo del administrador salvo crear cuentas y configurar, que son del propietario. Sigue habiendo un solo dueño. Cambia el índice de C-13. | RF-49, `e1-24-9-2026` punto 6, `e2-6-10-2026` punto 3 |
 | C-22 | Entidad nueva **Crédito** (`clientes.credito`), débil de Cliente y de solo inserción: monto mayor que 0, motivo obligatorio y el pedido que lo originó (opcional). Llave `(correo_cliente, fecha)` con `clock_timestamp()`. Se usa como un pago con `metodo_pago = 'credito'`; el saldo lo calcula `reportes.v_saldo_credito` y un trigger impide usar más crédito del saldo. Migración 017 (A9, SCRUM-95). | Al quitar un producto de un pedido pagado no se devuelve dinero: se otorga un crédito, que cubre el total o una parte del siguiente pago, y la diferencia se cobra con otro medio. Una columna de saldo no puede bajar en una tabla de solo inserción, así que el saldo se deriva. Como pago, el uso queda ligado al pedido y a su factura sin otra tabla. | `requerimientos-profesor` § 6 |
 | C-23 | **Especialización de Usuario** traslapada: se quita el trigger `verificar_usuario_disjunto`. **Historial del estado** sin Número de cambio, con llave parcial `(estado, fecha)`: la llave es `(correo_cliente, num_carrito, estado, fecha)`. Migración 010 (A2, SCRUM-88). | Alinea la base de datos con el EER, que marca la especialización con «O» y tiene el historial con solo estado y fecha. Una cuenta puede ser administrador y cliente y tiene los dos permisos. Con `estado` solo en la llave, un pedido no podría volver a «en disputa», que puede repetirse. Cambia la llave de C-12. | RF-26, `e2-6-10-2026` punto 1 |
@@ -428,17 +474,18 @@ coinciden con los del documento del Sprint 1, § 3.2.
 | C-27 | **Teléfono de quien compra sin cuenta:** `telefono_destinatario` en `pedidos.pedido`, opcional. Migración 022 (SCRUM-144). | La cuenta de ventas sin cuenta (C-25) no tiene los datos de cada comprador; sin este campo no habría cómo contactarlo. | RF-17, HU-09 |
 | C-28 | **Producto eliminado:** Estado admite también `eliminado`. Eliminar un producto ya no depende de su historial, sino de que no esté en un pedido sin finalizar (lo revisa el servidor). Sin historial se sigue borrando físicamente; con movimientos o con pedidos finalizados o cancelados queda `eliminado`: no sale en el panel, la tienda, los carritos ni en `reportes.v_existencias`, conserva su historial, no se reactiva y su SKU queda reservado. Cambia C-16. Migración 023 (HU-03, SCRUM-77). | El historial (movimientos de solo inserción y líneas de pedidos viejos) impedía eliminar casi cualquier producto, incluso los que solo tenían la carga inicial del Excel. Borrarlo físicamente rompería RF-19 y descuadraría los pedidos entregados y sus facturas, así que la eliminación es lógica. Decidido el 10/11/2026. | RF-18, RF-19, PDF del Sprint 2 |
 | C-29 | **Confirmación de pagos:** `pagos.pago` guarda el número de comprobante (SINPE Móvil), quién confirmó o rechazó el pago (llave foránea a `admin.administrador`), cuándo y el motivo del rechazo. Un pago aprobado o rechazado no vuelve a cambiar de estado (trigger `tg_pago_estado_cerrado`). Migración 028 (SCRUM-223). | SINPE Móvil se aprobaba solo, sin comprobante, y el contra entrega quedaba pendiente sin forma de marcarlo como recibido, así que su factura nunca se emitía. Así el negocio revisa el comprobante contra su cuenta y queda constancia de quién lo hizo. Si hubo un error se registra otro pago, para no perder el rastro. | HU-32, RF-39, RF-41, retroalimentación de la demo del Sprint 2 |
-| C-30 | **Agrega** guarda los datos de la venta: `nombre_producto` y `familia` (los nombres ese día, como texto y sin llave foránea), `costo_unitario` (item × (1 + importación), con la importación propia o la heredada), `margen_aplicado` (el que usó el motor de precios, propio o heredado) y `margen_familia` (el configurado en la familia ese día). Van todos llenos o todos vacíos: vacíos en un carrito sin pedido, y los llenan triggers al confirmar la compra o al agregar una línea a un pedido que ya existe. Una vez llenos no cambian. Las líneas anteriores se llenan con el costo del último ingreso de inventario antes de la venta (o el `item` actual) y con la importación y los márgenes actuales. Migración 024 (HU-27, SCRUM-178). | Integridad histórica: los reportes de ventas y márgenes no pueden cambiar porque después se modifique, renombre, descontinúe o elimine un producto o una familia. Se combinan las dos opciones del PDF: guardar los datos en la línea e impedir el borrado físico de lo que tiene ventas (C-28 y la llave foránea `producto.categoria`). Se guardan dos márgenes porque el reporte 3 compara el obtenido, `(precio − costo) / costo`, con el configurado en la familia, y un producto con margen propio daría una diferencia falsa. Con triggers sirve para todos los canales sin cambiar el servidor. Limitación: en las líneas anteriores a la 024, el costo y el margen son aproximados. Amplía C-07. | HU-27, HU-19, HU-20, PDF del Sprint 3 |
-| C-31 | **Producto:** se agrega `existencia_minima`, entero de 0 o más, 2 por defecto, sin herencia de la familia. Un producto activo (incluidos los de contrapedido) está bajo el mínimo cuando `existencia_minima > 0` y `stock <= existencia_minima`; 0 significa «sin alerta». `reportes.v_existencias` agrega `existencia_minima` y `bajo_minimo`. Migración 025 (HU-23, SCRUM-188). | El umbral de la alerta de existencias era fijo en 2 unidades en la configuración del servidor, y el cliente pidió poder ajustarlo por producto (PB-29). Con 2 por defecto ninguna alerta de hoy cambia. El Excel no la trae: se edita en el panel. Abierto: si 2 es un buen valor por defecto (cliente). | HU-23, PB-29, RF-16, RN-04, RF-45 |
-| C-32 | **Bitácora:** llave propia `id` (autoincremental); `correo_usuario` pasa a ser opcional y sigue con llave foránea a `usuarios.usuario`; se agregan `correo_intentado` (lo escrito en un intento con un correo que no existe; nunca junto con `correo_usuario`), `ip` (opcional) y `categoria` (`sesion`, `pago`, `pedido`, `inventario`, `catalogo`, `cuenta`, `seguridad` u `otro`), que la base deduce del nombre del evento si no viene. Sigue siendo de solo inserción. Migración 026 (HU-28, SCRUM-193). Cambia C-20. | Los logs de auditoría tienen que registrar también los intentos de inicio de sesión con un correo que no existe, que no caben si el correo es llave foránea obligatoria y parte de la llave. La categoría permite filtrar la bitácora; la deduce la base para que el servidor actual siga funcionando, y `otro` evita perder el registro de un evento nuevo. Nunca se guardan contraseñas, enlaces de recuperación ni comprobantes completos. | HU-28, RF-52, RNF-10, PDF del Sprint 3 § b), requerimiento extra del 26/11/2026 |
-| C-34 | **Vista base** `reportes.v_lineas_venta`: una fila por línea de los pedidos cuyo estado vigente no es `cancelado` (incluye «en disputa»), de todos los canales, con los datos guardados en la línea (C-30) y los montos sin impuesto: venta, costo y utilidad. Migración 029 (SCRUM-174). | Todos los reportes leen de una sola fuente, así que suman lo mismo, y nunca de `catalogo.producto` ni de `catalogo.familia`, que cambian después de la venta. Las agrupaciones se hacen en la base de datos para cumplir los 5 segundos (RNF-03). | HU-18 a HU-22, HU-27, RNF-03 |
+| C-30 | **Agrega** guarda los datos de la venta: `nombre_producto` y `familia` (los nombres ese día, como texto y sin llave foránea), `costo_unitario` (item × (1 + importación), con la importación propia o la heredada), `margen_aplicado` (el que usó el motor de precios, propio o heredado) y `margen_familia` (el configurado en la familia ese día). Van todos llenos o todos vacíos (`ck_agrega_datos_venta`): vacíos en un carrito sin pedido, y los llenan triggers al confirmar la compra o al agregar una línea a un pedido que ya existe, con la función `pedidos.datos_de_venta(sku)`. Una vez llenos no cambian (`ck_agrega_datos_venta_fijos`). Las líneas anteriores se llenan con el costo del último ingreso de inventario antes de la venta (o el `item` actual) y con la importación y los márgenes actuales. Migración 024 (HU-27, SCRUM-178). | Integridad histórica: los reportes de ventas y márgenes no pueden cambiar porque después se modifique, renombre, descontinúe o elimine un producto o una familia. Se combinan las dos opciones del PDF: guardar los datos en la línea e impedir el borrado físico de lo que tiene ventas (C-28 y la llave foránea `producto.categoria`). Se guardan dos márgenes porque el reporte 3 compara el obtenido, `(precio − costo) / costo`, con el configurado en la familia, y un producto con margen propio daría una diferencia falsa. Con triggers sirve para todos los canales sin cambiar el servidor. Limitación: en las líneas anteriores a la 024, el costo y el margen son aproximados. Amplía C-07. | HU-27, HU-19, HU-20, PDF del Sprint 3 |
+| C-31 | **Producto:** se agrega `existencia_minima`, entero de 0 o más, 2 por defecto, sin herencia de la familia. Un producto activo (incluidos los de contrapedido) está bajo el mínimo cuando `existencia_minima > 0` y `stock <= existencia_minima`; 0 significa «sin alerta». `reportes.v_existencias` agrega `existencia_minima` y `bajo_minimo`, que ya descarta los descontinuados. El servidor deja de usar el umbral fijo: las alertas (`GET /api/inventario/alertas`), el aviso de cada movimiento y la etiqueta «existencias bajas» del panel comparan con el mínimo de cada producto; `UMBRAL_EXISTENCIAS_BAJAS` queda como valor por defecto. Migración 025 (HU-23, SCRUM-188). | El umbral de la alerta de existencias era fijo en 2 unidades en la configuración del servidor, y el cliente pidió poder ajustarlo por producto (PB-29). Con 2 por defecto ninguna alerta de hoy cambia. El Excel no la trae: se edita en el panel. Abierto: si 2 es un buen valor por defecto (cliente). | HU-23, PB-29, RF-16, RN-04, RF-45 |
+| C-32 | **Bitácora:** llave propia `id` (autoincremental); `correo_usuario` pasa a ser opcional y sigue con llave foránea a `usuarios.usuario`; se agregan `correo_intentado` (lo escrito en un intento con un correo que no existe; nunca junto con `correo_usuario`), `ip` (opcional) y `categoria` (`sesion`, `pago`, `pedido`, `inventario`, `catalogo`, `cuenta`, `seguridad` u `otro`), que la base deduce del nombre del evento si no viene (`admin.categoria_de_evento` y el trigger `tg_bitacora_categoria`). Se conserva un índice `(correo_usuario, fecha)` y se agrega otro `(categoria, fecha)`. Las filas que ya existían reciben su `id` y su categoría en la migración, con el trigger de solo inserción apagado solo para ese `UPDATE`. Sigue siendo de solo inserción. El servidor no cambia: inserta sin `id` ni `categoria`. Migración 026 (HU-28, SCRUM-193). Cambia C-20. | Los logs de auditoría tienen que registrar también los intentos de inicio de sesión con un correo que no existe, que no caben si el correo es llave foránea obligatoria y parte de la llave. La categoría permite filtrar la bitácora; la deduce la base para que el servidor actual siga funcionando, y `otro` evita perder el registro de un evento nuevo. Nunca se guardan contraseñas, enlaces de recuperación ni comprobantes completos. | HU-28, RF-52, RNF-10, PDF del Sprint 3 § b), requerimiento extra del 26/11/2026 |
+| C-33 | Entidad nueva **Auditor** (`admin.auditor`), especialización de Usuario: `correo_usuario` (llave), `activo` (`true` por defecto) y `creado_por` (obligatorio, llave foránea a `admin.administrador`). Puede haber varios. Es **disjunta** con Administrador y Cliente: tres triggers rechazan que un auditor sea también administrador o cliente. La especialización administrador–cliente sigue traslapada (C-23). Migración 027 (HU-30, SCRUM-218). | Requerimiento extra del 26/11/2026: un tercer perfil que consulta la bitácora y los reportes sin cambiar nada. Como especialización, el rol sigue saliendo de la tabla donde está el usuario y no de una columna editable. Si fuera también administrador o cliente tendría sus permisos y dejaría de ser de solo lectura; además, así las llaves foráneas lo dejan fuera del inventario y del carrito. Se hizo con la propuesta: falta que el cliente confirme qué ve el auditor y quién crea su cuenta. El inicio de sesión del auditor es otra tarea (SCRUM-217). | HU-30, RF-52, requerimiento extra del 26/11/2026 |
+| C-34 | **Vista base** `reportes.v_lineas_venta`: una fila por línea de los pedidos cuyo estado vigente no es `cancelado` (incluye «en disputa»), de todos los canales, con los datos guardados en la línea (C-30) y los montos sin impuesto: venta, costo y utilidad. `v_venta_por_producto` pasa a leer de ella, con las mismas columnas. Sin índices nuevos: `ix_pedido_fecha` alcanza. Migración 029 (SCRUM-174). | Todos los reportes leen de una sola fuente, así que suman lo mismo, y nunca de `catalogo.producto` ni de `catalogo.familia`, que cambian después de la venta; `v_venta_por_producto` tomaba el nombre y la categoría del producto actual. Las agrupaciones se hacen en la base de datos para cumplir los 5 segundos (RNF-03): con 100 000 líneas, la suma por familia de tres meses tarda 0,11 s y la de todo el histórico 0,15 s. | HU-18 a HU-22, HU-27, RNF-03 |
 
 C-15 a C-24 se decidieron el 26/10/2026 (SCRUM-87); C-25 a C-28 salieron del trabajo
 del Sprint 2. Todas están en las migraciones 010 a 023, en el EER y en el mapeo
 (`EER 21 CoPilots.drawio.xml`). C-29 salió de la retroalimentación de la demo del
 Sprint 2 (migración 028). C-30 a C-32 y C-34 se decidieron el 29/11/2026
-(SCRUM-171), para las migraciones 024 a 026 y 029; C-33 queda reservada para el
-auditor (migración 027).
+(SCRUM-171), para las migraciones 024 a 026 y 029; C-33 (migración 027) sigue la
+propuesta del auditor, pendiente de confirmar con el cliente.
 
 ### Lo que se conservó del prototipo
 
@@ -459,7 +506,10 @@ Las decisiones abiertas que afectan al modelo son:
   (Daniel; C-24);
 - los montos de las tarifas de envío, la razón social y la cédula jurídica (el PO los
   pide a Daniel; C-24);
-- si 2 es un buen valor por defecto para la existencia mínima (Daniel; C-31).
+- si 2 es un buen valor por defecto para la existencia mínima (Daniel; C-31);
+- qué puede ver el auditor, quién crea su cuenta, si puede haber varios y si puede ser
+  también cliente (Daniel; C-33). Mientras tanto: varios, creados por un administrador
+  y sin ser administradores ni clientes.
 
 El detalle está en
 [`cambios-siguiente-sprint.md`](../requerimientos/cambios-siguiente-sprint.md). Cuando

@@ -26,18 +26,16 @@ export class InventarioRepository {
   }
 
   /**
-   * Productos activos con el stock en el umbral o por debajo, los más
-   * urgentes primero. Uno descontinuado no se va a reponer, así que no avisa.
+   * Productos activos con el stock en su existencia mínima o por debajo, los
+   * más urgentes primero. Lo decide `bajo_minimo` de la vista (C-31): uno
+   * descontinuado no se va a reponer y uno con mínimo 0 no avisa.
    */
-  async listarExistenciasBajas(umbral) {
+  async listarExistenciasBajas() {
     const { rows } = await this.#pool.query(
-      `SELECT e.sku, e.nombre, e.categoria, e.stock, e.contrapedido
+      `SELECT e.sku, e.nombre, e.categoria, e.stock, e.contrapedido, e.existencia_minima
          FROM reportes.v_existencias e
-         JOIN catalogo.producto p ON p.sku = e.sku
-        WHERE p.estado = 'activo'
-          AND e.stock <= $1
-        ORDER BY e.stock, e.nombre`,
-      [umbral]
+        WHERE e.bajo_minimo
+        ORDER BY e.stock, e.nombre`
     );
 
     return rows.map((fila) => ({
@@ -45,6 +43,7 @@ export class InventarioRepository {
       nombre: fila.nombre,
       familia: fila.categoria,
       existencias: fila.stock,
+      existenciaMinima: fila.existencia_minima,
       admiteContrapedido: fila.contrapedido,
     }));
   }
@@ -76,7 +75,7 @@ export class InventarioRepository {
     { sku, cantidad, tipo, correoAdministrador = null, costoUnitario = null, motivo = null }
   ) {
     const { rows: [producto] } = await cliente.query(
-      `UPDATE catalogo.producto SET stock = stock + $2 WHERE sku = $1 RETURNING stock, estado`,
+      `UPDATE catalogo.producto SET stock = stock + $2 WHERE sku = $1 RETURNING stock, estado, existencia_minima`,
       [sku, cantidad]
     );
     const { rows: [movimiento] } = await cliente.query(
@@ -96,6 +95,8 @@ export class InventarioRepository {
       existenciasResultantes: producto.stock,
       // La alerta de existencias bajas no avisa de un producto descontinuado
       estadoDelProducto: producto.estado,
+      // El umbral de la alerta es el de cada producto (C-31)
+      existenciaMinima: producto.existencia_minima,
     };
   }
 

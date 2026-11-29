@@ -85,7 +85,7 @@ cp .env.example .env       # en Windows PowerShell: copy .env.example .env
 npm install                # instala las herramientas de BD (pg, dotenv)
 npm run db:up              # descarga y levanta PostgreSQL 17 en Docker (puerto 5433)
 npm run db:reset           # crea todos los esquemas y tablas y carga las semillas
-npm run db:test            # debe terminar con "216 prueba(s) aprobada(s)" (sección 5.6)
+npm run db:test            # debe terminar con "292 prueba(s) aprobada(s)" (sección 5.6)
 ```
 
 Desde la raíz del repositorio también funciona con `--prefix`, por ejemplo
@@ -102,7 +102,8 @@ dchobbies=# \q
 
 **Usuarios de prueba:** `admin@dchobbies.test` / `Admin123!` (propietario) · `empleado@dchobbies.test` /
 `Empleado123!` (administrador, no propietario) · `cliente@correo.test` /
-`Cliente123!` · `presencial@correo.test` / `Presencial123!` (hash bcrypt, compatible con `bcrypt`/`bcryptjs` en Node).
+`Cliente123!` · `presencial@correo.test` / `Presencial123!` · `auditor@dchobbies.test` /
+`Auditor123!` (auditor; todavía no puede iniciar sesión, SCRUM-217) (hash bcrypt, compatible con `bcrypt`/`bcryptjs` en Node).
 
 **Casos de prueba preparados en las semillas:**
 
@@ -135,6 +136,25 @@ son las dos familias nuevas que pidió el profesor, con 5 productos cada una.
 tarifas de envío de prueba son $3,50 (mensajero), $5 (Uber Flash), $4 (Correos de
 Costa Rica) y $0 (entrega personal); la semilla solo llena las que siguen en 0.
 
+**Datos con volumen para los reportes** (`demo/05_volumen.sql`, SCRUM-173): 30 clientes
+(`cliente01@correo.test` … `cliente30@correo.test` / `Cliente123!`) y 200 pedidos del
+1 de septiembre al 28 de noviembre de 2026, más en noviembre que en septiembre, de
+todas las familias y todos los canales (algunos manuales a «Venta sin cuenta»). La
+mayoría están finalizados, cerca de un 10 % cancelados y algunos en disputa; los más
+recientes, colocados, procesados o en tránsito. Cada pedido tiene su pago (con factura
+si se aprobó) y su salida de inventario; un ingreso del 31/08 por lo vendido compensa
+esas salidas, así el stock y las alertas de arriba no cambian. Es determinista: todos
+ven los mismos pedidos. Los casos de integridad histórica que pide el PDF del Sprint 3:
+
+| Caso | Qué pasa | Qué deben mostrar los reportes |
+|---|---|---|
+| `PKM-003` | Producto nuevo con ventas en septiembre y octubre, **eliminado** el 3 de noviembre | Sus ventas siguen en los reportes de esos meses, con su nombre y su familia |
+| `ANI-002` | Con ventas hasta el 9 de noviembre, **descontinuado** el 10 | Igual: sus ventas no desaparecen |
+| «Funko Pop» | Su margen sube de **40 % a 45 %** el 15 de octubre | Las ventas anteriores guardan 40 % como margen de la familia y las posteriores 45 % (reporte 3) |
+
+Los tres cambios y algunas ediciones de pedidos (`pedido_modificado`) quedan en la
+bitácora, para el reporte 10.
+
 **Conectarse con DBeaver / VS Code:** host `localhost`, puerto `5433`, BD `dchobbies`,
 usuario `dchobbies`, clave `dchobbies_dev`. O levante Adminer con
 `docker compose --profile tools up -d` y abra <http://localhost:8080> (servidor: `db`).
@@ -156,7 +176,7 @@ database/
 ├── docker-compose.yml             PostgreSQL 17 (y Adminer opcional)
 ├── .env.example                   plantilla de variables (el .env real NO se sube)
 ├── .nvmrc                         versión de Node (22)
-├── migraciones/                   001 ... 028: un archivo por módulo, en orden de dependencias
+├── migraciones/                   001 ... 029: un archivo por módulo, en orden de dependencias
 ├── semillas/
 │   └── demo/                      usuarios, productos, mercancía, ofertas y pedidos de prueba
 ├── pruebas/                       pruebas SQL de las restricciones
@@ -188,7 +208,13 @@ database/
 | `020_cliente_sin_cuenta.sql` | `usuarios`, `clientes` | Cuenta «Venta sin cuenta» (C-25): los pedidos manuales para alguien sin cuenta van a su nombre, con el nombre real en `nombre_destinatario`; nadie puede entrar con ella |
 | `021_recuperacion_de_contrasena.sql` | `usuarios` | `RECUPERACION` (C-26): el hash del token de cada enlace para recuperar la contraseña, con vencimiento y fecha de uso (RF-54) |
 | `022_telefono_del_destinatario.sql` | `pedidos` | `PEDIDO` con el teléfono de quien compra sin cuenta, opcional (C-27) |
+| `023_producto_eliminado.sql` | `catalogo`, `reportes` | `PRODUCTO` con estado `eliminado`: conserva su historial y no sale en `v_existencias` (C-28) |
+| `024_integridad_historica.sql` | `pedidos` | `AGREGA` guarda los datos de la venta: nombre del producto, familia, costo unitario, margen aplicado y margen de la familia, que llenan triggers al crear el pedido y no cambian (C-30, HU-27) |
+| `025_existencia_minima.sql` | `catalogo`, `reportes` | `PRODUCTO` con `existencia_minima` (2 por defecto; 0 = sin alerta), el umbral de su alerta de existencias bajas; `v_existencias` agrega `existencia_minima` y `bajo_minimo` (C-31, HU-23) |
+| `026_bitacora_auditoria.sql` | `admin` | `BITACORA` con llave propia `id`, correo opcional, `correo_intentado` para los intentos sin cuenta, `ip` y `categoria`, que la base deduce del evento (C-32, HU-28). Cambia la llave de la 015 |
+| `027_auditor.sql` | `admin` | `AUDITOR` (C-33, HU-30): especialización de `USUARIO` de solo lectura, creada por un administrador; no puede ser también administrador ni cliente |
 | `028_confirmacion_de_pagos.sql` | `pagos` | `PAGO` con el comprobante de SINPE, quién lo confirmó o rechazó, cuándo y el motivo del rechazo; un pago aprobado o rechazado no cambia de estado (C-29, HU-32) |
+| `029_vista_lineas_venta.sql` | `reportes` | `v_lineas_venta`, la vista base de los reportes de ventas: una fila por línea vendida, sin pedidos cancelados, con los datos guardados en la línea y venta, costo y utilidad sin impuesto (C-34). `v_venta_por_producto` pasa a leer de ella |
 
 ---
 
@@ -331,12 +357,12 @@ cargadas, comprueban además que los datos de prueba son coherentes.
 | `03_usuarios_clientes.sql` | Usuarios, administradores y clientes | 002-004, 010 | 16 |
 | `04_pedidos.sql` | Carritos, ofertas, pedidos e historial | 007, 010 | 28 |
 | `05_pagos_facturacion.sql` | Pagos y facturas | 008 | 10 |
-| `06_invariantes.sql` | Reglas entre tablas | - | 11 |
+| `06_invariantes.sql` | Reglas entre tablas | - | 12 |
 | `07_sesion.sql` | Sesiones | 002 | 8 |
 | `08_familias.sql` | Familias y herencia de importación y margen | 011 | 17 |
 | `09_estado_producto.sql` | Estado del producto y eliminación | 012 | 9 |
 | `10_pedidos_y_terminos.sql` | En disputa, canal, creador y términos | 014 | 10 |
-| `11_bitacora.sql` | Bitácora | 015 | 11 |
+| `11_bitacora.sql` | Bitácora: llave propia, intentos sin cuenta y categoría | 015, 026 | 23 |
 | `12_empleados.sql` | Varios administradores y un propietario | 016 | 14 |
 | `13_creditos.sql` | Créditos a favor y su uso en el pago | 017 | 20 |
 | `14_tarifas.sql` | Tarifas de envío | 018 | 5 |
@@ -344,7 +370,14 @@ cargadas, comprueban además que los datos de prueba son coherentes.
 | `16_cliente_sin_cuenta.sql` | Cliente para las ventas sin cuenta | 020 | 4 |
 | `17_recuperacion.sql` | Enlaces para recuperar la contraseña | 021 | 5 |
 | `18_telefono_destinatario.sql` | Teléfono de quien compra sin cuenta | 022 | 4 |
-| **Total** | | | **210** |
+| `19_producto_eliminado.sql` | Producto eliminado que conserva su historial | 023 | 6 |
+| `20_confirmacion_de_pagos.sql` | Confirmar o rechazar un pago | 028 | 11 |
+| `21_datos_de_venta.sql` | Datos de la venta en cada línea del pedido | 024 | 13 |
+| `22_vista_lineas_venta.sql` | Vista base de las líneas de venta | 029 | 6 |
+| `23_integridad_historica.sql` | Una venta no cambia si después cambian su producto o su familia, y lo que tiene ventas no se borra (HU-27) | 024, 029 | 9 |
+| `24_existencia_minima.sql` | Existencia mínima por producto y `bajo_minimo` | 025 | 9 |
+| `25_auditor.sql` | Perfil de auditor, disjunto de administrador y cliente | 027 | 15 |
+| **Total** | | | **292** |
 
 Si agrega pruebas, actualice esta tabla y el total de `guia.md`.
 

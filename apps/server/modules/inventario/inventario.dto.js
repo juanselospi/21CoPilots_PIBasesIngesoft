@@ -14,6 +14,7 @@ export const aAlerta = (producto) => ({
   nombre: producto.nombre,
   familia: producto.familia,
   existencias: producto.existencias,
+  existenciaMinima: producto.existenciaMinima,
   admiteContrapedido: producto.admiteContrapedido,
 });
 

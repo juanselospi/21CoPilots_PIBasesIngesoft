@@ -46,7 +46,7 @@ Debe terminar con `BD reconstruida desde cero.`
 npm run db:test
 ```
 
-Debe terminar con `227 prueba(s) aprobada(s).`
+Debe terminar con `292 prueba(s) aprobada(s).`
 
 Listo: la base de datos está corriendo.
 
@@ -74,6 +74,8 @@ Pruebe con `SELECT sku, stock FROM reportes.v_existencias;` y salga con `\q`.
 
 **Usuarios de prueba de la aplicación:** `admin@dchobbies.test` / `Admin123!` (propietario),
 `empleado@dchobbies.test` / `Empleado123!` (empleado) y `cliente@correo.test` / `Cliente123!`.
+También está `auditor@dchobbies.test` / `Auditor123!`, que todavía no puede iniciar sesión (SCRUM-217),
+y 30 clientes con pedidos para los reportes, `cliente01@correo.test` … `cliente30@correo.test` / `Cliente123!`.
 
 ---
 

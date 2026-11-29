@@ -113,6 +113,82 @@ COMMENT ON EXTENSION pgcrypto IS 'cryptographic functions';
 
 
 --
+-- Name: categoria_de_evento(character varying); Type: FUNCTION; Schema: admin; Owner: -
+--
+
+CREATE FUNCTION admin.categoria_de_evento(p_evento character varying) RETURNS character varying
+    LANGUAGE sql IMMUTABLE
+    AS $$
+    SELECT CASE
+        WHEN p_evento LIKE 'inicio_sesion%'
+          OR p_evento LIKE 'cierre_sesion%'
+          OR p_evento LIKE 'cambio_contrasena%'
+          OR p_evento LIKE 'recuperacion%'    THEN 'sesion'
+        WHEN p_evento LIKE 'pago%'            THEN 'pago'
+        WHEN p_evento LIKE 'pedido%'
+          OR p_evento LIKE 'estado_pedido%'   THEN 'pedido'
+        WHEN p_evento LIKE 'movimiento%'
+          OR p_evento LIKE 'existencias%'     THEN 'inventario'
+        WHEN p_evento LIKE 'parametro%'
+          OR p_evento LIKE 'producto%'
+          OR p_evento LIKE 'estado_producto%'
+          OR p_evento LIKE 'familia%'         THEN 'catalogo'
+        WHEN p_evento LIKE 'empleado%'
+          OR p_evento LIKE 'estado_empleado%'
+          OR p_evento LIKE 'auditor%'         THEN 'cuenta'
+        WHEN p_evento LIKE 'acceso_denegado%'
+          OR p_evento LIKE 'reporte%'         THEN 'seguridad'
+        ELSE 'otro'
+    END
+$$;
+
+
+--
+-- Name: fijar_categoria_de_bitacora(); Type: FUNCTION; Schema: admin; Owner: -
+--
+
+CREATE FUNCTION admin.fijar_categoria_de_bitacora() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    IF NEW.categoria IS NULL THEN
+        NEW.categoria := admin.categoria_de_evento(NEW.evento);
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+
+--
+-- Name: verificar_auditor_disjunto(); Type: FUNCTION; Schema: admin; Owner: -
+--
+
+CREATE FUNCTION admin.verificar_auditor_disjunto() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+    v_choca boolean;
+BEGIN
+    IF TG_TABLE_NAME = 'auditor' THEN
+        v_choca := EXISTS (SELECT 1 FROM admin.administrador WHERE correo_usuario = NEW.correo_usuario)
+                OR EXISTS (SELECT 1 FROM clientes.cliente   WHERE correo_usuario = NEW.correo_usuario);
+    ELSE
+        v_choca := EXISTS (SELECT 1 FROM admin.auditor WHERE correo_usuario = NEW.correo_usuario);
+    END IF;
+
+    IF v_choca THEN
+        RAISE EXCEPTION 'El usuario % no puede ser auditor y también administrador o cliente', NEW.correo_usuario
+            USING ERRCODE    = 'check_violation',
+                  CONSTRAINT = 'ck_auditor_disjunto',
+                  TABLE      = TG_TABLE_NAME,
+                  SCHEMA     = TG_TABLE_SCHEMA;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+
+--
 -- Name: rechazar_cambio_de_pago_cerrado(); Type: FUNCTION; Schema: pagos; Owner: -
 --
 
@@ -168,6 +244,89 @@ $$;
 
 
 --
+-- Name: datos_de_venta(character varying); Type: FUNCTION; Schema: pedidos; Owner: -
+--
+
+CREATE FUNCTION pedidos.datos_de_venta(p_sku character varying) RETURNS TABLE(nombre_producto character varying, familia character varying, costo_unitario numeric, margen_aplicado numeric, margen_familia numeric)
+    LANGUAGE sql STABLE
+    AS $$
+    SELECT p.nombre,
+           f.nombre,
+           round(p.item * (1 + coalesce(p.importacion, f.importacion) / 100), 2),
+           coalesce(p.margen_ganancia, f.margen_ganancia),
+           f.margen_ganancia
+      FROM catalogo.producto p
+      JOIN catalogo.familia  f ON f.nombre = p.categoria
+     WHERE p.sku = p_sku
+$$;
+
+
+--
+-- Name: fijar_datos_de_venta(); Type: FUNCTION; Schema: pedidos; Owner: -
+--
+
+CREATE FUNCTION pedidos.fijar_datos_de_venta() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    IF OLD.nombre_producto IS NOT NULL
+       AND (NEW.nombre_producto, NEW.familia, NEW.costo_unitario, NEW.margen_aplicado, NEW.margen_familia)
+           IS DISTINCT FROM
+           (OLD.nombre_producto, OLD.familia, OLD.costo_unitario, OLD.margen_aplicado, OLD.margen_familia) THEN
+        RAISE EXCEPTION 'Los datos de la venta de una línea no se pueden cambiar'
+            USING ERRCODE    = 'check_violation',
+                  CONSTRAINT = 'ck_agrega_datos_venta_fijos',
+                  TABLE      = 'agrega',
+                  SCHEMA     = 'pedidos';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+
+--
+-- Name: llenar_datos_de_venta_de_linea(); Type: FUNCTION; Schema: pedidos; Owner: -
+--
+
+CREATE FUNCTION pedidos.llenar_datos_de_venta_de_linea() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    IF num_nonnulls(NEW.nombre_producto, NEW.familia, NEW.costo_unitario,
+                    NEW.margen_aplicado, NEW.margen_familia) = 0
+       AND EXISTS (SELECT 1 FROM pedidos.pedido pe
+                    WHERE pe.correo_cliente = NEW.correo_cliente
+                      AND pe.num_carrito    = NEW.num_carrito) THEN
+        SELECT d.nombre_producto, d.familia, d.costo_unitario, d.margen_aplicado, d.margen_familia
+          INTO NEW.nombre_producto, NEW.familia, NEW.costo_unitario, NEW.margen_aplicado, NEW.margen_familia
+          FROM pedidos.datos_de_venta(NEW.sku) d;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+
+--
+-- Name: llenar_datos_de_venta_del_pedido(); Type: FUNCTION; Schema: pedidos; Owner: -
+--
+
+CREATE FUNCTION pedidos.llenar_datos_de_venta_del_pedido() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    UPDATE pedidos.agrega a
+       SET (nombre_producto, familia, costo_unitario, margen_aplicado, margen_familia) =
+           (SELECT d.nombre_producto, d.familia, d.costo_unitario, d.margen_aplicado, d.margen_familia
+              FROM pedidos.datos_de_venta(a.sku) d)
+     WHERE a.correo_cliente  = NEW.correo_cliente
+       AND a.num_carrito     = NEW.num_carrito
+       AND a.nombre_producto IS NULL;
+    RETURN NULL;
+END;
+$$;
+
+
+--
 -- Name: fijar_fecha_actualizacion(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -218,18 +377,50 @@ CREATE TABLE admin.administrador (
 
 
 --
+-- Name: auditor; Type: TABLE; Schema: admin; Owner: -
+--
+
+CREATE TABLE admin.auditor (
+    correo_usuario character varying(255) NOT NULL,
+    activo boolean DEFAULT true NOT NULL,
+    creado_por character varying(255) NOT NULL
+);
+
+
+--
 -- Name: bitacora; Type: TABLE; Schema: admin; Owner: -
 --
 
 CREATE TABLE admin.bitacora (
-    correo_usuario character varying(255) NOT NULL,
+    correo_usuario character varying(255),
     fecha timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
     evento character varying(40) NOT NULL,
     entidad character varying(40),
     entidad_id character varying(100),
     valor_anterior jsonb,
     valor_nuevo jsonb,
-    CONSTRAINT ck_bitacora_evento CHECK ((btrim((evento)::text) <> ''::text))
+    id bigint NOT NULL,
+    correo_intentado character varying(255),
+    ip inet,
+    categoria character varying(20) NOT NULL,
+    CONSTRAINT ck_bitacora_categoria CHECK (((categoria)::text = ANY ((ARRAY['sesion'::character varying, 'pago'::character varying, 'pedido'::character varying, 'inventario'::character varying, 'catalogo'::character varying, 'cuenta'::character varying, 'seguridad'::character varying, 'otro'::character varying])::text[]))),
+    CONSTRAINT ck_bitacora_correo_intentado CHECK (((correo_intentado IS NULL) OR (btrim((correo_intentado)::text) <> ''::text))),
+    CONSTRAINT ck_bitacora_evento CHECK ((btrim((evento)::text) <> ''::text)),
+    CONSTRAINT ck_bitacora_un_correo CHECK (((correo_usuario IS NULL) OR (correo_intentado IS NULL)))
+);
+
+
+--
+-- Name: bitacora_id_seq; Type: SEQUENCE; Schema: admin; Owner: -
+--
+
+ALTER TABLE admin.bitacora ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME admin.bitacora_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
 );
 
 
@@ -267,8 +458,10 @@ CREATE TABLE catalogo.producto (
     imagen character varying(500),
     contrapedido boolean DEFAULT false NOT NULL,
     estado character varying(20) DEFAULT 'activo'::character varying NOT NULL,
+    existencia_minima integer DEFAULT 2 NOT NULL,
     CONSTRAINT ck_producto_categoria CHECK ((btrim((categoria)::text) <> ''::text)),
     CONSTRAINT ck_producto_estado CHECK (((estado)::text = ANY ((ARRAY['activo'::character varying, 'descontinuado'::character varying, 'eliminado'::character varying])::text[]))),
+    CONSTRAINT ck_producto_existencia_minima CHECK ((existencia_minima >= 0)),
     CONSTRAINT ck_producto_importacion CHECK ((importacion >= (0)::numeric)),
     CONSTRAINT ck_producto_item CHECK ((item >= (0)::numeric)),
     CONSTRAINT ck_producto_margen CHECK ((margen_ganancia > ('-100'::integer)::numeric)),
@@ -406,7 +599,14 @@ CREATE TABLE pedidos.agrega (
     cantidad_solicitada integer NOT NULL,
     precio_unitario numeric(12,2) NOT NULL,
     tasa_impuesto_aplicada numeric(5,2) NOT NULL,
+    nombre_producto character varying(200),
+    familia character varying(100),
+    costo_unitario numeric(12,2),
+    margen_aplicado numeric(6,2),
+    margen_familia numeric(6,2),
     CONSTRAINT ck_agrega_cantidad CHECK ((cantidad_solicitada > 0)),
+    CONSTRAINT ck_agrega_costo_unitario CHECK ((costo_unitario >= (0)::numeric)),
+    CONSTRAINT ck_agrega_datos_venta CHECK ((num_nonnulls(nombre_producto, familia, costo_unitario, margen_aplicado, margen_familia) = ANY (ARRAY[0, 5]))),
     CONSTRAINT ck_agrega_precio CHECK ((precio_unitario >= (0)::numeric)),
     CONSTRAINT ck_agrega_tasa CHECK (((tasa_impuesto_aplicada >= (0)::numeric) AND (tasa_impuesto_aplicada <= (100)::numeric)))
 );
@@ -530,7 +730,9 @@ CREATE VIEW reportes.v_existencias AS
     (p.importacion IS NULL) AS importacion_heredada,
     (p.margen_ganancia IS NULL) AS margen_heredado,
     p.tasa_impuesto,
-    p.contrapedido
+    p.contrapedido,
+    p.existencia_minima,
+    (((p.estado)::text = 'activo'::text) AND (p.existencia_minima > 0) AND (p.stock <= p.existencia_minima)) AS bajo_minimo
    FROM (catalogo.producto p
      JOIN catalogo.familia f ON (((f.nombre)::text = (p.categoria)::text)))
   WHERE ((p.estado)::text <> 'eliminado'::text);
@@ -548,6 +750,36 @@ CREATE TABLE usuarios.usuario (
     CONSTRAINT ck_usuario_correo_normalizado CHECK (((correo)::text = lower(btrim((correo)::text)))),
     CONSTRAINT ck_usuario_nombre CHECK ((btrim((nombre)::text) <> ''::text))
 );
+
+
+--
+-- Name: v_lineas_venta; Type: VIEW; Schema: reportes; Owner: -
+--
+
+CREATE VIEW reportes.v_lineas_venta AS
+ SELECT pe.correo_cliente,
+    u.nombre AS nombre_cliente,
+    pe.num_carrito,
+    pe.canal,
+    pe.fecha_pedido_realizado AS fecha,
+    ep.estado,
+    a.sku,
+    a.nombre_producto,
+    a.familia,
+    a.cantidad_solicitada AS cantidad,
+    a.precio_unitario,
+    a.costo_unitario,
+    a.margen_aplicado,
+    a.margen_familia,
+    a.tasa_impuesto_aplicada AS tasa_impuesto,
+    round(((a.cantidad_solicitada)::numeric * a.precio_unitario), 2) AS venta,
+    round(((a.cantidad_solicitada)::numeric * a.costo_unitario), 2) AS costo,
+    (round(((a.cantidad_solicitada)::numeric * a.precio_unitario), 2) - round(((a.cantidad_solicitada)::numeric * a.costo_unitario), 2)) AS utilidad
+   FROM (((pedidos.pedido pe
+     JOIN pedidos.agrega a ON ((((a.correo_cliente)::text = (pe.correo_cliente)::text) AND (a.num_carrito = pe.num_carrito))))
+     JOIN usuarios.usuario u ON (((u.correo)::text = (pe.correo_cliente)::text)))
+     LEFT JOIN reportes.v_estado_pedido ep ON ((((ep.correo_cliente)::text = (pe.correo_cliente)::text) AND (ep.num_carrito = pe.num_carrito))))
+  WHERE ((ep.estado)::text IS DISTINCT FROM 'cancelado'::text);
 
 
 --
@@ -619,21 +851,17 @@ CREATE VIEW reportes.v_saldo_credito AS
 --
 
 CREATE VIEW reportes.v_venta_por_producto AS
- SELECT pe.correo_cliente,
-    pe.num_carrito,
-    pe.fecha_pedido_realizado,
-    p.sku,
-    p.nombre AS producto,
-    p.categoria,
-    a.cantidad_solicitada AS cantidad,
-    a.precio_unitario,
-    a.tasa_impuesto_aplicada,
-    ((a.cantidad_solicitada)::numeric * a.precio_unitario) AS monto
-   FROM (((pedidos.pedido pe
-     JOIN pedidos.agrega a ON ((((a.correo_cliente)::text = (pe.correo_cliente)::text) AND (a.num_carrito = pe.num_carrito))))
-     JOIN catalogo.producto p ON (((p.sku)::text = (a.sku)::text)))
-     LEFT JOIN reportes.v_estado_pedido ep ON ((((ep.correo_cliente)::text = (pe.correo_cliente)::text) AND (ep.num_carrito = pe.num_carrito))))
-  WHERE ((ep.estado)::text IS DISTINCT FROM 'cancelado'::text);
+ SELECT correo_cliente,
+    num_carrito,
+    fecha AS fecha_pedido_realizado,
+    sku,
+    nombre_producto AS producto,
+    familia AS categoria,
+    cantidad,
+    precio_unitario,
+    tasa_impuesto AS tasa_impuesto_aplicada,
+    venta AS monto
+   FROM reportes.v_lineas_venta;
 
 
 --
@@ -673,11 +901,19 @@ ALTER TABLE ONLY admin.administrador
 
 
 --
+-- Name: auditor auditor_pkey; Type: CONSTRAINT; Schema: admin; Owner: -
+--
+
+ALTER TABLE ONLY admin.auditor
+    ADD CONSTRAINT auditor_pkey PRIMARY KEY (correo_usuario);
+
+
+--
 -- Name: bitacora bitacora_pkey; Type: CONSTRAINT; Schema: admin; Owner: -
 --
 
 ALTER TABLE ONLY admin.bitacora
-    ADD CONSTRAINT bitacora_pkey PRIMARY KEY (correo_usuario, fecha);
+    ADD CONSTRAINT bitacora_pkey PRIMARY KEY (id);
 
 
 --
@@ -848,6 +1084,20 @@ CREATE INDEX ix_administrador_creado_por ON admin.administrador USING btree (cre
 
 
 --
+-- Name: ix_auditor_creado_por; Type: INDEX; Schema: admin; Owner: -
+--
+
+CREATE INDEX ix_auditor_creado_por ON admin.auditor USING btree (creado_por);
+
+
+--
+-- Name: ix_bitacora_categoria_fecha; Type: INDEX; Schema: admin; Owner: -
+--
+
+CREATE INDEX ix_bitacora_categoria_fecha ON admin.bitacora USING btree (categoria, fecha);
+
+
+--
 -- Name: ix_bitacora_entidad; Type: INDEX; Schema: admin; Owner: -
 --
 
@@ -859,6 +1109,13 @@ CREATE INDEX ix_bitacora_entidad ON admin.bitacora USING btree (entidad, entidad
 --
 
 CREATE INDEX ix_bitacora_fecha ON admin.bitacora USING btree (fecha);
+
+
+--
+-- Name: ix_bitacora_usuario_fecha; Type: INDEX; Schema: admin; Owner: -
+--
+
+CREATE INDEX ix_bitacora_usuario_fecha ON admin.bitacora USING btree (correo_usuario, fecha);
 
 
 --
@@ -960,10 +1217,38 @@ CREATE UNIQUE INDEX ux_sesion_token ON usuarios.sesion USING btree (token_hash);
 
 
 --
+-- Name: administrador tg_administrador_disjunto_de_auditor; Type: TRIGGER; Schema: admin; Owner: -
+--
+
+CREATE TRIGGER tg_administrador_disjunto_de_auditor BEFORE INSERT OR UPDATE OF correo_usuario ON admin.administrador FOR EACH ROW EXECUTE FUNCTION admin.verificar_auditor_disjunto();
+
+
+--
+-- Name: auditor tg_auditor_disjunto; Type: TRIGGER; Schema: admin; Owner: -
+--
+
+CREATE TRIGGER tg_auditor_disjunto BEFORE INSERT OR UPDATE OF correo_usuario ON admin.auditor FOR EACH ROW EXECUTE FUNCTION admin.verificar_auditor_disjunto();
+
+
+--
+-- Name: bitacora tg_bitacora_categoria; Type: TRIGGER; Schema: admin; Owner: -
+--
+
+CREATE TRIGGER tg_bitacora_categoria BEFORE INSERT ON admin.bitacora FOR EACH ROW EXECUTE FUNCTION admin.fijar_categoria_de_bitacora();
+
+
+--
 -- Name: bitacora tg_bitacora_solo_insercion; Type: TRIGGER; Schema: admin; Owner: -
 --
 
 CREATE TRIGGER tg_bitacora_solo_insercion BEFORE DELETE OR UPDATE ON admin.bitacora FOR EACH ROW EXECUTE FUNCTION public.rechazar_modificacion();
+
+
+--
+-- Name: cliente tg_cliente_disjunto_de_auditor; Type: TRIGGER; Schema: clientes; Owner: -
+--
+
+CREATE TRIGGER tg_cliente_disjunto_de_auditor BEFORE INSERT OR UPDATE OF correo_usuario ON clientes.cliente FOR EACH ROW EXECUTE FUNCTION admin.verificar_auditor_disjunto();
 
 
 --
@@ -995,6 +1280,20 @@ CREATE TRIGGER tg_pago_saldo_credito BEFORE INSERT OR UPDATE OF monto, metodo_pa
 
 
 --
+-- Name: agrega tg_agrega_datos_de_venta; Type: TRIGGER; Schema: pedidos; Owner: -
+--
+
+CREATE TRIGGER tg_agrega_datos_de_venta BEFORE INSERT ON pedidos.agrega FOR EACH ROW EXECUTE FUNCTION pedidos.llenar_datos_de_venta_de_linea();
+
+
+--
+-- Name: agrega tg_agrega_datos_venta_fijos; Type: TRIGGER; Schema: pedidos; Owner: -
+--
+
+CREATE TRIGGER tg_agrega_datos_venta_fijos BEFORE UPDATE ON pedidos.agrega FOR EACH ROW EXECUTE FUNCTION pedidos.fijar_datos_de_venta();
+
+
+--
 -- Name: carrito tg_carrito_fecha_actualizacion; Type: TRIGGER; Schema: pedidos; Owner: -
 --
 
@@ -1006,6 +1305,13 @@ CREATE TRIGGER tg_carrito_fecha_actualizacion BEFORE UPDATE ON pedidos.carrito F
 --
 
 CREATE TRIGGER tg_historial_solo_insercion BEFORE DELETE OR UPDATE ON pedidos.historial_estado FOR EACH ROW EXECUTE FUNCTION public.rechazar_modificacion();
+
+
+--
+-- Name: pedido tg_pedido_datos_de_venta; Type: TRIGGER; Schema: pedidos; Owner: -
+--
+
+CREATE TRIGGER tg_pedido_datos_de_venta AFTER INSERT ON pedidos.pedido FOR EACH ROW EXECUTE FUNCTION pedidos.llenar_datos_de_venta_del_pedido();
 
 
 --
@@ -1022,6 +1328,22 @@ ALTER TABLE ONLY admin.administrador
 
 ALTER TABLE ONLY admin.administrador
     ADD CONSTRAINT administrador_creado_por_fkey FOREIGN KEY (creado_por) REFERENCES admin.administrador(correo_usuario) ON UPDATE CASCADE;
+
+
+--
+-- Name: auditor auditor_correo_usuario_fkey; Type: FK CONSTRAINT; Schema: admin; Owner: -
+--
+
+ALTER TABLE ONLY admin.auditor
+    ADD CONSTRAINT auditor_correo_usuario_fkey FOREIGN KEY (correo_usuario) REFERENCES usuarios.usuario(correo) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- Name: auditor auditor_creado_por_fkey; Type: FK CONSTRAINT; Schema: admin; Owner: -
+--
+
+ALTER TABLE ONLY admin.auditor
+    ADD CONSTRAINT auditor_creado_por_fkey FOREIGN KEY (creado_por) REFERENCES admin.administrador(correo_usuario) ON UPDATE CASCADE;
 
 
 --
