@@ -85,7 +85,7 @@ cp .env.example .env       # en Windows PowerShell: copy .env.example .env
 npm install                # instala las herramientas de BD (pg, dotenv)
 npm run db:up              # descarga y levanta PostgreSQL 17 en Docker (puerto 5433)
 npm run db:reset           # crea todos los esquemas y tablas y carga las semillas
-npm run db:test            # debe terminar con "216 prueba(s) aprobada(s)" (sección 5.6)
+npm run db:test            # debe terminar con "241 prueba(s) aprobada(s)" (sección 5.6)
 ```
 
 Desde la raíz del repositorio también funciona con `--prefix`, por ejemplo
@@ -188,6 +188,8 @@ database/
 | `020_cliente_sin_cuenta.sql` | `usuarios`, `clientes` | Cuenta «Venta sin cuenta» (C-25): los pedidos manuales para alguien sin cuenta van a su nombre, con el nombre real en `nombre_destinatario`; nadie puede entrar con ella |
 | `021_recuperacion_de_contrasena.sql` | `usuarios` | `RECUPERACION` (C-26): el hash del token de cada enlace para recuperar la contraseña, con vencimiento y fecha de uso (RF-54) |
 | `022_telefono_del_destinatario.sql` | `pedidos` | `PEDIDO` con el teléfono de quien compra sin cuenta, opcional (C-27) |
+| `023_producto_eliminado.sql` | `catalogo`, `reportes` | `PRODUCTO` con estado `eliminado`: conserva su historial y no sale en `v_existencias` (C-28) |
+| `024_integridad_historica.sql` | `pedidos` | `AGREGA` guarda los datos de la venta: nombre del producto, familia, costo unitario, margen aplicado y margen de la familia, que llenan triggers al crear el pedido y no cambian (C-30, HU-27) |
 | `028_confirmacion_de_pagos.sql` | `pagos` | `PAGO` con el comprobante de SINPE, quién lo confirmó o rechazó, cuándo y el motivo del rechazo; un pago aprobado o rechazado no cambia de estado (C-29, HU-32) |
 
 ---
@@ -331,7 +333,7 @@ cargadas, comprueban además que los datos de prueba son coherentes.
 | `03_usuarios_clientes.sql` | Usuarios, administradores y clientes | 002-004, 010 | 16 |
 | `04_pedidos.sql` | Carritos, ofertas, pedidos e historial | 007, 010 | 28 |
 | `05_pagos_facturacion.sql` | Pagos y facturas | 008 | 10 |
-| `06_invariantes.sql` | Reglas entre tablas | - | 11 |
+| `06_invariantes.sql` | Reglas entre tablas | - | 12 |
 | `07_sesion.sql` | Sesiones | 002 | 8 |
 | `08_familias.sql` | Familias y herencia de importación y margen | 011 | 17 |
 | `09_estado_producto.sql` | Estado del producto y eliminación | 012 | 9 |
@@ -344,7 +346,10 @@ cargadas, comprueban además que los datos de prueba son coherentes.
 | `16_cliente_sin_cuenta.sql` | Cliente para las ventas sin cuenta | 020 | 4 |
 | `17_recuperacion.sql` | Enlaces para recuperar la contraseña | 021 | 5 |
 | `18_telefono_destinatario.sql` | Teléfono de quien compra sin cuenta | 022 | 4 |
-| **Total** | | | **210** |
+| `19_producto_eliminado.sql` | Producto eliminado que conserva su historial | 023 | 6 |
+| `20_confirmacion_de_pagos.sql` | Confirmar o rechazar un pago | 028 | 11 |
+| `21_datos_de_venta.sql` | Datos de la venta en cada línea del pedido | 024 | 13 |
+| **Total** | | | **241** |
 
 Si agrega pruebas, actualice esta tabla y el total de `guia.md`.
 

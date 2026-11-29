@@ -168,6 +168,89 @@ $$;
 
 
 --
+-- Name: datos_de_venta(character varying); Type: FUNCTION; Schema: pedidos; Owner: -
+--
+
+CREATE FUNCTION pedidos.datos_de_venta(p_sku character varying) RETURNS TABLE(nombre_producto character varying, familia character varying, costo_unitario numeric, margen_aplicado numeric, margen_familia numeric)
+    LANGUAGE sql STABLE
+    AS $$
+    SELECT p.nombre,
+           f.nombre,
+           round(p.item * (1 + coalesce(p.importacion, f.importacion) / 100), 2),
+           coalesce(p.margen_ganancia, f.margen_ganancia),
+           f.margen_ganancia
+      FROM catalogo.producto p
+      JOIN catalogo.familia  f ON f.nombre = p.categoria
+     WHERE p.sku = p_sku
+$$;
+
+
+--
+-- Name: fijar_datos_de_venta(); Type: FUNCTION; Schema: pedidos; Owner: -
+--
+
+CREATE FUNCTION pedidos.fijar_datos_de_venta() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    IF OLD.nombre_producto IS NOT NULL
+       AND (NEW.nombre_producto, NEW.familia, NEW.costo_unitario, NEW.margen_aplicado, NEW.margen_familia)
+           IS DISTINCT FROM
+           (OLD.nombre_producto, OLD.familia, OLD.costo_unitario, OLD.margen_aplicado, OLD.margen_familia) THEN
+        RAISE EXCEPTION 'Los datos de la venta de una línea no se pueden cambiar'
+            USING ERRCODE    = 'check_violation',
+                  CONSTRAINT = 'ck_agrega_datos_venta_fijos',
+                  TABLE      = 'agrega',
+                  SCHEMA     = 'pedidos';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+
+--
+-- Name: llenar_datos_de_venta_de_linea(); Type: FUNCTION; Schema: pedidos; Owner: -
+--
+
+CREATE FUNCTION pedidos.llenar_datos_de_venta_de_linea() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    IF num_nonnulls(NEW.nombre_producto, NEW.familia, NEW.costo_unitario,
+                    NEW.margen_aplicado, NEW.margen_familia) = 0
+       AND EXISTS (SELECT 1 FROM pedidos.pedido pe
+                    WHERE pe.correo_cliente = NEW.correo_cliente
+                      AND pe.num_carrito    = NEW.num_carrito) THEN
+        SELECT d.nombre_producto, d.familia, d.costo_unitario, d.margen_aplicado, d.margen_familia
+          INTO NEW.nombre_producto, NEW.familia, NEW.costo_unitario, NEW.margen_aplicado, NEW.margen_familia
+          FROM pedidos.datos_de_venta(NEW.sku) d;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+
+--
+-- Name: llenar_datos_de_venta_del_pedido(); Type: FUNCTION; Schema: pedidos; Owner: -
+--
+
+CREATE FUNCTION pedidos.llenar_datos_de_venta_del_pedido() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    UPDATE pedidos.agrega a
+       SET (nombre_producto, familia, costo_unitario, margen_aplicado, margen_familia) =
+           (SELECT d.nombre_producto, d.familia, d.costo_unitario, d.margen_aplicado, d.margen_familia
+              FROM pedidos.datos_de_venta(a.sku) d)
+     WHERE a.correo_cliente  = NEW.correo_cliente
+       AND a.num_carrito     = NEW.num_carrito
+       AND a.nombre_producto IS NULL;
+    RETURN NULL;
+END;
+$$;
+
+
+--
 -- Name: fijar_fecha_actualizacion(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -406,7 +489,14 @@ CREATE TABLE pedidos.agrega (
     cantidad_solicitada integer NOT NULL,
     precio_unitario numeric(12,2) NOT NULL,
     tasa_impuesto_aplicada numeric(5,2) NOT NULL,
+    nombre_producto character varying(200),
+    familia character varying(100),
+    costo_unitario numeric(12,2),
+    margen_aplicado numeric(6,2),
+    margen_familia numeric(6,2),
     CONSTRAINT ck_agrega_cantidad CHECK ((cantidad_solicitada > 0)),
+    CONSTRAINT ck_agrega_costo_unitario CHECK ((costo_unitario >= (0)::numeric)),
+    CONSTRAINT ck_agrega_datos_venta CHECK ((num_nonnulls(nombre_producto, familia, costo_unitario, margen_aplicado, margen_familia) = ANY (ARRAY[0, 5]))),
     CONSTRAINT ck_agrega_precio CHECK ((precio_unitario >= (0)::numeric)),
     CONSTRAINT ck_agrega_tasa CHECK (((tasa_impuesto_aplicada >= (0)::numeric) AND (tasa_impuesto_aplicada <= (100)::numeric)))
 );
@@ -995,6 +1085,20 @@ CREATE TRIGGER tg_pago_saldo_credito BEFORE INSERT OR UPDATE OF monto, metodo_pa
 
 
 --
+-- Name: agrega tg_agrega_datos_de_venta; Type: TRIGGER; Schema: pedidos; Owner: -
+--
+
+CREATE TRIGGER tg_agrega_datos_de_venta BEFORE INSERT ON pedidos.agrega FOR EACH ROW EXECUTE FUNCTION pedidos.llenar_datos_de_venta_de_linea();
+
+
+--
+-- Name: agrega tg_agrega_datos_venta_fijos; Type: TRIGGER; Schema: pedidos; Owner: -
+--
+
+CREATE TRIGGER tg_agrega_datos_venta_fijos BEFORE UPDATE ON pedidos.agrega FOR EACH ROW EXECUTE FUNCTION pedidos.fijar_datos_de_venta();
+
+
+--
 -- Name: carrito tg_carrito_fecha_actualizacion; Type: TRIGGER; Schema: pedidos; Owner: -
 --
 
@@ -1006,6 +1110,13 @@ CREATE TRIGGER tg_carrito_fecha_actualizacion BEFORE UPDATE ON pedidos.carrito F
 --
 
 CREATE TRIGGER tg_historial_solo_insercion BEFORE DELETE OR UPDATE ON pedidos.historial_estado FOR EACH ROW EXECUTE FUNCTION public.rechazar_modificacion();
+
+
+--
+-- Name: pedido tg_pedido_datos_de_venta; Type: TRIGGER; Schema: pedidos; Owner: -
+--
+
+CREATE TRIGGER tg_pedido_datos_de_venta AFTER INSERT ON pedidos.pedido FOR EACH ROW EXECUTE FUNCTION pedidos.llenar_datos_de_venta_del_pedido();
 
 
 --
