@@ -324,8 +324,11 @@ fecha más reciente (`reportes.v_estado_pedido`).
 | `num_referencia` | Llave primaria: la referencia que devuelve la pasarela |
 | `fecha`, `monto` | El monto es 0 o más |
 | `metodo_pago` | `tarjeta`, `sinpe_movil`, `efectivo`, `datafono`, `contra_entrega` o `credito` (C-22). Un pago con `credito` no puede pasar del saldo a favor del cliente: lo revisa el trigger `tg_pago_saldo_credito`, que responde con `ck_pago_saldo_credito` |
-| `estado_pago` | `pendiente`, `aprobado` o `rechazado` |
+| `estado_pago` | `pendiente`, `aprobado` o `rechazado`. Un pago aprobado o rechazado ya no cambia de estado: lo impide el trigger `tg_pago_estado_cerrado` (C-29) |
 | `correo_cliente`, `num_carrito` | El pedido que se cobra; tiene que existir |
+| `num_comprobante` | El comprobante que da el cliente al pagar con SINPE Móvil; opcional y no en blanco (C-29) |
+| `confirmado_por`, `fecha_confirmacion` | El administrador que confirmó o rechazó el pago y cuándo; van juntos, y un pago revisado ya no está pendiente (C-29) |
+| `motivo_rechazo` | Solo en un pago rechazado; obligatorio si lo rechazó un administrador. La pasarela rechaza sin administrador ni motivo (C-29) |
 
 **`facturacion.factura`** — respalda un pago (RF-41); un pago tiene a lo sumo una
 factura (`ux_factura_pago`). Guarda `num_factura` (llave), `fecha_emision` y
@@ -424,10 +427,12 @@ coinciden con los del documento del Sprint 1, § 3.2.
 | C-26 | Entidad nueva **Recuperación** (`usuarios.recuperacion`), débil de Usuario: hash del token, fecha de creación, de vencimiento y de uso. Migración 021 (SCRUM-117). | El enlace para recuperar la contraseña necesita un token de un solo uso que vence. En una tabla aparte no se toca `usuario`, puede haber más de un enlace pedido y queda registro de cuándo se pidió y se usó cada uno. Decidido el 05/11/2026 (E4). | RF-54, RNF-08 |
 | C-27 | **Teléfono de quien compra sin cuenta:** `telefono_destinatario` en `pedidos.pedido`, opcional. Migración 022 (SCRUM-144). | La cuenta de ventas sin cuenta (C-25) no tiene los datos de cada comprador; sin este campo no habría cómo contactarlo. | RF-17, HU-09 |
 | C-28 | **Producto eliminado:** Estado admite también `eliminado`. Eliminar un producto ya no depende de su historial, sino de que no esté en un pedido sin finalizar (lo revisa el servidor). Sin historial se sigue borrando físicamente; con movimientos o con pedidos finalizados o cancelados queda `eliminado`: no sale en el panel, la tienda, los carritos ni en `reportes.v_existencias`, conserva su historial, no se reactiva y su SKU queda reservado. Cambia C-16. Migración 023 (HU-03, SCRUM-77). | El historial (movimientos de solo inserción y líneas de pedidos viejos) impedía eliminar casi cualquier producto, incluso los que solo tenían la carga inicial del Excel. Borrarlo físicamente rompería RF-19 y descuadraría los pedidos entregados y sus facturas, así que la eliminación es lógica. Decidido el 10/11/2026. | RF-18, RF-19, PDF del Sprint 2 |
+| C-29 | **Confirmación de pagos:** `pagos.pago` guarda el número de comprobante (SINPE Móvil), quién confirmó o rechazó el pago (llave foránea a `admin.administrador`), cuándo y el motivo del rechazo. Un pago aprobado o rechazado no vuelve a cambiar de estado (trigger `tg_pago_estado_cerrado`). Migración 028 (SCRUM-223). | SINPE Móvil se aprobaba solo, sin comprobante, y el contra entrega quedaba pendiente sin forma de marcarlo como recibido, así que su factura nunca se emitía. Así el negocio revisa el comprobante contra su cuenta y queda constancia de quién lo hizo. Si hubo un error se registra otro pago, para no perder el rastro. | HU-32, RF-39, RF-41, retroalimentación de la demo del Sprint 2 |
 
 C-15 a C-24 se decidieron el 26/10/2026 (SCRUM-87); C-25 a C-28 salieron del trabajo
 del Sprint 2. Todas están en las migraciones 010 a 023, en el EER y en el mapeo
-(`EER 21 CoPilots.drawio.xml`).
+(`EER 21 CoPilots.drawio.xml`). C-29 salió de la retroalimentación de la demo del
+Sprint 2 (migración 028).
 
 ### Lo que se conservó del prototipo
 
