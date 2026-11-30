@@ -43,6 +43,21 @@ export const REPORTES = Object.freeze([
     consultar: (repositorio, filtros) => repositorio.ventasPorPeriodo(filtros),
   },
   {
+    // Sin Top, los 10 primeros por unidades y los 10 primeros por monto
+    clave: "productos-mas-vendidos",
+    titulo: "Productos más vendidos",
+    filtros: [FILTROS.familia, FILTROS.top],
+    consultar: (repositorio, filtros) => repositorio.masVendidos(filtros),
+  },
+  {
+    clave: "productos-sin-ventas",
+    titulo: "Productos sin ventas",
+    filtros: [FILTROS.familia],
+    consultar: (repositorio, filtros) => repositorio.sinVentas(filtros),
+    mensajeSinDatos: ({ desde, hasta }) =>
+      `Todos los productos activos se vendieron al menos una vez entre el ${comoFecha(desde)} y el ${comoFecha(hasta)}.`,
+  },
+  {
     // La clave que usa la pantalla «Reportes» (apps/client/src/utils/reportes.js)
     clave: "matriz-cliente-familia",
     titulo: "Matriz cliente × familia",

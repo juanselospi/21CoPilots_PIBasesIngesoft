@@ -87,8 +87,13 @@ export const PRESENTACIONES = {
         descripcion: 'Pedidos modificados por un administrador: quién, cuándo y qué cambió.',
     },
     'productos-mas-vendidos': {
-        descripcion: 'Los diez más vendidos por unidades y por monto, y los productos sin ventas.',
+        descripcion: 'Los diez más vendidos por unidades y los diez más vendidos por monto, con su lugar en cada lista.',
         grafico: { tipo: 'barras-horizontales', titulo: 'Los más vendidos por unidades', series: [/unidades/i], maximo: 10 },
+        // Son lugares en la lista, no montos
+        formatos: { lugarPorUnidades: 'entero', lugarPorMonto: 'entero' },
+    },
+    'productos-sin-ventas': {
+        descripcion: 'Productos activos que no se vendieron en el período, los que llevan más tiempo sin venderse primero.',
     },
 }
 
@@ -183,6 +188,7 @@ const PALABRAS = {
     ultimo: 'último',
     variacion: 'variación',
     accion: 'acción',
+    sku: 'SKU',
 }
 
 // «ticketPromedio» -> «Ticket promedio», «fechaUltimaCompra» -> «Fecha última compra»
