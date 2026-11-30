@@ -1,0 +1,71 @@
+$ npm run prueba:seguridad
+Servidor: http://localhost:3000
+
+1. Cliente con sesion en los reportes
+OK     cliente  GET /api/reportes/: 403
+OK     admin    GET /api/reportes/: 200
+OK     cliente  GET /api/reportes/ventas-por-cliente?desde=2026-11-01&hasta=2026-11-29: 403
+OK     admin    GET /api/reportes/ventas-por-cliente?desde=2026-11-01&hasta=2026-11-29: 200
+OK     cliente  GET /api/reportes/matriz-cliente-familia?desde=2026-11-01&hasta=2026-11-29: 403
+OK     admin    GET /api/reportes/matriz-cliente-familia?desde=2026-11-01&hasta=2026-11-29: 200
+OK     cliente  GET /api/admin/bitacora: 403
+OK     admin    GET /api/admin/bitacora: 200
+
+2. Auditor en todo lo del panel
+OK     auditor  GET /api/admin/sesion: 200
+OK     auditor  POST /api/admin/importaciones: 403
+OK     auditor  GET /api/admin/importaciones/plantilla: 403
+OK     auditor  GET /api/admin/bitacora: 200
+OK     auditor  POST /api/admin/usuarios: 403
+OK     auditor  GET /api/admin/usuarios: 403
+OK     auditor  PATCH /api/admin/usuarios/:correo/activo: 403
+OK     auditor  POST /api/admin/auditores: 403
+OK     auditor  GET /api/admin/auditores: 403
+OK     auditor  PATCH /api/admin/auditores/:correo/activo: 403
+OK     auditor  GET /api/catalogo/admin/productos: 403
+OK     auditor  POST /api/catalogo/productos: 403
+OK     auditor  PATCH /api/catalogo/productos/:sku: 403
+OK     auditor  PATCH /api/catalogo/productos/:sku/estado: 403
+OK     auditor  DELETE /api/catalogo/productos/:sku: 403
+OK     auditor  GET /api/catalogo/admin/familias: 403
+OK     auditor  POST /api/catalogo/familias: 403
+OK     auditor  PATCH /api/catalogo/familias/:nombre: 403
+OK     auditor  DELETE /api/catalogo/familias/:nombre: 403
+OK     auditor  GET /api/clientes/me: 403
+OK     auditor  PATCH /api/clientes/me: 403
+OK     auditor  GET /api/clientes/me/creditos: 403
+OK     auditor  GET /api/clientes/admin: 403
+OK     auditor  GET /api/inventario/alertas: 403
+OK     auditor  POST /api/inventario/ingresos: 403
+OK     auditor  POST /api/inventario/ajustes: 403
+OK     auditor  GET /api/inventario/movimientos: 403
+OK     auditor  GET /api/pedidos/carrito: 403
+OK     auditor  POST /api/pedidos/carrito/lineas: 403
+OK     auditor  PATCH /api/pedidos/carrito/lineas/:sku: 403
+OK     auditor  DELETE /api/pedidos/carrito/lineas/:sku: 403
+OK     auditor  POST /api/pedidos/: 403
+OK     auditor  GET /api/pedidos/:numCarrito/pagos: 403
+OK     auditor  GET /api/pedidos/:numCarrito/factura: 403
+OK     auditor  POST /api/pedidos/:numCarrito/recibido: 403
+OK     auditor  GET /api/pedidos/admin: 403
+OK     auditor  POST /api/pedidos/admin: 403
+OK     auditor  GET /api/pedidos/admin/:correo/:numCarrito: 403
+OK     auditor  POST /api/pedidos/admin/:correo/:numCarrito/estado: 403
+OK     auditor  POST /api/pedidos/admin/:correo/:numCarrito/pagos/:numReferencia/confirmacion: 403
+OK     auditor  POST /api/pedidos/admin/:correo/:numCarrito/pagos/:numReferencia/rechazo: 403
+OK     auditor  POST /api/pedidos/admin/:correo/:numCarrito/lineas: 403
+OK     auditor  PATCH /api/pedidos/admin/:correo/:numCarrito/lineas/:sku: 403
+OK     auditor  DELETE /api/pedidos/admin/:correo/:numCarrito/lineas/:sku: 403
+OK     auditor  POST /api/pedidos/admin/:correo/:numCarrito/lineas/:sku/reemplazo: 403
+OK     auditor  GET /api/pedidos/: 403
+OK     auditor  GET /api/pedidos/:numCarrito: 403
+OK     auditor  GET /api/reportes/: 200
+OK     auditor  GET /api/reportes/:clave: 200
+OK     bitacora acceso_denegado del auditor (45 rechazos): 45
+
+3. Contrasena fallida de un usuario que existe
+OK     login    cliente@correo.test con contrasena mala: 401
+FALLA  bitacora registros nuevos con el correo del cliente: 0 (se esperaba 1)
+OK     bitacora la contrasena no aparece: false
+
+60 de 61 casos bien, 1 con falla.
