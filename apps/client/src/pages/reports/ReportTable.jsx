@@ -6,13 +6,15 @@ const claseDe = ({ formato }) => (esFormatoNumerico(formato) ? 'product-table-nu
 // Tabla de un reporte: un encabezado por columna, los montos alineados a la derecha y, si el
 // servidor los manda, los totales generales en el pie. Las filas van en el orden del servidor,
 // que es el mismo que se exporta.
-function ReportTable({ titulo, filas, columnas, totales }) {
+// Con `columnaFija` la primera columna se queda quieta mientras la tabla se desliza de lado
+function ReportTable({ titulo, filas, columnas, totales, columnaFija = false }) {
     const [primera] = columnas
     const totalEnLaPrimera = totales && Object.hasOwn(totales, primera.clave)
+    const tableClass = columnaFija ? 'product-table reports-table reports-table-fixed' : 'product-table reports-table'
 
     return (
         <div className='product-table-wrapper' tabIndex={0} aria-label={`Tabla: ${titulo}`}>
-            <table className='product-table reports-table'>
+            <table className={tableClass}>
                 <caption className='product-table-hidden'>{titulo}</caption>
                 <thead>
                     <tr>

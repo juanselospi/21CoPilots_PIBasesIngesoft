@@ -22,7 +22,12 @@ const periodoComoTexto = (desde, hasta) => (desde === hasta ? `El ${fechaCorta(d
 function ReportResult({ reporte, respuesta }) {
     const { datos: filas, meta } = respuesta
     const presentacion = presentacionDe(reporte.clave)
-    const opciones = { formatoNumerico: presentacion.formatoNumerico, formatos: presentacion.formatos, agrupacion: meta.filtros?.agrupacion }
+    const opciones = {
+        formatoNumerico: presentacion.formatoNumerico,
+        formatos: presentacion.formatos,
+        primeras: presentacion.primeras,
+        agrupacion: meta.filtros?.agrupacion,
+    }
     const columnas = columnasDelReporte(filas, opciones)
     const grafico = datosDelGrafico(filas, columnas, presentacion.grafico)
     const { porColumna, aparte } = totalesDelReporte(meta.totales, columnas, opciones)
@@ -50,7 +55,13 @@ function ReportResult({ reporte, respuesta }) {
 
             {grafico && <ReportChart key={reporte.clave} {...grafico} />}
 
-            <ReportTable titulo={meta.titulo ?? reporte.titulo} filas={filas} columnas={columnas} totales={porColumna} />
+            <ReportTable
+                titulo={meta.titulo ?? reporte.titulo}
+                filas={filas}
+                columnas={columnas}
+                totales={porColumna}
+                columnaFija={presentacion.columnaFija}
+            />
         </>
     )
 }
