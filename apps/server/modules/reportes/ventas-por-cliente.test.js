@@ -6,8 +6,7 @@ import { ReportesRepository } from "./reportes.repository.js";
 import { acomodarMatriz } from "./catalogo-de-reportes.js";
 import { aRespuestaDeReporte } from "./reportes.dto.js";
 import { EntradaInvalida } from "../../shared/errores/errores-de-dominio.js";
-import { configuracion } from "../../configuracion.js";
-import { crearPool } from "../../shared/db/pool.js";
+import { PERIODO_CON_VENTAS, centavos, conectarALaBase } from "./prueba-con-base.js";
 
 const PERIODO = { desde: "2026-11-01", hasta: "2026-11-30" };
 
@@ -73,25 +72,11 @@ test("HU-18: sin ventas responde la tabla vacía con el mensaje", async () => {
 // (database/semillas/demo/05_volumen.sql). Si no hay base, se salta.
 // -----------------------------------------------------------------------
 
-const centavos = (monto) => Math.round(Number(monto) * 100);
-
-async function conectar(t) {
-  const pool = crearPool(configuracion.baseDeDatos);
-  t.after(() => pool.end());
-  try {
-    await pool.query("SELECT 1");
-    return pool;
-  } catch {
-    t.skip("No hay base de datos local (npm --prefix database run db:up)");
-    return null;
-  }
-}
-
 test("HU-18 en la base: cada cliente y el total son sumas directas sobre v_lineas_venta", async (t) => {
-  const pool = await conectar(t);
+  const pool = await conectarALaBase(t);
   if (!pool) return;
 
-  const periodo = { desde: "2026-09-01", hasta: "2026-11-30" };
+  const periodo = PERIODO_CON_VENTAS;
   // Las mismas cuentas, tomando los días en la hora de la tienda de otra forma
   const { rows: directo } = await pool.query(
     `SELECT correo_cliente, count(DISTINCT num_carrito) AS pedidos, sum(venta) AS monto, max(fecha) AS ultima
@@ -100,10 +85,6 @@ test("HU-18 en la base: cada cliente y el total son sumas directas sobre v_linea
       GROUP BY 1`,
     [periodo.desde, periodo.hasta]
   );
-  if (directo.length === 0) {
-    t.skip("La base no tiene ventas de septiembre a noviembre de 2026 (npm --prefix database run db:reset)");
-    return;
-  }
   const esperado = new Map(directo.map((fila) => [fila.correo_cliente, fila]));
 
   const repositorio = new ReportesRepository({ pool });
@@ -130,16 +111,12 @@ test("HU-18 en la base: cada cliente y el total son sumas directas sobre v_linea
 });
 
 test("HU-18 en la base: el Top recorta las filas pero no los totales, y el filtro de cliente deja solo el suyo", async (t) => {
-  const pool = await conectar(t);
+  const pool = await conectarALaBase(t);
   if (!pool) return;
 
-  const periodo = { desde: "2026-09-01", hasta: "2026-11-30" };
+  const periodo = PERIODO_CON_VENTAS;
   const repositorio = new ReportesRepository({ pool });
   const todos = await repositorio.ventasPorCliente(periodo);
-  if (todos.filas.length < 4) {
-    t.skip("Hacen falta los datos de prueba de volumen (npm --prefix database run db:reset)");
-    return;
-  }
 
   const top = await repositorio.ventasPorCliente({ ...periodo, top: 3 });
   assert.deepEqual(top.filas, todos.filas.slice(0, 3));

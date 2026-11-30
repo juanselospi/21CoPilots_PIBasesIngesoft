@@ -6,12 +6,12 @@
  * montos sin impuesto. Las agrupaciones se hacen aquí, en la base.
  *
  *   ventasPorCliente()         HU-18, reporte 1
+ *   ventasPorFamilia()         HU-19, reporte 2
  *   matrizClientePorFamilia()  HU-22, reporte 5
  *   pedidosPorEstado()         HU-24, reporte 8 (lee los pedidos, no las ventas)
  *
  * POR IMPLEMENTAR
  *   ventasPorProducto()    RF-44: reportes.v_venta_por_producto
- *   ventasPorFamilia()     RF-45: reportes.v_venta_por_producto agrupada por familia
  *   existencias()          RF-45: reportes.v_existencias
  *   pedidosPorCliente()    RF-46: reportes.v_pedidos_por_cliente
  *   registroDeMercancia()  RF-19: reportes.v_registro_mercancia
@@ -83,6 +83,61 @@ export class ReportesRepository {
         montoTotal: Number(total_monto),
         ticketPromedio: Math.round((Number(total_monto) / Number(total_pedidos)) * 100) / 100,
         clientes: Number(total_clientes),
+      },
+    };
+  }
+
+  /**
+   * HU-19: monto, unidades y participación de cada familia, con la familia
+   * que tenía el producto al venderse. La participación es sobre todo el
+   * período aunque se filtre una familia. Se redondea a dos decimales y la
+   * diferencia del redondeo va a la familia que más vendió, para que la
+   * suma dé exactamente 100.
+   * @returns `{ filas, totales }`; sin ventas, `totales` es null
+   */
+  async ventasPorFamilia({ desde, hasta, familia = null }) {
+    const { rows } = await this.#pool.query(
+      `WITH por_familia AS (
+         SELECT v.familia,
+                sum(v.cantidad) AS unidades,
+                sum(v.venta)    AS monto
+           FROM reportes.v_lineas_venta v
+          WHERE ${EN_EL_PERIODO}
+          GROUP BY v.familia
+       ),
+       redondeada AS (
+         SELECT f.*,
+                coalesce(round(100 * f.monto / nullif(sum(f.monto) OVER (), 0), 2), 0) AS porcentaje,
+                row_number() OVER (ORDER BY f.monto DESC, f.familia)                AS puesto
+           FROM por_familia f
+       ),
+       ajustada AS (
+         SELECT r.*,
+                r.porcentaje + CASE WHEN r.puesto = 1 AND sum(r.monto) OVER () > 0
+                                    THEN 100 - sum(r.porcentaje) OVER () ELSE 0 END AS participacion
+           FROM redondeada r
+       )
+       SELECT familia, unidades, monto, participacion
+         FROM ajustada
+        WHERE $3::text IS NULL OR familia = $3
+        ORDER BY puesto`,
+      [desde, hasta, familia]
+    );
+    if (rows.length === 0) return { filas: [], totales: null };
+
+    const filas = rows.map((fila) => ({
+      familia: fila.familia,
+      unidadesVendidas: Number(fila.unidades),
+      montoVendido: Number(fila.monto),
+      participacion: Number(fila.participacion),
+    }));
+    const sumar = (campo) => Math.round(filas.reduce((suma, fila) => suma + fila[campo] * 100, 0)) / 100;
+    return {
+      filas,
+      totales: {
+        unidadesVendidas: sumar("unidadesVendidas"),
+        montoVendido: sumar("montoVendido"),
+        participacion: sumar("participacion"),
       },
     };
   }
