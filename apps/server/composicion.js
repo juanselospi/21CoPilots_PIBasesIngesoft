@@ -21,8 +21,8 @@ import { crearModuloReportes } from "./modules/reportes/index.js";
 import { registrarAlertaDeExistenciasBajas } from "./modules/inventario/suscriptores/alerta-de-existencias-bajas.js";
 import { registrarSuscriptorDeBitacora } from "./shared/bitacora/suscriptor-de-bitacora.js";
 
-export function componerSistema(configuracion) {
-  const pool = crearPool(configuracion.baseDeDatos);
+// `pool` se pasa solo en pruebas, para correr todo dentro de una transacción
+export function componerSistema(configuracion, { pool = crearPool(configuracion.baseDeDatos) } = {}) {
   const busDeEventos = new BusDeEventos();
 
   // Sistemas externos (por ahora solo son simulados)
