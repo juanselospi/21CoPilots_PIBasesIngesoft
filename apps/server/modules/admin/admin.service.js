@@ -19,7 +19,7 @@ import {
   TokenInvalido,
 } from "../../shared/errores/errores-de-dominio.js";
 import { CORREO_DE_VENTA_SIN_CUENTA } from "../../shared/cuentas/venta-sin-cuenta.js";
-import { EVENTOS } from "../../shared/eventos/eventos-de-dominio.js";
+import { EVENTOS, MOTIVOS_DE_INICIO_FALLIDO as MOTIVOS } from "../../shared/eventos/eventos-de-dominio.js";
 import { hashearContrasena, verificarContrasena } from "./seguridad/contrasenas.js";
 import { exigirPoliticaDeContrasenas } from "./seguridad/politica-de-contrasenas.js";
 import { validarCorreoDeRecuperacion } from "./seguridad/validar-recuperacion.js";
@@ -65,10 +65,14 @@ export class AdminService {
 
   // Valida las credenciales y abre la sesion, hace return del token para la cookie
   // Un correo con demasiados intentos fallidos queda bloqueado un rato, aunque luego mande la contraseña correcta
-  async iniciarSesion({ correo, contrasena }) {
+  // Cada intento queda en la bitácora (HU-28) con su motivo, nunca con la contraseña escrita
+  async iniciarSesion({ correo, contrasena, ip = null }) {
     const correoNormalizado = normalizarCorreo(correo);
     const espera = this.#intentos.segundosDeBloqueo(correoNormalizado);
-    if (espera > 0) throw new DemasiadosIntentos(espera);
+    if (espera > 0) {
+      this.#auditarIntento(EVENTOS.INICIO_DE_SESION_FALLIDO, correoNormalizado, { ip, motivo: MOTIVOS.DURANTE_EL_BLOQUEO });
+      throw new DemasiadosIntentos(espera);
+    }
 
     const usuario = await this.#repositorio.buscarUsuarioPorCorreo(correoNormalizado);
     const contrasenaCorrecta = await verificarContrasena(
@@ -77,14 +81,48 @@ export class AdminService {
     );
 
     if (!usuario || !usuario.rol || !contrasenaCorrecta) {
+      const motivo = !usuario
+        ? MOTIVOS.CORREO_SIN_CUENTA
+        : !contrasenaCorrecta
+          ? MOTIVOS.CONTRASENA_INCORRECTA
+          : MOTIVOS.CUENTA_SIN_ACCESO;
+      this.#auditarIntento(EVENTOS.INICIO_DE_SESION_FALLIDO, correoNormalizado, { ip, motivo }, usuario);
+
       this.#intentos.registrarFallo(correoNormalizado);
       // El intento que llega al máximo ya avisa del bloqueo
       const bloqueo = this.#intentos.segundosDeBloqueo(correoNormalizado);
-      throw bloqueo > 0 ? new DemasiadosIntentos(bloqueo) : new CredencialesInvalidas();
+      if (bloqueo > 0) {
+        this.#auditarIntento(EVENTOS.INICIO_DE_SESION_BLOQUEADO, correoNormalizado, { ip, segundos: bloqueo }, usuario);
+        throw new DemasiadosIntentos(bloqueo);
+      }
+      throw new CredencialesInvalidas();
     }
 
     this.#intentos.olvidar(correoNormalizado);
-    return this.abrirSesion(usuario);
+    const sesion = await this.abrirSesion(usuario);
+    this.#auditarIntento(EVENTOS.INICIO_DE_SESION, correoNormalizado, { ip, rol: usuario.rol }, usuario);
+    return sesion;
+  }
+
+  /**
+   * Publica un evento de sesión para la bitácora sin esperarlo, así la
+   * respuesta tarda lo mismo exista o no la cuenta. Si no se sabe si el
+   * correo tiene cuenta (durante un bloqueo no se busca), se averigua aparte.
+   * Un correo con cuenta va en correoUsuario; uno sin cuenta, en correoIntentado.
+   */
+  #auditarIntento(evento, correo, { ip, ...valorNuevo }, usuario) {
+    if (!this.#busDeEventos) return;
+    const publicar = async () => {
+      const dueno = usuario === undefined ? await this.#repositorio.buscarUsuarioPorCorreo(correo) : usuario;
+      await this.#busDeEventos.publicar(evento, {
+        ...(dueno ? { correoUsuario: dueno.correo } : { correoIntentado: correo }),
+        ip,
+        entidad: "sesion",
+        entidadId: null,
+        valorNuevo: Object.keys(valorNuevo).length > 0 ? valorNuevo : null,
+      });
+    };
+    publicar().catch((error) => console.error(`No se pudo registrar ${evento} en la bitácora: ${error.message}`));
   }
 
   /**
@@ -131,9 +169,10 @@ export class AdminService {
   }
 
   // Sin token no hay nada que borrar, así que cerrar dos veces no es un error
-  async cerrarSesion(token) {
+  async cerrarSesion(token, { ip = null } = {}) {
     if (!token) return;
-    await this.#repositorio.borrarSesion(hashearToken(token));
+    const correo = await this.#repositorio.borrarSesion(hashearToken(token));
+    if (correo) this.#auditarIntento(EVENTOS.CIERRE_DE_SESION, correo, { ip }, { correo });
   }
 
   /**

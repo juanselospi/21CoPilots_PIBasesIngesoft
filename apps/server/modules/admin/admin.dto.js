@@ -55,7 +55,10 @@ export const aRegistroDeBitacora = (registro) => ({
   fecha: registro.fecha,
   usuario: registro.correoUsuario,
   nombreUsuario: registro.nombreUsuario ?? null,
+  // El correo que se escribió en un intento con un correo que no tiene cuenta
+  correoIntentado: registro.correoIntentado ?? null,
   evento: registro.evento,
+  categoria: registro.categoria ?? null,
   entidad: registro.entidad,
   entidadId: registro.entidadId,
   valorAnterior: registro.valorAnterior,

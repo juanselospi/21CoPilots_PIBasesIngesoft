@@ -81,8 +81,13 @@ export class AdminRepository {
     );
   }
 
+  /** @returns el correo del dueño de la sesión, o null si no existía */
   async borrarSesion(tokenHash) {
-    await this.#pool.query(`DELETE FROM usuarios.sesion WHERE token_hash = $1`, [tokenHash]);
+    const { rows } = await this.#pool.query(
+      `DELETE FROM usuarios.sesion WHERE token_hash = $1 RETURNING correo_usuario`,
+      [tokenHash]
+    );
+    return rows[0]?.correo_usuario ?? null;
   }
 
   // Las sesiones vencidas ya no sirven y solo ocupan espacio
@@ -274,29 +279,30 @@ export class AdminRepository {
   }
 
   /** RF-52: una fila de la bitácora. La fecha la pone la base con clock_timestamp(). */
-  async registrarEnBitacora({ correoUsuario, evento, entidad, entidadId, valorAnterior, valorNuevo }) {
+  async registrarEnBitacora({ correoUsuario, correoIntentado = null, ip = null, evento, entidad, entidadId, valorAnterior, valorNuevo }) {
     await this.#pool.query(
-      `INSERT INTO admin.bitacora (correo_usuario, evento, entidad, entidad_id, valor_anterior, valor_nuevo)
-       VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb)`,
-      [correoUsuario, evento, entidad, entidadId, aJson(valorAnterior), aJson(valorNuevo)]
+      `INSERT INTO admin.bitacora
+              (correo_usuario, correo_intentado, ip, evento, entidad, entidad_id, valor_anterior, valor_nuevo)
+       VALUES ($1, $2, $3::inet, $4, $5, $6, $7::jsonb, $8::jsonb)`,
+      [correoUsuario, correoIntentado, ip, evento, entidad, entidadId, aJson(valorAnterior), aJson(valorNuevo)]
     );
   }
 
   /** La bitácora filtrada con el nombre de cada usuario, de lo más nuevo a lo más viejo y con el total para paginar. */
   async listarBitacora({ entidad, entidadId, evento, correoUsuario, desde, hasta, limite, pagina }) {
     const { rows } = await this.#pool.query(
-      `SELECT b.correo_usuario, u.nombre AS nombre_usuario, b.fecha, b.evento, b.entidad, b.entidad_id,
-              b.valor_anterior, b.valor_nuevo,
+      `SELECT b.correo_usuario, b.correo_intentado, u.nombre AS nombre_usuario, b.fecha, b.evento,
+              b.categoria, b.entidad, b.entidad_id, b.valor_anterior, b.valor_nuevo,
               count(*) OVER () AS total
          FROM admin.bitacora b
          LEFT JOIN usuarios.usuario u ON u.correo = b.correo_usuario
         WHERE ($1::text IS NULL OR b.entidad = $1)
           AND ($2::text IS NULL OR b.entidad_id = $2)
           AND ($3::text IS NULL OR b.evento = $3)
-          AND ($4::text IS NULL OR b.correo_usuario = $4)
+          AND ($4::text IS NULL OR $4 IN (b.correo_usuario, b.correo_intentado))
           AND ($5::timestamptz IS NULL OR b.fecha >= $5)
           AND ($6::timestamptz IS NULL OR b.fecha < $6)
-        ORDER BY b.fecha DESC
+        ORDER BY b.fecha DESC, b.id DESC
         LIMIT $7 OFFSET $8`,
       [entidad, entidadId, evento, correoUsuario, desde, hasta, limite, pagina * limite]
     );
@@ -304,9 +310,11 @@ export class AdminRepository {
     return {
       registros: rows.map((fila) => ({
         correoUsuario: fila.correo_usuario,
+        correoIntentado: fila.correo_intentado,
         nombreUsuario: fila.nombre_usuario,
         fecha: fila.fecha,
         evento: fila.evento,
+        categoria: fila.categoria,
         entidad: fila.entidad,
         entidadId: fila.entidad_id,
         valorAnterior: fila.valor_anterior,
