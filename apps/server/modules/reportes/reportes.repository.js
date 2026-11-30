@@ -9,6 +9,8 @@
  *   ventasPorFamilia()         HU-19, reporte 2
  *   margen()                   HU-20, reporte 3
  *   ventasPorPeriodo()         HU-21, reporte 4
+ *   masVendidos()              HU-26, reporte 6
+ *   sinVentas()                HU-26, reporte 6
  *   matrizClientePorFamilia()  HU-22, reporte 5
  *
  * POR IMPLEMENTAR
@@ -27,6 +29,9 @@ const ZONA_HORARIA_DE_LA_TIENDA = "America/Costa_Rica";
 const EN_EL_PERIODO = `
       v.fecha >= ($1::date)::timestamp AT TIME ZONE '${ZONA_HORARIA_DE_LA_TIENDA}'
   AND v.fecha <  ($2::date + 1)::timestamp AT TIME ZONE '${ZONA_HORARIA_DE_LA_TIENDA}'`;
+
+// HU-26: «Top 10 por unidades y Top 10 por monto», salvo que se pida otro Top
+const TOP_DE_MAS_VENDIDOS = 10;
 
 // La unidad de date_trunc de cada agrupación del reporte 4
 const UNIDAD_DE_AGRUPACION = Object.freeze({ dia: "day", semana: "week", mes: "month" });
@@ -275,6 +280,100 @@ export class ReportesRepository {
         montoVendido: Math.round(filas.reduce((suma, fila) => suma + fila.montoVendido * 100, 0)) / 100,
         cantidadDePedidos: filas.reduce((suma, fila) => suma + fila.cantidadDePedidos, 0),
       },
+    };
+  }
+
+  /**
+   * HU-26: los más vendidos del período. Salen los que están entre los
+   * primeros `top` por unidades o por monto, con su lugar en cada lista,
+   * ordenados por unidades. Nombre y familia son los de la última venta.
+   * @returns `{ filas, totales }`; sin ventas, `totales` es null
+   */
+  async masVendidos({ desde, hasta, familia = null, top = null }) {
+    const { rows } = await this.#pool.query(
+      `WITH por_producto AS (
+         SELECT v.sku,
+                (array_agg(v.nombre_producto ORDER BY v.fecha DESC))[1] AS producto,
+                (array_agg(v.familia ORDER BY v.fecha DESC))[1]         AS familia,
+                sum(v.cantidad) AS unidades,
+                sum(v.venta)    AS monto
+           FROM reportes.v_lineas_venta v
+          WHERE ${EN_EL_PERIODO}
+            AND ($3::text IS NULL OR v.familia = $3)
+          GROUP BY v.sku
+       ),
+       con_lugar AS (
+         SELECT p.*,
+                row_number() OVER (ORDER BY p.unidades DESC, p.monto DESC, p.sku) AS lugar_unidades,
+                row_number() OVER (ORDER BY p.monto DESC, p.unidades DESC, p.sku) AS lugar_monto
+           FROM por_producto p
+       )
+       SELECT * FROM con_lugar
+        WHERE lugar_unidades <= $4 OR lugar_monto <= $4
+        ORDER BY lugar_unidades`,
+      [desde, hasta, familia, top ?? TOP_DE_MAS_VENDIDOS]
+    );
+    if (rows.length === 0) return { filas: [], totales: null };
+
+    const filas = rows.map((fila) => ({
+      producto: fila.producto,
+      sku: fila.sku,
+      familia: fila.familia,
+      unidadesVendidas: Number(fila.unidades),
+      montoVendido: Number(fila.monto),
+      lugarPorUnidades: Number(fila.lugar_unidades),
+      lugarPorMonto: Number(fila.lugar_monto),
+    }));
+    return {
+      filas,
+      totales: {
+        unidadesVendidas: filas.reduce((suma, fila) => suma + fila.unidadesVendidas, 0),
+        montoVendido: Math.round(filas.reduce((suma, fila) => suma + fila.montoVendido * 100, 0)) / 100,
+      },
+    };
+  }
+
+  /**
+   * HU-26: los productos activos que no se vendieron en el período, los que
+   * llevan más tiempo sin venderse primero (los que nunca se vendieron, al
+   * principio). El período es la ventana de «los últimos X días»: se elige
+   * con las fechas, igual que en los demás reportes.
+   * @returns `{ filas, totales }`; si todos se vendieron, sin filas
+   */
+  async sinVentas({ desde, hasta, familia = null }) {
+    const { rows } = await this.#pool.query(
+      `WITH limites AS (
+         SELECT ($1::date)::timestamp AT TIME ZONE '${ZONA_HORARIA_DE_LA_TIENDA}'     AS inicio,
+                ($2::date + 1)::timestamp AT TIME ZONE '${ZONA_HORARIA_DE_LA_TIENDA}' AS fin
+       )
+       SELECT p.sku, p.nombre AS producto, p.categoria AS familia, p.stock,
+              max(v.fecha) AS ultima_venta,
+              floor(extract(epoch FROM (l.fin - max(v.fecha))) / 86400) AS dias_sin_vender
+         FROM catalogo.producto p
+         JOIN catalogo.familia f ON f.nombre = p.categoria
+        CROSS JOIN limites l
+         LEFT JOIN reportes.v_lineas_venta v ON v.sku = p.sku AND v.fecha < l.fin
+        WHERE p.estado = 'activo'
+          AND f.activa
+          AND ($3::text IS NULL OR p.categoria = $3)
+        GROUP BY p.sku, p.nombre, p.categoria, p.stock, l.inicio, l.fin
+       HAVING count(v.sku) FILTER (WHERE v.fecha >= l.inicio) = 0
+        ORDER BY max(v.fecha) NULLS FIRST, p.nombre`,
+      [desde, hasta, familia]
+    );
+    if (rows.length === 0) return { filas: [], totales: null };
+
+    const filas = rows.map((fila) => ({
+      producto: fila.producto,
+      sku: fila.sku,
+      familia: fila.familia,
+      existencias: fila.stock,
+      ultimaVenta: fila.ultima_venta,
+      diasSinVender: fila.dias_sin_vender === null ? null : Number(fila.dias_sin_vender),
+    }));
+    return {
+      filas,
+      totales: { existencias: filas.reduce((suma, fila) => suma + fila.existencias, 0), productos: filas.length },
     };
   }
 
