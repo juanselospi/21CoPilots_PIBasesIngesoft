@@ -30,7 +30,21 @@ export const REPORTES = Object.freeze([
     filtros: [FILTROS.cliente, FILTROS.familia],
     consultar: async (repositorio, filtros) => acomodarMatriz(await repositorio.matrizClientePorFamilia(filtros)),
   },
+  {
+    // HU-24 (reporte 8): cuenta todos los pedidos del periodo, tambien los cancelados
+    clave: "pedidos-por-estado",
+    titulo: "Pedidos por estado",
+    filtros: [],
+    consultar: (repositorio, filtros) => repositorio.pedidosPorEstado(filtros),
+    mensajeSinDatos: ({ desde, hasta }) =>
+      desde === hasta
+        ? `No hay pedidos hechos el ${comoFecha(desde)}.`
+        : `No hay pedidos hechos entre el ${comoFecha(desde)} y el ${comoFecha(hasta)}.`,
+  },
 ]);
+
+// "2026-11-01" -> "01/11/2026", igual que el mensaje general del servicio
+const comoFecha = (iso) => iso.split("-").reverse().join("/");
 
 /**
  * HU-22 (reporte 5): pasa los grupos que calculó la base a una tabla

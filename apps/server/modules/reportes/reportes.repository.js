@@ -7,6 +7,7 @@
  *
  *   ventasPorCliente()         HU-18, reporte 1
  *   matrizClientePorFamilia()  HU-22, reporte 5
+ *   pedidosPorEstado()         HU-24, reporte 8 (lee los pedidos, no las ventas)
  *
  * POR IMPLEMENTAR
  *   ventasPorProducto()    RF-44: reportes.v_venta_por_producto
@@ -119,4 +120,84 @@ export class ReportesRepository {
         monto: Number(fila.monto),
       }));
   }
+
+  /**
+   * HU-24: los pedidos hechos en el periodo agrupados por su estado vigente, con el monto,
+   * cuantos estan pagados y cuanto se tardaron en promedio en llegar a ese estado desde el anterior.
+   * Cuenta tambien los cancelados, por eso sale de v_pedidos_por_cliente y no de v_lineas_venta.
+   * Salen los seis estados siempre en el mismo orden, aunque alguno tenga 0 pedidos.
+   * @returns `{ filas, totales }`; sin pedidos en el periodo, `filas` vacio y `totales` null
+   */
+  async pedidosPorEstado({ desde, hasta }) {
+    const { rows } = await this.#pool.query(
+      `WITH estados (estado, orden, anterior) AS (
+         VALUES ('colocado', 1, NULL::text), ('procesado', 2, 'colocado'), ('en_transito', 3, 'procesado'),
+                ('finalizado', 4, 'en_transito'), ('en_disputa', 5, NULL), ('cancelado', 6, NULL)
+       ),
+       del_periodo AS (
+         SELECT v.correo_cliente, v.num_carrito, v.estado,
+                v.subtotal + v.impuesto + v.costo_entrega AS total,
+                coalesce((SELECT pa.estado_pago = 'aprobado'
+                            FROM pagos.pago pa
+                           WHERE pa.correo_cliente = v.correo_cliente AND pa.num_carrito = v.num_carrito
+                           ORDER BY pa.fecha DESC
+                           LIMIT 1), false) AS pagado
+           FROM reportes.v_pedidos_por_cliente v
+          WHERE v.fecha_pedido_realizado >= ($1::date)::timestamp AT TIME ZONE '${ZONA_HORARIA_DE_LA_TIENDA}'
+            AND v.fecha_pedido_realizado <  ($2::date + 1)::timestamp AT TIME ZONE '${ZONA_HORARIA_DE_LA_TIENDA}'
+       ),
+       -- La primera vez que cada pedido llego a cada estado, una disputa puede repetirlos
+       llegadas AS (
+         SELECT h.correo_cliente, h.num_carrito, h.estado, min(h.fecha) AS fecha
+           FROM pedidos.historial_estado h
+           JOIN del_periodo p ON p.correo_cliente = h.correo_cliente AND p.num_carrito = h.num_carrito
+          GROUP BY h.correo_cliente, h.num_carrito, h.estado
+       ),
+       tiempos AS (
+         SELECT e.estado, avg(extract(epoch FROM d.fecha - o.fecha) / 3600) AS horas
+           FROM estados e
+           JOIN llegadas d ON d.estado = e.estado
+           JOIN llegadas o ON o.correo_cliente = d.correo_cliente AND o.num_carrito = d.num_carrito AND o.estado = e.anterior
+          WHERE d.fecha >= o.fecha
+          GROUP BY e.estado
+       ),
+       por_estado AS (
+         SELECT e.estado, e.orden,
+                count(p.num_carrito)                          AS pedidos,
+                count(p.num_carrito) FILTER (WHERE p.pagado)  AS pagados,
+                coalesce(sum(p.total), 0)                     AS monto,
+                round(t.horas::numeric, 1)                    AS horas
+           FROM estados e
+           LEFT JOIN del_periodo p ON p.estado = e.estado
+           LEFT JOIN tiempos t ON t.estado = e.estado
+          GROUP BY e.estado, e.orden, t.horas
+       )
+       SELECT pe.*,
+              sum(pe.pedidos) OVER () AS total_pedidos,
+              sum(pe.pagados) OVER () AS total_pagados,
+              sum(pe.monto)   OVER () AS total_monto
+         FROM por_estado pe
+        ORDER BY pe.orden`,
+      [desde, hasta]
+    );
+    if (rows.length === 0 || Number(rows[0].total_pedidos) === 0) return { filas: [], totales: null };
+
+    const [{ total_pedidos, total_pagados, total_monto }] = rows;
+    return {
+      filas: rows.map((fila) => ({
+        estado: fila.estado,
+        cantidadDePedidos: Number(fila.pedidos),
+        pedidosPagados: Number(fila.pagados),
+        montoTotal: redondear(fila.monto),
+        horasPromedioDesdeElEstadoAnterior: fila.horas === null ? null : Number(fila.horas),
+      })),
+      totales: {
+        cantidadDePedidos: Number(total_pedidos),
+        pedidosPagados: Number(total_pagados),
+        montoTotal: redondear(total_monto),
+      },
+    };
+  }
 }
+
+const redondear = (monto) => Math.round((Number(monto) + Number.EPSILON) * 100) / 100;
