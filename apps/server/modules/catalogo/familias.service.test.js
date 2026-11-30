@@ -91,13 +91,32 @@ test("cambiar el margen publica el valor anterior y el nuevo para la bitácora",
   ]);
 });
 
-test("cambiar la descripción o desactivar no publica cambio de parámetros", async () => {
+test("cambiar la descripción o desactivar no publica cambio de parámetros, pero desactivar sí queda", async () => {
   const { servicio, eventos } = crearServicio();
 
   const familia = await servicio.actualizar("Legos", { descripcion: "Sets de LEGO", activa: false });
 
   assert.equal(familia.activa, false);
-  assert.deepEqual(eventos, []);
+  assert.ok(!eventos.some(({ evento }) => evento === EVENTOS.PARAMETRO_MODIFICADO));
+  assert.deepEqual(
+    eventos.map(({ evento, datos }) => [evento, datos.valorAnterior, datos.valorNuevo]),
+    [[EVENTOS.FAMILIA_MODIFICADA, { activa: true }, { activa: false }]]
+  );
+});
+
+test("HU-28: crear y eliminar una familia quedan para la bitácora con quién lo hizo", async () => {
+  const { servicio, eventos } = crearServicio();
+
+  await servicio.crear({ nombre: "Peluches", porcentajeImportacion: 10, margenGanancia: 30 }, { responsable: "admin@dchobbies.test" });
+  await servicio.eliminar("Peluches", { responsable: "admin@dchobbies.test" });
+
+  assert.deepEqual(
+    eventos.map(({ evento, datos }) => [evento, datos.correoUsuario, datos.entidadId]),
+    [
+      [EVENTOS.FAMILIA_CREADA, "admin@dchobbies.test", "Peluches"],
+      [EVENTOS.FAMILIA_ELIMINADA, "admin@dchobbies.test", "Peluches"],
+    ]
+  );
 });
 
 test("renombra una familia", async () => {

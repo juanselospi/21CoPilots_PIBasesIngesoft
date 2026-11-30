@@ -9,6 +9,9 @@
  * Cada registro va con el correo de quien hizo la acción o, en un intento
  * con un correo que no tiene cuenta, con el correo que se escribió (C-32).
  * Un evento sin ninguno de los dos no se guarda.
+ *
+ * La categoría la pone la base por el nombre del evento (026); un evento
+ * cuyo nombre no lo dice la manda en `categoria`, como la factura.
  */
 
 import { EVENTOS } from "../eventos/eventos-de-dominio.js";
@@ -27,6 +30,14 @@ export const EVENTOS_DE_LA_BITACORA = Object.freeze([
   EVENTOS.PEDIDO_CREADO_MANUAL,
   EVENTOS.PAGO_CONFIRMADO,
   EVENTOS.PAGO_RECHAZADO,
+  EVENTOS.PAGO_REGISTRADO,
+  EVENTOS.FACTURA_EMITIDA,
+  EVENTOS.PRODUCTO_CREADO,
+  EVENTOS.PRODUCTO_MODIFICADO,
+  EVENTOS.PRODUCTOS_IMPORTADOS,
+  EVENTOS.FAMILIA_CREADA,
+  EVENTOS.FAMILIA_MODIFICADA,
+  EVENTOS.FAMILIA_ELIMINADA,
   EVENTOS.EMPLEADO_CREADO,
   EVENTOS.ESTADO_DE_EMPLEADO_CAMBIADO,
   EVENTOS.AUDITOR_CREADO,
@@ -38,7 +49,7 @@ export const EVENTOS_DE_LA_BITACORA = Object.freeze([
 ]);
 
 /**
- * @param guardar recibe { correoUsuario, correoIntentado, ip, evento, entidad, entidadId, valorAnterior, valorNuevo }
+ * @param guardar recibe { correoUsuario, correoIntentado, ip, categoria, evento, entidad, entidadId, valorAnterior, valorNuevo }
  * @returns una función que quita todas las suscripciones
  */
 export function registrarSuscriptorDeBitacora(busDeEventos, { guardar }) {
@@ -56,7 +67,7 @@ export function registrarSuscriptorDeBitacora(busDeEventos, { guardar }) {
  * alerta de existencias) se guardan con lo que traen como valor nuevo.
  */
 export function aRegistro(evento, datos = {}) {
-  const { correoUsuario, correoIntentado, ip, entidad, entidadId, valorAnterior, valorNuevo, ...resto } = datos;
+  const { correoUsuario, correoIntentado, ip, categoria, entidad, entidadId, valorAnterior, valorNuevo, ...resto } = datos;
   if (!correoUsuario && !correoIntentado) return null;
 
   const traeValores = valorAnterior !== undefined || valorNuevo !== undefined;
@@ -64,6 +75,7 @@ export function aRegistro(evento, datos = {}) {
     correoUsuario: correoUsuario ?? null,
     correoIntentado: correoUsuario ? null : correoIntentado,
     ip: ip ?? null,
+    ...(categoria ? { categoria } : {}),
     evento,
     entidad: entidad ?? (resto.sku ? "producto" : null),
     entidadId: entidadId ?? resto.sku ?? null,

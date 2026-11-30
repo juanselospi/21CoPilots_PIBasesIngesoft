@@ -36,6 +36,21 @@ export const EVENTOS = Object.freeze({
   PAGO_CONFIRMADO: "pago_confirmado",
   /** Un administrador rechazó un pago pendiente, con su motivo. */
   PAGO_RECHAZADO: "pago_rechazado",
+  /** HU-28: cada cobro de un pedido (tarjeta, SINPE, contra entrega, crédito…) con su resultado, también el que rechaza la pasarela. */
+  PAGO_REGISTRADO: "pago_registrado",
+  /** HU-28: se emitió la factura de un pedido. */
+  FACTURA_EMITIDA: "factura_emitida",
+
+  /** HU-28: un producto nuevo desde el panel. */
+  PRODUCTO_CREADO: "producto_creado",
+  /** HU-28: cambió algo del producto que no es su precio (nombre, familia, contrapedido…). */
+  PRODUCTO_MODIFICADO: "producto_modificado",
+  /** HU-28: se importó la hoja de productos. */
+  PRODUCTOS_IMPORTADOS: "productos_importados",
+  /** HU-28: una familia nueva, un cambio que no es de precio o una familia borrada. */
+  FAMILIA_CREADA: "familia_creada",
+  FAMILIA_MODIFICADA: "familia_modificada",
+  FAMILIA_ELIMINADA: "familia_eliminada",
 
   /** El propietario creó una cuenta de empleado. */
   EMPLEADO_CREADO: "empleado_creado",

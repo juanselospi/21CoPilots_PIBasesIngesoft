@@ -8,6 +8,17 @@ const LIMITES_PERMITIDOS = Object.freeze([25, 50, 100]);
 const LIMITE_POR_DEFECTO = 50;
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const ENTERO_SIN_SIGNO = /^\d+$/;
+// Las mismas del CHECK de admin.bitacora (026)
+export const CATEGORIAS_DE_BITACORA = Object.freeze([
+  "sesion",
+  "pago",
+  "pedido",
+  "inventario",
+  "catalogo",
+  "cuenta",
+  "seguridad",
+  "otro",
+]);
 
 /**
  * @returns los filtros listos para el repositorio; `hasta` incluye todo ese día
@@ -48,9 +59,15 @@ export function validarConsultaDeBitacora(consulta = {}) {
     validacion.anotar("pagina", '"pagina" tiene que ser un entero de 0 o más.');
   }
 
+  const categoria = leer("categoria")?.toLowerCase() ?? null;
+  if (categoria !== null && !CATEGORIAS_DE_BITACORA.includes(categoria)) {
+    validacion.anotar("categoria", `"categoria" tiene que ser ${CATEGORIAS_DE_BITACORA.join(", ")}.`);
+  }
+
   validacion.lanzarSiHayProblemas();
 
   return {
+    categoria,
     entidad: leer("entidad"),
     entidadId: leer("entidadId"),
     evento: leer("evento"),

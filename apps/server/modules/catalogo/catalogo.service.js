@@ -16,6 +16,7 @@ import { validarProductoNuevo } from "./validar-producto-nuevo.js";
 import { validarCambiosDeProducto } from "./validar-cambios-de-producto.js";
 import { conValoresDeLaFamilia } from "./herencia-de-familia.js";
 import { EVENTOS } from "../../shared/eventos/eventos-de-dominio.js";
+import { diferencias } from "../../shared/bitacora/diferencias.js";
 import { validarEstadoDeProducto } from "./validar-estado-de-producto.js";
 
 /**
@@ -200,7 +201,7 @@ export class CatalogoService {
    * Registra un producto nuevo desde el panel. 
    * @returns el producto guardado, con su precio calculado
    */
-  async crearProducto(datos) {
+  async crearProducto(datos, { responsable = null } = {}) {
     const producto = validarProductoNuevo(datos);
 
     const categoria = await this.#familiaExistente(producto.categoria);
@@ -214,7 +215,15 @@ export class CatalogoService {
       throw new ReglaDeNegocioViolada(mensaje, "RF-01");
     }
 
-    return this.#conPrecioYDisponibilidad(await this.#repositorio.obtenerPorSku(sku));
+    const creado = await this.#repositorio.obtenerPorSku(sku);
+    await this.#busDeEventos.publicar(EVENTOS.PRODUCTO_CREADO, {
+      correoUsuario: responsable,
+      entidad: "producto",
+      entidadId: sku,
+      valorAnterior: null,
+      valorNuevo: Object.fromEntries(CAMPOS_EN_LA_BITACORA.map((campo) => [campo, creado[campo] ?? null])),
+    });
+    return this.#conPrecioYDisponibilidad(creado);
   }
 
   /**
@@ -241,6 +250,16 @@ export class CatalogoService {
     }
 
     const producto = await this.#repositorio.obtenerPorSku(sku);
+    // El precio va aparte, como parámetro (RF-51); las existencias ya dejan su ajuste
+    const otrosCambios = diferencias(anterior, producto, CAMPOS_QUE_NO_SON_PRECIO);
+    if (otrosCambios) {
+      await this.#busDeEventos.publicar(EVENTOS.PRODUCTO_MODIFICADO, {
+        correoUsuario: responsable,
+        entidad: "producto",
+        entidadId: sku,
+        ...otrosCambios,
+      });
+    }
     const precioNuevo = parametrosDePrecio(producto);
     if (JSON.stringify(precioAnterior) !== JSON.stringify(precioNuevo)) {
       await this.#busDeEventos.publicar(EVENTOS.PARAMETRO_MODIFICADO, {
@@ -361,6 +380,18 @@ export class CatalogoService {
 }
 
 // Los valores propios del producto, null si usa los de la familia
+// Lo que se guarda en la bitácora de un producto; la imagen y la descripción no, por largas
+const CAMPOS_QUE_NO_SON_PRECIO = Object.freeze(["nombre", "categoria", "proveedor", "admiteContrapedido", "tasaImpuesto"]);
+const CAMPOS_EN_LA_BITACORA = Object.freeze([
+  "nombre",
+  "categoria",
+  "costoItem",
+  "porcentajeImportacion",
+  "margenGanancia",
+  "existencias",
+  "admiteContrapedido",
+]);
+
 const parametrosDePrecio = ({ costoItem, porcentajeImportacion, margenGanancia }) => ({
   costoItem,
   porcentajeImportacion: porcentajeImportacion ?? null,

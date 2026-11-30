@@ -68,7 +68,7 @@ export class CatalogoController {
   // POST /productos, solo administrador. Responde 201 con el producto, su
   // costo y el desglose del precio, para que el panel no lo pida otra vez.
   crear = async (peticion, respuesta) => {
-    const producto = await this.#servicio.crearProducto(peticion.body ?? {});
+    const producto = await this.#servicio.crearProducto(peticion.body ?? {}, { responsable: peticion.usuario.correo });
     respuesta.status(201).json({ datos: aProductoAdministrativo(producto) });
   };
 
@@ -103,7 +103,7 @@ export class CatalogoController {
 
   // POST /familias, solo administrador
   crearFamilia = async (peticion, respuesta) => {
-    const familia = await this.#familias.crear(peticion.body ?? {});
+    const familia = await this.#familias.crear(peticion.body ?? {}, { responsable: peticion.usuario.correo });
     respuesta.status(201).json({ datos: aFamiliaAdministrativa(familia) });
   };
 
@@ -117,7 +117,7 @@ export class CatalogoController {
 
   // DELETE /familias/:nombre, solo administrador
   eliminarFamilia = async (peticion, respuesta) => {
-    await this.#familias.eliminar(peticion.params.nombre);
+    await this.#familias.eliminar(peticion.params.nombre, { responsable: peticion.usuario.correo });
     respuesta.status(204).end();
   };
 }

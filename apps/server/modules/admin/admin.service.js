@@ -258,9 +258,22 @@ export class AdminService {
     if (!correo) throw new TokenInvalido();
   }
 
-  // Importa la hoja de productos
-  async importarCatalogo(archivo) {
-    return this.#importacionDeExcel.importar(archivo);
+  // Importa la hoja de productos; en la bitácora queda el resumen, no cada fila
+  async importarCatalogo(archivo, { responsable = null } = {}) {
+    const resultado = await this.#importacionDeExcel.importar(archivo);
+    await this.#busDeEventos?.publicar(EVENTOS.PRODUCTOS_IMPORTADOS, {
+      correoUsuario: responsable,
+      entidad: "importacion",
+      entidadId: null,
+      valorAnterior: null,
+      valorNuevo: {
+        leidas: resultado.leidas,
+        importadas: resultado.importadas,
+        actualizadas: resultado.actualizadas,
+        rechazadas: resultado.rechazadas.length,
+      },
+    });
+    return resultado;
   }
 
   // Lo llama el suscriptor de la bitácora con cada evento que hay que guardar

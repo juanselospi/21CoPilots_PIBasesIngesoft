@@ -659,6 +659,7 @@ test("null en el margen hace que el producto vuelva a usar el de su familia", as
 test("RF-52: cambiar el margen publica el valor anterior y el nuevo con quién lo cambió", async () => {
   const { servicio, eventos } = crearServicio();
   await servicio.crearProducto(pkm001);
+  eventos.length = 0;
 
   await servicio.actualizarProducto("PKM-001", { margenGanancia: 30 }, { responsable: "admin@dchobbies.test" });
 
@@ -676,14 +677,38 @@ test("RF-52: cambiar el margen publica el valor anterior y el nuevo con quién l
   ]);
 });
 
-test("cambiar solo datos generales o existencias no publica cambio de parámetros", async () => {
+test("cambiar solo datos generales o existencias no publica cambio de parámetros, pero sí el cambio del producto", async () => {
   const { servicio, eventos } = crearServicio();
   await servicio.crearProducto(pkm001);
+  eventos.length = 0;
 
-  await servicio.actualizarProducto("PKM-001", { nombre: "Otro nombre", existencias: 3 });
+  await servicio.actualizarProducto("PKM-001", { nombre: "Otro nombre", existencias: 3 }, { responsable: "admin@dchobbies.test" });
   await servicio.actualizarProducto("PKM-001", { margenGanancia: 25 });
 
-  assert.deepEqual(eventos, []);
+  // HU-28: solo lo que cambió, con el valor anterior y el nuevo
+  assert.deepEqual(eventos, [
+    {
+      evento: "producto_modificado",
+      datos: {
+        correoUsuario: "admin@dchobbies.test",
+        entidad: "producto",
+        entidadId: "PKM-001",
+        valorAnterior: { nombre: pkm001.nombre },
+        valorNuevo: { nombre: "Otro nombre" },
+      },
+    },
+  ]);
+});
+
+test("HU-28: crear un producto lo publica para la bitácora con quién lo creó", async () => {
+  const { servicio, eventos } = crearServicio();
+  await servicio.crearProducto(pkm001, { responsable: "admin@dchobbies.test" });
+
+  assert.equal(eventos.length, 1);
+  assert.equal(eventos[0].evento, "producto_creado");
+  assert.equal(eventos[0].datos.correoUsuario, "admin@dchobbies.test");
+  assert.equal(eventos[0].datos.entidadId, "PKM-001");
+  assert.equal(eventos[0].datos.valorNuevo.nombre, pkm001.nombre);
 });
 
 test("editar un producto que no existe responde no encontrado", async () => {
@@ -739,6 +764,7 @@ test("RF-18: sin filtro de disponibilidad el panel no lista los descontinuados",
 test("reactivar devuelve el producto a la tienda y publica el cambio para la bitácora", async () => {
   const { servicio, eventos } = crearServicio();
   await servicio.crearProducto({ ...pkm001, existencias: 5 });
+  eventos.length = 0;
   await servicio.cambiarEstado("PKM-001", { estado: "descontinuado" }, { responsable: "admin@dchobbies.test" });
 
   const producto = await servicio.cambiarEstado("PKM-001", { estado: "activo" });
@@ -757,6 +783,7 @@ test("reactivar devuelve el producto a la tienda y publica el cambio para la bit
 test("pedir el mismo estado no publica nada y un estado desconocido da 400", async () => {
   const { servicio, eventos } = crearServicio();
   await servicio.crearProducto(pkm001);
+  eventos.length = 0;
   await servicio.cambiarEstado("PKM-001", { estado: "activo" });
 
   assert.deepEqual(eventos, []);
