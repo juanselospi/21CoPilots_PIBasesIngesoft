@@ -279,17 +279,18 @@ export class AdminRepository {
   }
 
   /** RF-52: una fila de la bitácora. La fecha la pone la base con clock_timestamp(). */
-  async registrarEnBitacora({ correoUsuario, correoIntentado = null, ip = null, evento, entidad, entidadId, valorAnterior, valorNuevo }) {
+  // Sin categoría, la pone la base por el nombre del evento (026)
+  async registrarEnBitacora({ correoUsuario, correoIntentado = null, ip = null, categoria = null, evento, entidad, entidadId, valorAnterior, valorNuevo }) {
     await this.#pool.query(
       `INSERT INTO admin.bitacora
-              (correo_usuario, correo_intentado, ip, evento, entidad, entidad_id, valor_anterior, valor_nuevo)
-       VALUES ($1, $2, $3::inet, $4, $5, $6, $7::jsonb, $8::jsonb)`,
-      [correoUsuario, correoIntentado, ip, evento, entidad, entidadId, aJson(valorAnterior), aJson(valorNuevo)]
+              (correo_usuario, correo_intentado, ip, categoria, evento, entidad, entidad_id, valor_anterior, valor_nuevo)
+       VALUES ($1, $2, $3::inet, $4, $5, $6, $7, $8::jsonb, $9::jsonb)`,
+      [correoUsuario, correoIntentado, ip, categoria, evento, entidad, entidadId, aJson(valorAnterior), aJson(valorNuevo)]
     );
   }
 
   /** La bitácora filtrada con el nombre de cada usuario, de lo más nuevo a lo más viejo y con el total para paginar. */
-  async listarBitacora({ entidad, entidadId, evento, correoUsuario, desde, hasta, limite, pagina }) {
+  async listarBitacora({ entidad, entidadId, evento, correoUsuario, desde, hasta, limite, pagina, categoria = null }) {
     const { rows } = await this.#pool.query(
       `SELECT b.correo_usuario, b.correo_intentado, u.nombre AS nombre_usuario, b.fecha, b.evento,
               b.categoria, b.entidad, b.entidad_id, b.valor_anterior, b.valor_nuevo,
@@ -302,9 +303,10 @@ export class AdminRepository {
           AND ($4::text IS NULL OR $4 IN (b.correo_usuario, b.correo_intentado))
           AND ($5::timestamptz IS NULL OR b.fecha >= $5)
           AND ($6::timestamptz IS NULL OR b.fecha < $6)
+          AND ($9::text IS NULL OR b.categoria = $9)
         ORDER BY b.fecha DESC, b.id DESC
         LIMIT $7 OFFSET $8`,
-      [entidad, entidadId, evento, correoUsuario, desde, hasta, limite, pagina * limite]
+      [entidad, entidadId, evento, correoUsuario, desde, hasta, limite, pagina * limite, categoria]
     );
 
     return {

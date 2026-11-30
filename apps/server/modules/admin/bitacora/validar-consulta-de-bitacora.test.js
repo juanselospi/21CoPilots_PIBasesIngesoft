@@ -44,3 +44,12 @@ test("informa todos los parámetros malos a la vez", () => {
 test("'desde' después de 'hasta' se rechaza", () => {
   assert.throws(() => validarConsultaDeBitacora({ desde: "2026-11-05", hasta: "2026-11-01" }), EntradaInvalida);
 });
+
+test("HU-28: la bitácora se filtra por categoría y una que no existe da 400", () => {
+  assert.equal(validarConsultaDeBitacora({ categoria: " Sesion " }).categoria, "sesion");
+  assert.equal(validarConsultaDeBitacora({}).categoria, null);
+  assert.throws(() => validarConsultaDeBitacora({ categoria: "ventas" }), (error) => {
+    assert.deepEqual(error.detalles.campos, ["categoria"]);
+    return true;
+  });
+});

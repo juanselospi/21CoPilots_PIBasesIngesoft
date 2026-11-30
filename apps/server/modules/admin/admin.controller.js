@@ -120,7 +120,7 @@ export class AdminController {
       );
     }
 
-    const resultado = await this.#servicio.importarCatalogo(peticion.file.buffer);
+    const resultado = await this.#servicio.importarCatalogo(peticion.file.buffer, { responsable: peticion.usuario.correo });
     const reporte =
       resultado.rechazadas.length > 0 ? await generarReporteDeRechazos(resultado.rechazadas) : null;
 

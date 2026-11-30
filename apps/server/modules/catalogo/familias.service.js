@@ -8,6 +8,7 @@
 
 import { RecursoNoEncontrado, ReglaDeNegocioViolada } from "../../shared/errores/errores-de-dominio.js";
 import { EVENTOS } from "../../shared/eventos/eventos-de-dominio.js";
+import { diferencias } from "../../shared/bitacora/diferencias.js";
 import { validarFamiliaNueva, validarCambiosDeFamilia } from "./validar-familia.js";
 
 const BUS_SIN_SUSCRIPTORES = { publicar: async () => {} };
@@ -26,12 +27,20 @@ export class FamiliasService {
     return this.#repositorio.listarFamilias();
   }
 
-  async crear(datos) {
+  async crear(datos, { responsable = null } = {}) {
     const familia = validarFamiliaNueva(datos);
     await this.#exigirNombreLibre(familia.nombre);
 
     await this.#repositorio.crearFamilia(familia);
-    return this.#repositorio.buscarFamilia(familia.nombre);
+    const creada = await this.#repositorio.buscarFamilia(familia.nombre);
+    await this.#busDeEventos.publicar(EVENTOS.FAMILIA_CREADA, {
+      correoUsuario: responsable,
+      entidad: "familia",
+      entidadId: creada.nombre,
+      valorAnterior: null,
+      valorNuevo: { ...valoresDePrecio(creada), activa: creada.activa },
+    });
+    return creada;
   }
 
   async actualizar(nombre, datos, { responsable = null } = {}) {
@@ -42,6 +51,17 @@ export class FamiliasService {
 
     await this.#repositorio.actualizarFamilia(actual.nombre, cambios);
     const actualizada = await this.#repositorio.buscarFamilia(cambios.nombre ?? actual.nombre);
+
+    // El nombre y si está activa van aparte del precio, que es un parámetro (RF-51)
+    const otrosCambios = diferencias(actual, actualizada, ["nombre", "activa"]);
+    if (otrosCambios) {
+      await this.#busDeEventos.publicar(EVENTOS.FAMILIA_MODIFICADA, {
+        correoUsuario: responsable,
+        entidad: "familia",
+        entidadId: actualizada.nombre,
+        ...otrosCambios,
+      });
+    }
 
     if (cambioElPrecio(actual, actualizada)) {
       await this.#busDeEventos.publicar(EVENTOS.PARAMETRO_MODIFICADO, {
@@ -57,7 +77,7 @@ export class FamiliasService {
   }
 
   // Si tiene productos no se borra: hay que moverlos o desactivar la familia
-  async eliminar(nombre) {
+  async eliminar(nombre, { responsable = null } = {}) {
     const familia = await this.#obtener(nombre);
 
     if (familia.totalDeProductos > 0) {
@@ -76,6 +96,13 @@ export class FamiliasService {
         "FAMILIA_CON_PRODUCTOS"
       );
     }
+    await this.#busDeEventos.publicar(EVENTOS.FAMILIA_ELIMINADA, {
+      correoUsuario: responsable,
+      entidad: "familia",
+      entidadId: familia.nombre,
+      valorAnterior: { ...valoresDePrecio(familia), activa: familia.activa },
+      valorNuevo: null,
+    });
   }
 
   async #obtener(nombre) {

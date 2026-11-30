@@ -108,7 +108,9 @@ export class PedidosService {
     const { modalidadEntrega, direccion, metodoPago, datosTarjeta, numComprobante, usarCredito } = validarConfirmacion(datos);
     const { costoEntrega } = await this.cotizarEntrega({ modalidadEntrega, direccion });
 
-    const { pedido, movimientos } = await this.#repositorio.enTransaccion(async (cliente) => {
+    // Un cobro que la pasarela rechaza revierte todo, pero igual queda en la bitácora
+    let rechazo = null;
+    const { pedido, movimientos, pagos, factura } = await this.#repositorio.enTransaccion(async (cliente) => {
       const carrito = await this.#repositorio.bloquearCarritoActivo(cliente, correo);
       if (!carrito || carrito.lineas.length === 0) {
         throw new ReglaDeNegocioViolada("Su carrito está vacío.", "RF-25");
@@ -193,7 +195,10 @@ export class PedidosService {
           datosTarjeta,
         });
         // Lanzar aquí revierte la transacción completa, también el uso del crédito
-        if (pago.resultado === "rechazado") throw new PagoRechazado(pago.motivo);
+        if (pago.resultado === "rechazado") {
+          rechazo = { numCarrito: carrito.numCarrito, monto: restante, metodoPago, estadoPago: "rechazado", motivo: pago.motivo };
+          throw new PagoRechazado(pago.motivo);
+        }
 
         // Sin referencia de la pasarela (contra entrega o no disponible) se usa una local
         pagosGuardados.push(
@@ -237,7 +242,14 @@ export class PedidosService {
           pago: { resultado: pagoGuardado.estadoPago, referencia: pagoGuardado.numReferencia },
           factura: factura && { numFactura: factura.numFactura },
         },
+        pagos: pagosGuardados,
+        factura,
       };
+    }).catch(async (error) => {
+      if (rechazo) {
+        await this.#publicarCobros({ correoUsuario: correo, correo, numCarrito: rechazo.numCarrito, pagos: [rechazo] });
+      }
+      throw error;
     });
 
     // Se avisa después de confirmar, para no anunciar algo que se revirtió
@@ -254,6 +266,7 @@ export class PedidosService {
         creditoUsado: pedido.creditoUsado,
       },
     });
+    await this.#publicarCobros({ correoUsuario: correo, correo, numCarrito: pedido.numCarrito, pagos, factura });
     return pedido;
   }
 
@@ -270,7 +283,7 @@ export class PedidosService {
     if (!(await this.#clientes.datosDeContacto(correo))) throw new RecursoNoEncontrado("el cliente", correo);
     const { costoEntrega } = await this.cotizarEntrega(venta);
 
-    const { numCarrito, movimientos, total } = await this.#repositorio.enTransaccion(async (cliente) => {
+    const { numCarrito, movimientos, total, pago, factura } = await this.#repositorio.enTransaccion(async (cliente) => {
       // Primero los productos y después el cliente, igual que al confirmar en la tienda
       const skus = pedidas.map(({ sku }) => sku);
       const stock = await this.#inventario.bloquearEnTransaccion(cliente, skus);
@@ -338,10 +351,11 @@ export class PedidosService {
         numCarrito,
         numComprobante: venta.numComprobante,
       });
-      if (pago.estadoPago === "aprobado") {
-        await this.#facturar(cliente, { correo, numCarrito, numReferencia: pago.numReferencia, lineas });
-      }
-      return { numCarrito, movimientos, total };
+      const factura =
+        pago.estadoPago === "aprobado"
+          ? await this.#facturar(cliente, { correo, numCarrito, numReferencia: pago.numReferencia, lineas })
+          : null;
+      return { numCarrito, movimientos, total, pago, factura };
     });
 
     await this.#inventario.publicarMovimientos(movimientos, { responsable });
@@ -358,6 +372,7 @@ export class PedidosService {
         nombreDestinatario: venta.nombreDestinatario,
       },
     });
+    await this.#publicarCobros({ correoUsuario: responsable, correo, numCarrito, pagos: [pago], factura });
     return this.obtenerParaAdministracion(correo, numCarrito);
   }
 
@@ -596,7 +611,44 @@ export class PedidosService {
         ...(factura ? { numFactura: factura.numFactura } : {}),
       },
     });
+    await this.#publicarCobros({ correoUsuario: responsable, correo, numCarrito, factura });
     return this.obtenerParaAdministracion(correo, numCarrito);
+  }
+
+  /**
+   * HU-28: cada cobro con su pedido, monto y resultado, y la factura si se
+   * emitió. Se publica después de confirmar, salvo el cobro rechazado por la
+   * pasarela, que no deja nada guardado más que este registro. El número de
+   * comprobante no va, solo si el pago lo traía.
+   */
+  async #publicarCobros({ correoUsuario, correo, numCarrito, pagos = [], factura = null }) {
+    const pedido = idDelPedido(correo, numCarrito);
+    for (const pago of pagos) {
+      await this.#busDeEventos.publicar(EVENTOS.PAGO_REGISTRADO, {
+        correoUsuario,
+        entidad: "pago",
+        entidadId: pago.numReferencia ?? null,
+        valorAnterior: null,
+        valorNuevo: {
+          pedido,
+          monto: pago.monto,
+          metodoPago: pago.metodoPago,
+          estado: pago.estadoPago,
+          ...(pago.numComprobante ? { conComprobante: true } : {}),
+          ...(pago.motivo ? { motivo: pago.motivo } : {}),
+        },
+      });
+    }
+    if (factura) {
+      await this.#busDeEventos.publicar(EVENTOS.FACTURA_EMITIDA, {
+        correoUsuario,
+        categoria: "pago",
+        entidad: "factura",
+        entidadId: factura.numFactura,
+        valorAnterior: null,
+        valorNuevo: { pedido, numReferencia: factura.numReferencia },
+      });
+    }
   }
 
   // Un pedido lleva una sola factura, y solo cuando ya no le queda nada por cobrar

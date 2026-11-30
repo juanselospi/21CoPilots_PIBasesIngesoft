@@ -183,3 +183,29 @@ test("HU-28 en la base: un intento sin cuenta se guarda con su correo, la IP y l
     await pool.end();
   }
 });
+
+test("HU-28: importar la hoja de productos deja el resumen en la bitácora con quién la importó", async () => {
+  const publicados = [];
+  const servicio = new AdminService({
+    repositorio: {},
+    busDeEventos: { publicar: async (evento, datos) => publicados.push({ evento, datos }) },
+    importacionDeExcel: {
+      importar: async () => ({ leidas: 3, importadas: 1, actualizadas: 1, rechazadas: [{ linea: 4, fila: {}, motivos: ["Sin código"] }] }),
+    },
+  });
+
+  await servicio.importarCatalogo(Buffer.from("hoja"), { responsable: "admin@dchobbies.test" });
+
+  assert.deepEqual(publicados, [
+    {
+      evento: "productos_importados",
+      datos: {
+        correoUsuario: "admin@dchobbies.test",
+        entidad: "importacion",
+        entidadId: null,
+        valorAnterior: null,
+        valorNuevo: { leidas: 3, importadas: 1, actualizadas: 1, rechazadas: 1 },
+      },
+    },
+  ]);
+});

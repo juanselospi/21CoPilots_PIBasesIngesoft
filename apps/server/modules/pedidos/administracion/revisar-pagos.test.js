@@ -129,10 +129,11 @@ test("rechazar pide el motivo y lo deja en el pago, sin factura", async () => {
 test("un pago ya revisado no se revisa otra vez y nada cambia", async () => {
   const { servicio, estado, eventos } = crearEscenario();
   await servicio.confirmarPago(ANA, 7, "SIM-1", COMO_ADMIN);
+  const publicados = eventos.length;
 
   await assert.rejects(servicio.rechazarPago(ANA, 7, "SIM-1", { motivo: "No llegó" }, COMO_ADMIN), ReglaDeNegocioViolada);
   assert.equal(estado.pagos[0].estadoPago, "aprobado");
-  assert.equal(eventos.length, 1);
+  assert.equal(eventos.length, publicados);
 });
 
 test("el pago de un pedido cancelado no se confirma, pero sí se puede rechazar", async () => {

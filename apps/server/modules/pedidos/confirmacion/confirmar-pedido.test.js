@@ -31,6 +31,7 @@ function crearEscenario({ resultadoDelPago = "aprobado", carrito, stock, saldo =
     cobros: [],
   };
   const eventos = [];
+  const publicados = [];
   const producto = (sku, nombre, precioSinImpuesto, precioFinal, admiteContrapedido) => ({
     sku,
     nombre,
@@ -109,7 +110,12 @@ function crearEscenario({ resultadoDelPago = "aprobado", carrito, stock, saldo =
       motivo: resultadoDelPago === "rechazado" ? "FONDOS_INSUFICIENTES" : null,
     }),
   };
-  const busDeEventos = { publicar: async (evento) => eventos.push([evento]) };
+  const busDeEventos = {
+    publicar: async (evento, datos) => {
+      eventos.push([evento]);
+      publicados.push({ evento, datos });
+    },
+  };
   const productosParaVenta = async (skus) => new Map(skus.map((sku) => [sku, catalogo[sku]]));
 
   const servicio = new PedidosService({
@@ -123,7 +129,7 @@ function crearEscenario({ resultadoDelPago = "aprobado", carrito, stock, saldo =
     facturas,
     facturacionElectronica,
   });
-  return { servicio, estado, eventos, catalogo };
+  return { servicio, estado, eventos, publicados, catalogo };
 }
 
 const ANA = "ana@correo.test";
@@ -184,7 +190,7 @@ test("RF-30: si otro cliente se llevó las unidades, responde con las líneas y 
 });
 
 test("RF-39: un pago rechazado revierte todo y el carrito queda como estaba", async () => {
-  const { servicio, estado, eventos } = crearEscenario({ resultadoDelPago: "rechazado" });
+  const { servicio, estado, eventos, publicados } = crearEscenario({ resultadoDelPago: "rechazado" });
 
   await assert.rejects(servicio.confirmar(ANA, checkout), PagoRechazado);
 
@@ -192,7 +198,12 @@ test("RF-39: un pago rechazado revierte todo y el carrito queda como estaba", as
   assert.equal(estado.stock["LEG-001"], 3);
   assert.equal(estado.compras, 0);
   assert.deepEqual(estado.carrito.lineas.map((l) => l.sku), ["BOO-001", "LEG-001"]);
-  assert.deepEqual(eventos, []);
+  // HU-28: no queda nada guardado, salvo el cobro rechazado en la bitácora
+  assert.deepEqual(eventos, [["pago_registrado"]]);
+  assert.equal(publicados[0].datos.correoUsuario, ANA);
+  assert.equal(publicados[0].datos.valorNuevo.estado, "rechazado");
+  assert.equal(publicados[0].datos.valorNuevo.metodoPago, "tarjeta");
+  assert.equal(publicados[0].datos.valorNuevo.pedido, `${ANA}/7`);
 });
 
 test("contra entrega crea el pedido con el pago pendiente", async () => {
@@ -208,7 +219,28 @@ test("publica los movimientos y el pedido confirmado después de guardar", async
 
   await servicio.confirmar(ANA, checkout);
 
-  assert.deepEqual(eventos, [["movimiento", "BOO-001"], ["movimiento", "LEG-001"], ["pedido_confirmado"]]);
+  assert.deepEqual(eventos, [
+    ["movimiento", "BOO-001"],
+    ["movimiento", "LEG-001"],
+    ["pedido_confirmado"],
+    ["pago_registrado"],
+    ["factura_emitida"],
+  ]);
+});
+
+test("HU-28: el cobro y la factura van a la bitácora con el pedido, el monto y el resultado", async () => {
+  const { servicio, publicados } = crearEscenario();
+
+  const pedido = await servicio.confirmar(ANA, checkout);
+
+  const pago = publicados.find(({ evento }) => evento === "pago_registrado").datos;
+  assert.equal(pago.correoUsuario, ANA);
+  assert.equal(pago.entidadId, pedido.pago.referencia);
+  assert.deepEqual(pago.valorNuevo, { pedido: `${ANA}/${pedido.numCarrito}`, monto: pedido.total, metodoPago: "tarjeta", estado: "aprobado" });
+
+  const factura = publicados.find(({ evento }) => evento === "factura_emitida").datos;
+  assert.equal(factura.categoria, "pago");
+  assert.equal(factura.entidadId, pedido.factura.numFactura);
 });
 
 test("un carrito vacío no se confirma", async () => {
