@@ -1,0 +1,288 @@
+# Historias de usuario y criterios de aceptación del Sprint 3
+
+Estado al 29 de noviembre de 2026 (congelamiento) · Entrega: 3 de diciembre de 2026
+
+Estas son las historias del Sprint 3 con el mismo formato del Sprint 2: historia, épica, requerimientos, puntos, criterios en formato Gherkin, estado y evidencia. Los criterios salen de `product-backlog-sprint-3.md`. Esta sección pasa tal cual al documento del Sprint 3.
+
+El estado es el de `develop` al 29/11 más los PR abiertos que se nombran en cada fila. Varias tareas de otros integrantes están en revisión en Jira pero todavía no están en `develop`; esas cuentan como pendientes hasta que se integren. Si algo entra antes de la entrega, hay que actualizar la fila y el resumen.
+
+**Cómo leer las tablas:**
+
+- **Cumplido:** el criterio se cumple y la evidencia de la fila lo respalda. **Parcial:** funciona solo una parte, y la nota dice qué falta. **Pendiente:** no se hizo o no está en `develop`.
+- **Captura:** archivo dentro de `documentos/sprint-03/evidencias/`.
+- **Prueba:** nombre de una prueba automatizada del servidor o de la base (`database/pruebas/`).
+
+## Resumen
+
+De las 21 historias, 6 quedaron terminadas (33 de 102 puntos), 6 parciales y 9 pendientes. De los 53 criterios, 17 están cumplidos, 16 parciales y 20 pendientes.
+
+| Historia | Puntos | Estado | Criterios cumplidos | Falta |
+|---|---|---|---|---|
+| HU-18 - Reporte 1, ventas por cliente | 5 | Terminada | 3 de 3 | |
+| HU-19 - Reporte 2, ventas por familia | 3 | Pendiente | 0 de 3 | SCRUM-182 |
+| HU-20 - Reporte 3, margen por familia y producto | 8 | Pendiente | 0 de 3 | SCRUM-183 |
+| HU-21 - Reporte 4, ventas por período | 5 | Pendiente | 0 de 2 | SCRUM-184 y el gráfico de líneas |
+| HU-22 - Reporte 5, matriz cliente x familia | 5 | Parcial | 1 de 2 | Comparar las columnas con el reporte 2 |
+| HU-23 - Reporte 7, inventario valorizado | 5 | Pendiente | 0 de 2 | SCRUM-189 |
+| HU-24 - Reporte 8, pedidos por estado | 5 | Terminada | 2 de 2 | Integrar el PR #168 |
+| HU-25 - Reporte 10, bitácora de pedidos | 3 | Pendiente | 0 de 2 | SCRUM-191 |
+| HU-26 - Reporte 6, más vendidos y sin movimiento | 3 | Pendiente | 0 de 2 | SCRUM-192 (Could) |
+| HU-27 - Integridad histórica de las ventas | 8 | Terminada | 3 de 3 | |
+| HU-28 - Logs de auditoría | 5 | Parcial | 0 de 6 | SCRUM-194, 195 y 196 |
+| HU-29 - Historial y seguimiento de pedidos del cliente | 5 | Terminada | 3 de 3 | |
+| HU-30 - Perfil de auditor | 5 | Parcial | 3 de 5 | SCRUM-220 y la confirmación del cliente (SCRUM-217) |
+| HU-31 - Montos claros al editar un pedido pagado | 3 | Parcial | 0 de 4 | SCRUM-222 |
+| HU-32 - Confirmar los pagos con SINPE, efectivo y contra entrega | 5 | Parcial | 0 de 5 | SCRUM-225 |
+| HU-02 - Iniciar sesión con permisos por rol (cont.) | 5 | Terminada | 1 de 1 | |
+| HU-12 - Confirmar el pedido, pagar y facturar (cont.) | 13 | Parcial | 0 de 1 | SCRUM-172 y SCRUM-200 |
+| HU-06 - Búsqueda y filtrado de productos | 5 | Terminada | 1 de 1 | |
+| PB-03 - Pedidos activos simultáneos sin límite | 2 | Pendiente | 0 de 1 | SCRUM-202 |
+| PB-04 - Canal de contacto al correo del negocio | 2 | Pendiente | 0 de 1 | SCRUM-201 |
+| PB-33 - Existencias iniciales como movimiento | 2 | Pendiente | 0 de 1 | SCRUM-199 |
+
+## HU-18 - Reporte de ventas por cliente (reporte 1) · Terminada
+
+Como administrador, quiero ver cuánto me compró cada cliente, cuántos pedidos hizo, su ticket promedio y su última compra, para saber quiénes generan más ventas y con qué frecuencia compran. · EP-06 · RF-46, RF-47 · 5 puntos
+
+| Criterio | Estado | Evidencia y notas |
+|---|---|---|
+| Dado que elijo un rango de fechas<br>Cuando consulto el reporte<br>Entonces veo por cliente el monto total, la cantidad de pedidos, el ticket promedio y la fecha de su última compra, ordenados de mayor a menor monto, con el total general | Cumplido | Prueba «HU-18: el reporte de ventas por cliente responde las filas y los totales del período», «HU-18 en la base: cada cliente y el total son sumas directas sobre v_lineas_venta». Captura `regresion/16-venta-en-reportes.png` (PR #170). Servidor en el PR #166 y pantalla en el PR #162. |
+| Dado que indico un Top N<br>Cuando consulto el reporte<br>Entonces solo veo los N clientes que más compraron y un gráfico de barras con ellos | Cumplido | Prueba «HU-18 en la base: el Top recorta las filas pero no los totales, y el filtro de cliente deja solo el suyo». El gráfico de barras está en la misma captura. |
+| Dado que no hay ventas en el rango elegido<br>Cuando consulto el reporte<br>Entonces veo un mensaje que lo dice, no un error ni una tabla vacía | Cumplido | Prueba «HU-18: sin ventas responde la tabla vacía con el mensaje», «sin datos el reporte responde la lista vacía con un mensaje, no un error». Sin captura. |
+
+## HU-19 - Reporte de ventas por familia de productos (reporte 2) · Pendiente
+
+Como administrador, quiero ver cuánto vendió cada familia y qué porcentaje representa del total, para saber cómo se distribuyen mis ventas entre cartas, videojuegos, LEGO y las demás familias. · EP-06 · RF-44, RF-47 · 3 puntos
+
+El servidor del reporte (SCRUM-182) está en revisión en Jira, pero no está en `develop`. La vista base que va a usar (`reportes.v_lineas_venta`) sí está.
+
+| Criterio | Estado | Evidencia y notas |
+|---|---|---|
+| Dado que elijo un rango de fechas<br>Cuando consulto el reporte<br>Entonces veo por familia el monto vendido, las unidades y el porcentaje de participación, y los porcentajes suman 100 % | Pendiente | SCRUM-182 y SCRUM-186. |
+| Dado el resultado del reporte<br>Cuando lo comparo con una consulta SQL directa sobre los pedidos del período<br>Entonces los montos y las unidades coinciden | Pendiente | SCRUM-208. |
+| Dado un producto que se cambió de familia después de venderse<br>Cuando consulto un período anterior al cambio<br>Entonces su venta sigue contando en la familia que tenía al venderse | Pendiente | La base ya lo garantiza: prueba SQL «Renombrar la familia no cambia la venta: conserva el nombre viejo» (`23_integridad_historica.sql`). Falta verlo en el reporte. |
+
+## HU-20 - Reporte de margen por familia y por producto (reporte 3) · Pendiente
+
+Como administrador, quiero ver la venta, el costo, la utilidad y el margen real de cada familia y de cada producto, comparado con el margen que configuré, para saber si lo que gano es lo que esperaba. · EP-06 · RF-44 · 8 puntos · Depende de HU-27
+
+| Criterio | Estado | Evidencia y notas |
+|---|---|---|
+| Dado que elijo un rango de fechas<br>Cuando consulto el reporte<br>Entonces veo por familia la venta, el costo, la utilidad, el margen obtenido, el margen configurado y la diferencia, y puedo abrir cada familia para verlo por producto | Pendiente | SCRUM-183 y SCRUM-186. |
+| Dado que cambié el margen de una familia después de tener ventas<br>Cuando consulto un período anterior al cambio<br>Entonces el margen configurado y el costo son los que había al momento de cada venta | Pendiente | Cada línea ya guarda `costo_unitario`, `margen_aplicado` y `margen_familia` (migración 024); prueba SQL «Cambiar importación y margen de la familia no cambia la venta». Falta el reporte. |
+| Dado el resultado del reporte<br>Cuando lo comparo con una consulta SQL directa<br>Entonces la venta, el costo y la utilidad coinciden | Pendiente | SCRUM-208. |
+
+## HU-21 - Reporte de ventas por período (reporte 4) · Pendiente
+
+Como administrador, quiero ver mis ventas agrupadas por día, semana o mes y cuánto cambiaron respecto al período anterior, para ver cómo evoluciona el negocio. · EP-06 · RF-47 · 5 puntos
+
+La pantalla genérica de reportes ya sabe mostrar un período por día, semana o mes (prueba del cliente «las ventas por semana o por mes muestran el período, no el primer día»). Falta la ruta del servidor: `GET /api/reportes/ventas-por-periodo` responde 404.
+
+| Criterio | Estado | Evidencia y notas |
+|---|---|---|
+| Dado que elijo un rango de fechas y una agrupación (día, semana o mes)<br>Cuando consulto el reporte<br>Entonces veo el monto vendido de cada período, su variación porcentual respecto al anterior y un gráfico de líneas | Pendiente | SCRUM-184 (servidor) y el gráfico de líneas de SCRUM-187. |
+| Dado el primer período del rango<br>Cuando no hay un período anterior con ventas<br>Entonces la variación aparece como "-" y no como error ni como infinito | Pendiente | SCRUM-184. La pantalla ya muestra «—» para un valor vacío. |
+
+## HU-22 - Matriz cliente x familia (reporte 5) · Parcial
+
+Como administrador, quiero una tabla con mis clientes en las filas y las familias en las columnas con lo que compró cada uno, para saber qué le interesa a cada cliente. · EP-06 · 5 puntos
+
+| Criterio | Estado | Evidencia y notas |
+|---|---|---|
+| Dado que elijo un rango de fechas<br>Cuando consulto el reporte<br>Entonces veo una fila por cliente, una columna por familia y el monto en cada celda, con el total de cada fila y de cada columna | Cumplido | Prueba «HU-22: una fila por cliente, una columna por familia y los totales que calculó la base», «HU-22: sin ventas en el período responde la tabla vacía con un mensaje». Servidor en el PR #164. En la pantalla, el cliente va primero y su columna queda fija al deslizar la tabla (PR #167). |
+| Dado el resultado del reporte<br>Cuando sumo una fila o una columna<br>Entonces coincide con el total de ese cliente en el reporte 1 o de esa familia en el reporte 2 | Parcial | Prueba «HU-22 en la base: las celdas y los totales de la matriz son sumas directas sobre v_lineas_venta». Las filas coinciden con el reporte 1 porque los dos suman la misma vista con el mismo período. Las columnas no se pueden comparar hasta que exista el reporte 2. |
+
+## HU-23 - Inventario valorizado y alertas de reposición (reporte 7, electivo) · Pendiente
+
+Como administrador, quiero ver cuánto vale mi inventario por producto y por familia y qué productos están por debajo de su existencia mínima, para decidir qué reponer. · EP-06 · RF-45, PB-29 · 5 puntos
+
+| Criterio | Estado | Evidencia y notas |
+|---|---|---|
+| Dado que consulto el reporte<br>Cuando se carga<br>Entonces veo por producto y por familia las existencias, el costo unitario y el valor (existencias x costo), con el total general | Pendiente | SCRUM-189 (en progreso). |
+| Dado que un producto tiene una existencia mínima de 5 y quedan 3 unidades<br>Cuando consulto las alertas de reposición<br>Entonces aparece en la lista con cuántas unidades le faltan | Parcial | La existencia mínima por producto ya existe (migración 025, prueba SQL `24_existencia_minima.sql`) y las alertas del panel la usan. Captura `regresion/04-ingreso-de-mercancia.png` (PR #170): al reponer, el producto sale de las alertas. Falta la lista del reporte con las unidades que faltan. |
+
+## HU-24 - Pedidos por estado (reporte 8, electivo) · Terminada
+
+Como administrador, quiero ver cuántos pedidos y cuánto monto hay en cada estado y cuánto tardan en promedio entre estados, para saber si estoy despachando a tiempo. · EP-06 · 5 puntos
+
+Todo está en el PR #168, que todavía no se integra a `develop`.
+
+| Criterio | Estado | Evidencia y notas |
+|---|---|---|
+| Dado que elijo un rango de fechas<br>Cuando consulto el reporte<br>Entonces veo por estado la cantidad de pedidos y el monto, y el tiempo promedio de colocado a procesado, de procesado a en tránsito y de en tránsito a entregado | Cumplido | Prueba «devuelve las filas y los totales de la base con el periodo que se pidio», «sin pedidos en el periodo el mensaje habla de pedidos y no de ventas». Muestra los seis estados, cuántos están pagados, el monto y las horas promedio desde el estado anterior. Incluye los pedidos cancelados. |
+| Dado un pedido de prueba con fechas conocidas en su historial<br>Cuando consulto el reporte<br>Entonces los tiempos coinciden con esas fechas | Cumplido | Prueba «en la base: los conteos, el monto y los tiempos coinciden con el historial de cada pedido», que los recalcula directamente desde `pedidos.historial_estado`. Contra los datos de volumen: 206 pedidos, 183 pagados y $44 589,23, igual que el conteo directo. |
+
+## HU-25 - Bitácora de modificaciones de pedidos (reporte 10, electivo) · Pendiente
+
+Como administrador, quiero ver qué pedidos se modificaron, quién lo hizo, cuándo y qué cambió, para controlar lo que hacen los empleados. · EP-06 · RF-52 · 3 puntos
+
+| Criterio | Estado | Evidencia y notas |
+|---|---|---|
+| Dado que un empleado cambió la cantidad de una línea de un pedido<br>Cuando consulto el reporte del período<br>Entonces veo el pedido, el empleado, la fecha, el valor anterior y el nuevo | Pendiente | SCRUM-191. Los datos ya están: cada cambio de un pedido queda en la bitácora con la línea anterior y la nueva (captura `seguridad/5-bitacora-sin-el-intento-fallido.png`, PR #170). |
+| Dado que filtro por un usuario<br>Cuando consulto el reporte<br>Entonces solo veo los cambios que hizo ese usuario | Pendiente | SCRUM-191. El servidor de la bitácora ya filtra por correo. |
+
+## HU-26 - Productos más vendidos y sin movimiento (reporte 6, electivo) · Pendiente
+
+Como administrador, quiero ver los 10 productos que más vendo y los que no se venden desde hace un tiempo, para decidir qué reponer y qué liquidar. · EP-06 · 3 puntos · Could
+
+| Criterio | Estado | Evidencia y notas |
+|---|---|---|
+| Dado que elijo un rango de fechas<br>Cuando consulto el reporte<br>Entonces veo el Top 10 por unidades y el Top 10 por monto | Pendiente | SCRUM-192, en revisión en Jira y sin integrar. |
+| Dado que indico X días<br>Cuando consulto los productos sin movimiento<br>Entonces veo los productos activos que no tienen ventas en los últimos X días | Pendiente | SCRUM-192. |
+
+## HU-27 - Integridad histórica de las ventas · Terminada
+
+Como administrador, quiero que los reportes de períodos pasados no cambien aunque después modifique, desactive o elimine un producto o una familia, para poder confiar en los números de mi negocio. · EP-06 · PDF del Sprint 3 § c) · 8 puntos
+
+Se resolvió en la base (migración 024): un disparador llena el nombre, la familia, el costo y los márgenes de cada línea al confirmar el pedido o al agregarle una línea, y otro impide cambiarlos después. Así no depende de que el servidor se acuerde de hacerlo.
+
+| Criterio | Estado | Evidencia y notas |
+|---|---|---|
+| Dado que se confirma un pedido o se registra una venta manual<br>Cuando se guardan sus líneas<br>Entonces cada línea guarda el nombre del producto, su familia, el precio, el costo y el margen configurado de ese momento | Cumplido | Prueba SQL «La venta guarda nombre, familia, costo y márgenes del día» (`23_integridad_historica.sql`) y las de `21_datos_de_venta.sql`. |
+| Dado un reporte de un mes pasado<br>Cuando cambio el costo o el margen de una familia, o elimino o desactivo un producto, y vuelvo a consultar ese mes<br>Entonces el reporte da exactamente lo mismo | Cumplido | Prueba SQL «Cambiar importación y margen de la familia no cambia la venta», «Descontinuar el producto no cambia la venta», «Eliminar el producto (baja lógica) no cambia la venta ni la saca de la vista base». Captura `regresion/16-venta-en-reportes.png` (PR #170): el reporte cuenta la venta con el precio sin impuesto guardado al vender. |
+| Dado que una familia o un producto tiene ventas<br>Cuando intento eliminarlo<br>Entonces no se borra físicamente: la familia no se puede eliminar y el producto queda "eliminado" con su historial | Cumplido | Prueba SQL «Un producto con ventas no se puede borrar físicamente», «Una familia con productos no se puede borrar», y la baja lógica del PR #151 (`19_producto_eliminado.sql`). |
+
+## HU-28 - Logs de auditoría · Parcial
+
+Como propietario del negocio, quiero que las actividades importantes del sistema queden registradas, para saber quién hizo qué y cuándo si algo sale mal. · EP-07 · RF-52, PDF del Sprint 3 § b), requerimiento extra del 26/11 · 5 puntos
+
+La bitácora ya guarda los cambios del panel desde el Sprint 2 y los accesos denegados. Lo que falta es lo de las sesiones (SCRUM-194) y el resto de los pagos (SCRUM-195), que están en revisión en Jira pero no en `develop`, y los filtros de la pantalla (SCRUM-196). La base ya está lista: la migración 026 permite guardar un correo que no existe y la categoría del evento.
+
+| Criterio | Estado | Evidencia y notas |
+|---|---|---|
+| Dado que alguien inicia sesión, cierra sesión, falla la contraseña o queda bloqueado<br>Cuando consulto la bitácora<br>Entonces veo el evento con el correo usado y la fecha, aunque el correo no exista en el sistema | Pendiente | SCRUM-194. Prueba SQL de la migración 026 en `25_auditor.sql` y anteriores. |
+| Dado que alguien intenta entrar con el correo de una cuenta que existe y una contraseña incorrecta<br>Cuando un administrador o el auditor consulta la bitácora<br>Entonces ve el evento «inicio de sesión fallido» con el correo de esa cuenta, la fecha y la hora y el motivo «contraseña incorrecta», separado de los intentos con correos que no tienen cuenta | Pendiente | Probado el 29/11 y falla: el servidor responde 401 pero no guarda nada. Captura `seguridad/1-resultado-prueba-de-seguridad.txt` (parte 3) y `seguridad/5-bitacora-sin-el-intento-fallido.png` (PR #170). Lo resuelve SCRUM-194; el script `npm run prueba:seguridad` lo vuelve a revisar. |
+| Dado ese mismo intento fallido<br>Cuando el servidor le responde a quien intentó entrar<br>Entonces recibe el mismo mensaje «credenciales inválidas» de siempre y la respuesta tarda lo mismo exista o no la cuenta, y la contraseña que escribió no se guarda en ninguna parte, ni siquiera con hash | Parcial | El mensaje es el mismo con o sin cuenta («Correo o contraseña incorrectos.», captura `seguridad/3-contrasena-incorrecta.png`) y el bloqueo trata igual a un correo sin cuenta (prueba «un correo sin cuenta se bloquea igual, así no se sabe cuáles existen»). La contraseña no se guarda. Falta revisarlo cuando SCRUM-194 empiece a escribir en la bitácora. |
+| Dado que una cuenta llega a 5 intentos fallidos y queda bloqueada<br>Cuando consulto la bitácora<br>Entonces veo cada intento fallido y el bloqueo, y también los intentos que llegaron mientras estaba bloqueada | Pendiente | El bloqueo funciona (captura `seguridad/4-limite-de-intentos.png`, prueba «al quinto fallo el correo queda bloqueado el tiempo configurado»), pero no queda en la bitácora. SCRUM-194. |
+| Dado que se procesa un pago (aprobado, rechazado, contra entrega o con crédito)<br>Cuando consulto la bitácora<br>Entonces veo el pago con su pedido, monto, resultado y fecha | Parcial | La confirmación y el rechazo de un pago pendiente quedan en la bitácora (PR #160, prueba «confirmar un SINPE lo deja aprobado con quién lo hizo y emite la factura», «rechazar pide el motivo y lo deja en el pago, sin factura»). El pago con tarjeta al comprar no. SCRUM-195. |
+| Dado que un administrador crea, modifica o elimina productos, familias, inventario, pedidos o empleados<br>Cuando consulto la bitácora<br>Entonces veo quién lo hizo, cuándo y el valor anterior y nuevo, y puedo filtrar por categoría, usuario y fechas | Parcial | Los cambios quedan con usuario, fecha y valores desde el Sprint 2 (captura `seguridad/5-bitacora-sin-el-intento-fallido.png`). La pantalla filtra por evento y fechas, pero no por usuario ni categoría (SCRUM-196), y no conoce los eventos de pagos y auditores (hallazgo de la regresión, `regresion/README.md`). |
+
+## HU-29 - Historial y seguimiento de pedidos del cliente · Terminada
+
+Como cliente, quiero ver el historial de mis pedidos filtrado por los que vienen en camino y los que ya recibí, seguir el estado de cada uno y avisar cuando me llegó, para no tener que preguntar por mensaje. · EP-03 · Profesor, 13/10 · 5 puntos
+
+Servidor en el PR #155 y pantalla en el PR #156.
+
+| Criterio | Estado | Evidencia y notas |
+|---|---|---|
+| Dado que tengo pedidos en varios estados<br>Cuando filtro por "En tránsito" o "Entregados"<br>Entonces solo veo los pedidos que están en ese estado | Cumplido | Prueba «el filtro por estado le llega al repositorio y sin filtro salen todos», «un estado que no existe o repetido responde 400». |
+| Dado que abro uno de mis pedidos<br>Cuando lo consulto<br>Entonces veo cada estado por el que pasó con su fecha | Cumplido | Prueba «el detalle trae el historial con sus fechas y si se puede confirmar que llego». Captura `regresion/14-recibi-mi-pedido.png` (PR #170). |
+| Dado que mi pedido está en tránsito<br>Cuando confirmo "Recibí mi pedido"<br>Entonces el pedido pasa a "entregado", queda en su historial y ya no puedo volver a confirmarlo | Cumplido | Prueba «recibi mi pedido pasa a entregado, queda en el historial y en la bitacora», «confirmar dos veces no cambia nada la segunda vez». Captura `regresion/14-recibi-mi-pedido.png`. |
+
+## HU-30 - Perfil de auditor · Parcial
+
+Como propietario del negocio, quiero darle a una persona una cuenta de auditor que pueda revisar lo que pasa en el sistema sin poder cambiar nada, para que alguien de afuera controle las operaciones sin riesgo de que modifique datos. · EP-07 · RF-50, RF-52, requerimiento extra del 26/11 · 5 puntos
+
+Base en el PR #164 (migración 027) y servidor en el PR #165. Los permisos siguen la propuesta de solo lectura de `matriz-permisos.md` § 5 mientras el cliente los confirma (SCRUM-217).
+
+| Criterio | Estado | Evidencia y notas |
+|---|---|---|
+| Dado que soy el propietario<br>Cuando creo una cuenta de auditor con nombre, correo y contraseña (con la misma política de contraseñas)<br>Entonces el auditor puede iniciar sesión, y la creación queda en la bitácora | Parcial | Prueba «el propietario crea un auditor con la contraseña guardada como hash y queda en la bitácora», «la cuenta del auditor sigue la política de contraseñas y no repite un correo». Funciona en la API; falta el formulario en Configuración (SCRUM-220). |
+| Dado que soy auditor<br>Cuando entro al sistema<br>Entonces veo un panel de solo lectura con la bitácora y los reportes, con sus filtros y su exportación, y sin botones para crear, editar, eliminar ni cambiar estados | Pendiente | SCRUM-220. |
+| Dado que soy auditor<br>Cuando intento cualquier acción que cambia datos (por ejemplo editar un producto o cambiar el estado de un pedido), aunque escriba la ruta a mano<br>Entonces el servidor responde 403 y el intento queda en la bitácora como acceso denegado | Cumplido | Prueba de seguridad del 29/11 con sesiones reales: 403 en las 45 rutas del panel que no son bitácora ni reportes, y 45 registros de acceso denegado. Captura `seguridad/1-resultado-prueba-de-seguridad.txt` y `seguridad/2-bitacora-accesos-denegados-del-auditor.png` (PR #170). Prueba «el auditor recibe 403 en todo lo del panel que no sea leer la bitácora y los reportes». |
+| Dado que soy auditor<br>Cuando intento usar el carrito, comprar, importar el Excel o administrar cuentas<br>Entonces el sistema no me lo permite | Cumplido | En la misma prueba: 403 en el carrito, en `POST /api/pedidos/`, en `POST /api/admin/importaciones` y en las rutas de empleados y auditores. |
+| Dado que el propietario desactiva la cuenta del auditor<br>Cuando el auditor intenta entrar o usar una sesión abierta<br>Entonces ya no puede, y la cuenta no se borra para conservar lo que consultó | Cumplido | Prueba «desactivar un auditor cierra sus sesiones; un correo que no es auditor no se encuentra». Solo en la API. |
+
+## HU-31 - Montos claros al editar un pedido pagado · Parcial
+
+Como administrador, quiero ver cuánto se pagó, cuánto crédito se le da al cliente y cuánto falta por cobrar antes de agregar o quitar productos de un pedido ya pagado, para no equivocarme con el dinero del cliente. · EP-03 · Demo del Sprint 2 (10/11) · 3 puntos
+
+El servidor ya calcula todos los montos sin guardar nada (vista previa, PR #157). Falta que los diálogos del panel los muestren (SCRUM-222). Hoy el diálogo de quitar dice que lo cobrado queda como crédito sin decir cuánto, y el monto exacto sale en el aviso después de confirmar (captura `regresion/11-quitar-linea-pagada.png` y `regresion/12-credito-a-favor.png`, PR #170).
+
+| Criterio | Estado | Evidencia y notas |
+|---|---|---|
+| Dado un pedido pagado<br>Cuando abro el diálogo para quitar un producto, bajar su cantidad o reemplazarlo<br>Entonces antes de confirmar veo el monto pagado, el total actual, el total nuevo y el crédito exacto que va a quedar a favor del cliente, que puede ser $0.00 | Parcial | Servidor listo (PR #157). Falta el diálogo (SCRUM-222). |
+| Dado un pedido pagado<br>Cuando abro el diálogo para agregar un producto o subir su cantidad<br>Entonces antes de confirmar veo el monto pagado, el total nuevo y la diferencia que queda por cobrar | Parcial | Servidor listo (PR #157). Falta el diálogo (SCRUM-222). |
+| Dado que confirmo el cambio<br>Cuando se guarda<br>Entonces el aviso dice el crédito otorgado o el monto por cobrar con los mismos números del diálogo, y el detalle del pedido muestra en todo momento «pagado», «crédito otorgado» y «por cobrar» | Parcial | El aviso ya dice el crédito y el detalle muestra «Crédito a favor del cliente» (captura `regresion/12-credito-a-favor.png`). Falta «pagado» y «por cobrar» (SCRUM-222). |
+| Dado un pedido que no está pagado<br>Cuando lo edito<br>Entonces el diálogo solo muestra el total actual y el nuevo, sin hablar de crédito | Parcial | La vista previa no da crédito si el pedido no se pagó (prueba «nunca se acredita más de lo cobrado ni hay crédito si el pedido no se pagó»). Falta el diálogo (SCRUM-222). |
+
+## HU-32 - Confirmar los pagos con SINPE Móvil, efectivo y contra entrega · Parcial
+
+Como administrador, quiero registrar el comprobante de un pago con SINPE Móvil y confirmar cuándo recibí el dinero en efectivo o contra entrega, para no despachar un pedido que todavía no se pagó. · EP-05 · PB-11, RF-41, RF-69, demo del Sprint 2 (10/11) · 5 puntos
+
+Base en el PR #159 (migración 028) y servidor en el PR #160. Falta la parte del cliente web (SCRUM-225).
+
+| Criterio | Estado | Evidencia y notas |
+|---|---|---|
+| Dado que pago con SINPE Móvil en la tienda<br>Cuando confirmo la compra<br>Entonces el sistema me pide el número de comprobante de la transferencia, el pedido queda con el pago «por confirmar» y lo veo así en «Mis pedidos» | Parcial | El servidor deja el SINPE pendiente con su comprobante. Falta pedirlo en el checkout y mostrarlo en «Mis pedidos» (SCRUM-225). |
+| Dado un pago con SINPE Móvil por confirmar<br>Cuando el administrador revisa el comprobante en el detalle del pedido y confirma que recibió el dinero<br>Entonces el pago pasa a aprobado, se emite la factura y queda en la bitácora quién lo confirmó y cuándo | Parcial | Prueba «confirmar un SINPE lo deja aprobado con quién lo hizo y emite la factura», «un pago ya revisado no se revisa otra vez y nada cambia». Falta el botón en el panel (SCRUM-225). |
+| Dado que el comprobante no coincide o el dinero no llegó<br>Cuando el administrador rechaza el pago con un motivo<br>Entonces el pago queda rechazado, el pedido no se despacha y el motivo queda en la bitácora | Parcial | Prueba «rechazar pide el motivo y lo deja en el pago, sin factura». Falta el botón (SCRUM-225). |
+| Dado un pedido contra entrega o una venta manual en efectivo<br>Cuando el administrador marca «Pago recibido» con el monto recibido<br>Entonces el pago pasa a aprobado, se emite la factura y queda en la bitácora | Parcial | Prueba «"Pago recibido" en contra entrega usa la misma confirmación y emite su factura». Falta el botón (SCRUM-225). |
+| Dado el listado de pedidos del panel<br>Cuando filtro por pago «por confirmar»<br>Entonces veo solo los pedidos que todavía esperan la confirmación de su pago | Parcial | Prueba «el listado del panel filtra los pedidos con pagos por confirmar». Falta el filtro en la pantalla (SCRUM-225). |
+
+## HU-02 - Iniciar sesión con permisos por rol (continuación) · Terminada
+
+Como usuario del sistema, quiero iniciar sesión con mi cuenta, para acceder únicamente a las funciones que corresponden a mi rol. · EP-07 · RF-49 a RF-54, RNF-10 · 5 puntos (vienen del Sprint 1)
+
+En el Sprint 2 quedaron cumplidos 5 de sus 6 criterios. Solo faltaba el de la recuperación con una bandeja real.
+
+| Criterio | Estado | Evidencia y notas |
+|---|---|---|
+| Dado que olvidé mi contraseña<br>Cuando solicito recuperarla<br>Entonces recibo un enlace de un solo uso con vencimiento | Cumplido | Probado el 29/11 con una cuenta de Gmail (SCRUM-197): el correo llega a la bandeja de entrada, el enlace cambia la contraseña y un enlace usado se rechaza apenas se abre (PR #161). Capturas en `acceso/recuperacion-de-contrasena/`. Prueba «RF-54: el enlace sirve una vez, cambia la contraseña y cierra las sesiones», «al abrir el enlace se sabe si sirve, y revisarlo no lo gasta». |
+
+## HU-12 - Confirmar el pedido, pagar y facturar (continuación) · Parcial
+
+Como cliente, quiero confirmar mi pedido, pagarlo y recibir la factura, para completar mi compra. · EP-05 · RF-37 a RF-41 · 13 puntos (vienen del Sprint 2)
+
+En el Sprint 2 quedaron cumplidos 4 de sus 5 criterios. La compra completa se volvió a probar en la regresión del 29/11 (capturas `regresion/08-pago-rechazado.png` a `regresion/10-factura.png`, PR #170).
+
+| Criterio | Estado | Evidencia y notas |
+|---|---|---|
+| Dado un pedido pagado<br>Cuando consulto su factura<br>Entonces contiene los datos fiscales de la sociedad y mi cédula | Parcial | Captura `regresion/10-factura.png`. Prueba «RF-41: con el pago aprobado se emite la factura con el emisor y la cédula del cliente». La cédula jurídica y la dirección del negocio siguen en «POR DEFINIR»: el cliente todavía no pasa los datos (SCRUM-172) y no se han cargado (SCRUM-200). |
+
+## HU-06 - Búsqueda y filtrado de productos · Terminada
+
+Como cliente, quiero buscar productos por nombre o código y filtrarlos, para encontrar rápido lo que quiero. · EP-02 · RF-10 · 5 puntos
+
+Casi toda la historia entró en el Sprint 2 (PR #107). Faltaba buscar por el código exacto.
+
+| Criterio | Estado | Evidencia y notas |
+|---|---|---|
+| Dado que escribo el código de un producto en el buscador<br>Cuando busco<br>Entonces ese producto sale primero, aunque su nombre no tenga el código y sin importar mayúsculas | Cumplido | PR #154. Prueba «buscar por el codigo exacto pone ese producto de primero, sin importar mayusculas», «si lo que buscaron no es un codigo exacto el orden queda igual». Paso 6 del guion de la demo. Sin captura. |
+
+## PB-03 - Pedidos activos simultáneos sin límite · Pendiente
+
+Como cliente, quiero tener varios pedidos activos a la vez, para no esperar a que llegue uno para hacer otro. · RF-29 · 2 puntos
+
+| Criterio | Estado | Evidencia y notas |
+|---|---|---|
+| Dado que tengo un pedido activo<br>Cuando hago otros cuatro pedidos seguidos<br>Entonces el sistema los acepta todos sin rechazo | Pendiente | El sistema no tiene ningún límite desde el Sprint 2; falta la verificación con capturas (SCRUM-202). |
+
+## PB-04 - Canal de contacto al correo del negocio · Pendiente
+
+Como cliente, quiero mandarle un mensaje a la tienda desde la página, para hacer una consulta sin salir del sitio. · RF-56 · 2 puntos
+
+| Criterio | Estado | Evidencia y notas |
+|---|---|---|
+| Dado que lleno el formulario de contacto<br>Cuando lo envío<br>Entonces el mensaje llega al correo del negocio | Pendiente | SCRUM-201. Depende del correo real del negocio (SCRUM-172). El envío por SMTP ya funciona (HU-02). |
+
+## PB-33 - Existencias iniciales como movimiento · Pendiente
+
+Como administrador, quiero que las existencias con que creo un producto queden en el historial de inventario, para que el historial y el inventario valorizado expliquen todas las unidades del producto. · 2 puntos
+
+| Criterio | Estado | Evidencia y notas |
+|---|---|---|
+| Dado que creo un producto con 5 unidades<br>Cuando consulto su historial de movimientos<br>Entonces aparece un ingreso inicial de 5 unidades con su costo, la fecha y quién lo creó | Pendiente | SCRUM-199. |
+
+## Criterios ajustados por decisiones
+
+| Historia | Ajuste | Decisión |
+|---|---|---|
+| HU-30 | Los permisos del auditor siguen la propuesta de solo lectura de `matriz-permisos.md` § 5 hasta que el cliente los confirme | Equipo, 27/11 (SCRUM-217) |
+| HU-24 | El reporte cuenta también los pedidos cancelados y dice cuántos de cada estado están pagados | Equipo, 29/11 (PR #168) |
+| HU-27 | Los datos de la venta los guarda la base con un disparador, no el servidor | Equipo, decisiones del Sprint 3 (SCRUM-171) |
+
+## Lo que falta para cerrar las historias
+
+| Historia | Falta | Tarea |
+|---|---|---|
+| HU-19, HU-20, HU-21, HU-26 | Integrar el servidor de los reportes 2, 3, 4 y 6, y sus pantallas | SCRUM-182, 183, 184, 186, 187 y 192 |
+| HU-22, HU-24 | Integrar los PR #167 y #168 | Revisión del equipo |
+| HU-23, HU-25 | Reportes 7 y 10 | SCRUM-189 y SCRUM-191 |
+| HU-28 | Eventos de sesión, resto de los pagos y filtros de la bitácora | SCRUM-194, 195 y 196, y la tarea nueva de los eventos que no conoce la pantalla |
+| HU-30 | Panel del auditor y confirmación de permisos | SCRUM-220 y SCRUM-217 |
+| HU-31, HU-32 | Diálogos con montos y botones de confirmación de pagos | SCRUM-222 y SCRUM-225 |
+| HU-12 | Datos fiscales del negocio | SCRUM-172 y SCRUM-200 |
+| PB-03, PB-04, PB-33 | Verificación, formulario de contacto y existencias iniciales | SCRUM-202, 201 y 199 |
+
+Cuando una de estas entre, hay que cambiar el estado del criterio, su evidencia y el resumen de arriba.
