@@ -181,6 +181,28 @@
   white-space: nowrap;
 }
 
+/* Tabla cruzada: la primera columna se queda fija cuando la tabla se desliza de lado */
+.reports-table-fixed th:first-child,
+.reports-table-fixed td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--color-superficie);
+  box-shadow: 1px 0 0 var(--color-borde);
+  white-space: nowrap;
+}
+
+.reports-table-fixed thead th:first-child,
+.reports-table-fixed tfoot th:first-child,
+.reports-table-fixed tfoot td:first-child {
+  background: var(--color-fondo);
+}
+
+/* Al pasar el mouse la celda fija se pinta igual que el resto de la fila */
+.reports-table-fixed tbody tr:hover td:first-child {
+  background: var(--color-tinte);
+}
+
 .product-table-wrapper:focus-visible {
   outline: 2px solid var(--color-enlace);
   outline-offset: 2px;

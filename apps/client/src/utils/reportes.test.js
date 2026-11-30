@@ -123,6 +123,28 @@ test('la matriz abre un objeto de montos en una columna por familia', () => {
     assert.deepEqual(aparte, [{ clave: 'clientes', etiqueta: 'Clientes', texto: '2' }])
 })
 
+test('en la matriz el nombre del cliente va primero y despues su correo, aunque el servidor los mande al reves', () => {
+    const filas = [
+        { correoCliente: 'ana@correo.test', nombreCliente: 'Ana', porFamilia: { Legos: 10, Funko: 0 }, total: 10 },
+    ]
+    const presentacion = presentacionDe('matriz-cliente-familia')
+
+    const columnas = columnasDelReporte(filas, presentacion)
+
+    assert.deepEqual(columnas.map(({ clave }) => clave), ['nombreCliente', 'correoCliente', 'porFamilia.Legos', 'porFamilia.Funko', 'total'])
+    assert.equal(presentacion.columnaFija, true)
+})
+
+test('sin columnas pedidas primero el orden queda como lo manda el servidor', () => {
+    const filas = [{ correoCliente: 'ana@correo.test', nombreCliente: 'Ana', monto: 5 }]
+
+    assert.deepEqual(columnasDelReporte(filas).map(({ clave }) => clave), ['correoCliente', 'nombreCliente', 'monto'])
+    assert.deepEqual(
+        columnasDelReporte(filas, { primeras: ['noExiste', 'monto'] }).map(({ clave }) => clave),
+        ['monto', 'correoCliente', 'nombreCliente'],
+    )
+})
+
 test('el gráfico usa la columna de texto como etiqueta y la serie que pide la presentación', () => {
     const filas = [
         { familia: 'Legos', venta: 100, margenObtenido: 30, margenConfigurado: 35, unidades: 4 },

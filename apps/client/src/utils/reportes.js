@@ -68,6 +68,9 @@ export const PRESENTACIONES = {
     'matriz-cliente-familia': {
         descripcion: 'Lo que compró cada cliente en cada familia, con totales por fila y por columna.',
         formatoNumerico: 'moneda',
+        // Con muchas familias la tabla se desliza de lado, el nombre va primero y se queda fijo
+        primeras: ['nombreCliente', 'correoCliente'],
+        columnaFija: true,
     },
     'inventario-valorizado': {
         descripcion: 'Existencias por su costo, por producto y por familia, y los productos bajo su existencia mínima.',
@@ -281,9 +284,11 @@ const esObjetoDeNumeros = (valor) => valor !== null && typeof valor === 'object'
  * números (las familias de la matriz cliente × familia) se abre en una columna por cada llave.
  * @returns [{ clave, ruta, etiqueta, formato }]; `ruta` es el camino del valor dentro de la fila
  */
-export function columnasDelReporte(filas, { formatoNumerico, agrupacion, formatos = {} } = {}) {
-    const campos = []
-    for (const fila of filas) for (const campo of Object.keys(fila)) if (!campos.includes(campo)) campos.push(campo)
+export function columnasDelReporte(filas, { formatoNumerico, agrupacion, formatos = {}, primeras = [] } = {}) {
+    const encontrados = []
+    for (const fila of filas) for (const campo of Object.keys(fila)) if (!encontrados.includes(campo)) encontrados.push(campo)
+    // Los que pide la presentacion van primero y en ese orden, el resto queda como llego
+    const campos = [...primeras.filter((campo) => encontrados.includes(campo)), ...encontrados.filter((campo) => !primeras.includes(campo))]
 
     const columnas = campos.flatMap((campo) => {
         const valores = filas.map((fila) => fila[campo])
