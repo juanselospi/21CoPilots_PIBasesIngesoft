@@ -50,6 +50,9 @@ Debe terminar con `292 prueba(s) aprobada(s).`
 
 Listo: la base de datos está corriendo.
 
+Para levantar después el servidor y la tienda, siga desde el paso 4 de la guía del
+[README principal](../README.md#4-servidor-terminal-2).
+
 ---
 
 ## Cómo conectarse
