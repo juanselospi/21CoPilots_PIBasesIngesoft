@@ -1,6 +1,6 @@
 # Product Backlog actualizado sprint 3
 
-**Fecha:** 19 de noviembre de 2026 · **Actualizado:** 27 de noviembre de 2026 (requerimiento extra del 26/11: perfil de auditor y auditoría de contraseñas fallidas; retroalimentación de la demo del Sprint 2 del 10/11: montos al editar un pedido pagado y confirmación de pagos)
+**Fecha:** 19 de noviembre de 2026 · **Actualizado:** 29 de noviembre de 2026 (estado de cada elemento al congelamiento del Sprint 3, sección 3; antes, el 27/11, requerimiento extra del 26/11: perfil de auditor y auditoría de contraseñas fallidas; retroalimentación de la demo del Sprint 2 del 10/11: montos al editar un pedido pagado y confirmación de pagos)
 
 **Cliente:** Daniel Cabezas
 
@@ -249,34 +249,34 @@ Prioridad MoSCoW entre paréntesis. Est. = puntos de historia.
 | PB-19 | Cerrar sesión y reglas de contraseña | Alta (M) | 3 | S2 | Terminada. |
 | PB-23 | Buscar y filtrar pedidos en el panel | - | - | S2 | Terminada, dentro de HU-17. |
 | PB-31 | Créditos a favor del cliente | Media (S) | 5 | S2 | Terminada, con el uso en el pago (total o parcial). |
-| **Sprint 3: reportes, integridad y auditoría** | | | | | |
+| **Sprint 3: reportes, integridad y auditoría (estado al 29/11)** | | | | | |
 | HU-15 | Reportes de ventas, inventario y pedidos por cliente | Alta (M) | 8 | S3 | Dividida en HU-18 a HU-26 (una historia por reporte). Sus puntos no se suman aparte. |
-| HU-18 | Reporte 1: ventas por cliente | Alta (M) | 5 | S3 | **Nueva.** Planificada (E3). |
-| HU-19 | Reporte 2: ventas por familia de productos | Alta (M) | 3 | S3 | **Nueva.** Planificada (E3). |
-| HU-20 | Reporte 3: margen por familia y por producto | Alta (M) | 8 | S3 | **Nueva.** Planificada (E3). Depende de HU-27. |
-| HU-21 | Reporte 4: ventas por período | Alta (M) | 5 | S3 | **Nueva.** Planificada (E3). |
-| HU-22 | Reporte 5: matriz cliente x familia | Alta (M) | 5 | S3 | **Nueva.** Planificada (E3). |
-| HU-23 | Reporte 7: inventario valorizado y alertas de reposición | Alta (M) | 5 | S3 | **Nueva**, electiva. Planificada (E4). Resuelve PB-29. |
-| HU-24 | Reporte 8: pedidos por estado | Alta (M) | 5 | S3 | **Nueva**, electiva. Planificada (E4). |
-| HU-25 | Reporte 10: bitácora de modificaciones de pedidos | Alta (M) | 3 | S3 | **Nueva**, electiva. Planificada (E4). |
-| HU-26 | Reporte 6: productos más vendidos y sin movimiento | Baja (C) | 3 | S3 | **Nueva**, electiva. Planificada (E4) si sobra tiempo. |
-| HU-27 | Integridad histórica de las ventas | Alta (M) | 8 | S3 | **Nueva.** Planificada (E2). |
-| HU-28 | Logs de auditoría | Alta (M) | 5 | S3 | **Nueva.** Planificada (E5). Desde el 26/11 incluye explícitamente la contraseña fallida de un usuario válido. |
-| HU-30 | Perfil de auditor | Alta (M) | 5 | S3 | **Nueva** (requerimiento extra del 26/11). Planificada (E9). Faltan confirmar sus permisos con el cliente. |
-| HU-31 | Montos claros al editar un pedido pagado | Media (S) | 3 | S3 | **Nueva** (demo del Sprint 2, 10/11). Planificada (E10). |
-| HU-32 | Confirmar los pagos con SINPE Móvil, efectivo y contra entrega | Media (S) | 5 | S3 | **Nueva** (demo del Sprint 2, 10/11). Planificada (E10). |
-| HU-29 | Historial y seguimiento de pedidos del cliente | Media (S) | 5 | S3 | **Nueva.** Planificada (E7). Absorbe PB-06 (historial) y lo que quedaba de HU-14. |
+| HU-18 | Reporte 1: ventas por cliente | Alta (M) | 5 | S3 | **Nueva.** Terminada (PR #162 y #166). |
+| HU-19 | Reporte 2: ventas por familia de productos | Alta (M) | 3 | S3 | **Nueva.** Pendiente: el servidor (SCRUM-182) no está en `develop`. |
+| HU-20 | Reporte 3: margen por familia y por producto | Alta (M) | 8 | S3 | **Nueva.** Pendiente (SCRUM-183). La base ya guarda el costo y los márgenes de cada venta. |
+| HU-21 | Reporte 4: ventas por período | Alta (M) | 5 | S3 | **Nueva.** Pendiente: falta el servidor (SCRUM-184); la pantalla ya agrupa por día, semana o mes. |
+| HU-22 | Reporte 5: matriz cliente x familia | Alta (M) | 5 | S3 | **Nueva.** Parcial: la matriz funciona (PR #164 y #167); falta compararla con el reporte 2. |
+| HU-23 | Reporte 7: inventario valorizado y alertas de reposición | Alta (M) | 5 | S3 | **Nueva**, electiva. Pendiente (SCRUM-189, en curso). La existencia mínima por producto ya está. |
+| HU-24 | Reporte 8: pedidos por estado | Alta (M) | 5 | S3 | **Nueva**, electiva. Terminada (PR #168). |
+| HU-25 | Reporte 10: bitácora de modificaciones de pedidos | Alta (M) | 3 | S3 | **Nueva**, electiva. Pendiente (SCRUM-191). |
+| HU-26 | Reporte 6: productos más vendidos y sin movimiento | Baja (C) | 3 | S3 | **Nueva**, electiva (Could). Pendiente: SCRUM-192 está en revisión, pero no en `develop`. |
+| HU-27 | Integridad histórica de las ventas | Alta (M) | 8 | S3 | **Nueva.** Terminada: disparadores de la migración 024 y pruebas SQL de integridad. |
+| HU-28 | Logs de auditoría | Alta (M) | 5 | S3 | **Nueva.** Parcial: guarda los cambios del panel, los accesos denegados y la revisión de pagos; faltan los eventos de sesión (incluida la contraseña fallida de un usuario válido), el resto de los pagos y los filtros (SCRUM-194 a SCRUM-196). |
+| HU-30 | Perfil de auditor | Alta (M) | 5 | S3 | **Nueva** (requerimiento extra del 26/11). Parcial: base y servidor listos, con 403 en todo lo que cambia datos; faltan el panel (SCRUM-220) y confirmar los permisos con el cliente (SCRUM-217). |
+| HU-31 | Montos claros al editar un pedido pagado | Media (S) | 3 | S3 | **Nueva** (demo del Sprint 2, 10/11). Parcial: el servidor calcula los montos sin guardar (PR #157); faltan los diálogos (SCRUM-222). |
+| HU-32 | Confirmar los pagos con SINPE Móvil, efectivo y contra entrega | Media (S) | 5 | S3 | **Nueva** (demo del Sprint 2, 10/11). Parcial: base y servidor listos (PR #159 y #160); falta el cliente web (SCRUM-225). |
+| HU-29 | Historial y seguimiento de pedidos del cliente | Media (S) | 5 | S3 | **Nueva.** Terminada (PR #155 y #156). Absorbe PB-06 (historial) y lo que quedaba de HU-14. |
 | **Sprint 3: pendientes de los sprints anteriores** | | | | | |
-| HU-02 | Inicio de sesión con permisos por rol (cont.) | Alta (M) | 5 | S1 -> S3 | **Completa** (29/11). El correo de recuperación se probó con una bandeja real de Gmail; capturas en `evidencias/acceso/recuperacion-de-contrasena/`. |
-| HU-12 | Confirmación del pedido, pago y facturación (cont.) | Alta (M) | 13 | S2 -> S3 | Parcial desde S2: faltan la cédula jurídica y la dirección reales del negocio (E6). |
-| HU-06 | Búsqueda y filtrado de productos (cliente) | Media (S) | 5 | S3 | Casi toda entró en S2 (PR #107). Falta buscar por código exacto (E6). |
+| HU-02 | Inicio de sesión con permisos por rol (cont.) | Alta (M) | 5 | S1 -> S3 | **Terminada** (29/11). El correo de recuperación se probó con una bandeja real de Gmail; capturas en `evidencias/acceso/recuperacion-de-contrasena/`. |
+| HU-12 | Confirmación del pedido, pago y facturación (cont.) | Alta (M) | 13 | S2 -> S3 | Parcial: la factura sigue con «POR DEFINIR» en la cédula jurídica y la dirección del negocio (SCRUM-172 y SCRUM-200). |
+| HU-06 | Búsqueda y filtrado de productos (cliente) | Media (S) | 5 | S3 | Terminada: la búsqueda por código exacto entró el 29/11 (PR #154). |
 | HU-14 | Seguimiento de pedidos | Alta (M) | 5 | S2 / S3 | Repartida: cambio de estado y cancelación en HU-17 (S2); seguimiento del cliente en HU-29 (S3). |
-| PB-03 | Pedidos activos simultáneos sin límite | Alta (M) | 2 | S3 | Implementado en S2; falta la verificación del SRS (E6). |
-| PB-04 | Canal de contacto al correo del negocio | Alta (M) | 2 | S3 | Planificada (E6). Depende de que el cliente pase el correo real. |
-| PB-26 | Configurar las tarifas de envío | - | - | S3 | En la base con montos de prueba; se cargan los reales en E6, con HU-12. |
-| PB-27 | Datos fiscales del negocio | - | - | S3 | En la base; se cargan los reales en E6, con HU-12. |
-| PB-29 | Umbral de alerta de existencias configurable | - | - | S3 | Entra con HU-23 (existencia mínima por producto). |
-| PB-33 | Existencias iniciales como movimiento | Media (S) | 2 | S3 | **Nueva.** Planificada (E6). |
+| PB-03 | Pedidos activos simultáneos sin límite | Alta (M) | 2 | S3 | Implementado desde S2; falta la verificación con capturas (SCRUM-202). |
+| PB-04 | Canal de contacto al correo del negocio | Alta (M) | 2 | S3 | Pendiente (SCRUM-201). Depende de que el cliente pase el correo real. |
+| PB-26 | Configurar las tarifas de envío | - | - | S3 | Sigue con montos de prueba hasta que el cliente pase los reales (SCRUM-200). |
+| PB-27 | Datos fiscales del negocio | - | - | S3 | Sigue en «POR DEFINIR» hasta que el cliente pase los datos (SCRUM-200). |
+| PB-29 | Umbral de alerta de existencias configurable | - | - | S3 | Terminada con la migración 025: cada producto tiene su existencia mínima y las alertas la usan. |
+| PB-33 | Existencias iniciales como movimiento | Media (S) | 2 | S3 | **Nueva.** Pendiente (SCRUM-199). |
 | **Trabajo futuro (ver justificación en la sección 4)** | | | | | |
 | HU-13 | Descuento por nivel de cliente frecuente | Alta (M) | 8 | - | Pasa a trabajo futuro. |
 | PB-01 | Gestión de precios, descuentos y márgenes | Alta (M) | 5 | S2 / - | Márgenes terminados en S2 (HU-16); los descuentos pasan a trabajo futuro con HU-13. |
