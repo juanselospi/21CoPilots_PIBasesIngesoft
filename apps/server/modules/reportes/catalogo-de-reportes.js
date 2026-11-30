@@ -66,7 +66,7 @@ export const REPORTES = Object.freeze([
   },
 ]);
 
-// "2026-11-01" -> "01/11/2026"
+// "2026-11-01" -> "01/11/2026", igual que el mensaje general del servicio
 const comoFecha = (iso) => iso.split("-").reverse().join("/");
 
 /**
