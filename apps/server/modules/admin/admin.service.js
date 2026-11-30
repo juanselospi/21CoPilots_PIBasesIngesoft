@@ -290,6 +290,55 @@ export class AdminService {
     return { ...cuenta, activo };
   }
 
+  /**
+   * El propietario crea la cuenta de un auditor: revisa la bitácora y los
+   * reportes y no puede cambiar nada. Se piden los mismos datos que a un
+   * empleado.
+   * @throws {DatoDuplicado} si el correo ya tiene una cuenta
+   */
+  async crearAuditor(datos, { responsable }) {
+    const { nombre, correo, contrasena } = validarEmpleadoNuevo(datos);
+
+    const creado = await this.#repositorio.crearAuditor({
+      nombre,
+      correo,
+      contrasenaHash: await hashearContrasena(contrasena),
+      creadoPor: responsable,
+    });
+    if (!creado) throw new DatoDuplicado("Ya existe una cuenta con ese correo.", ["correo"]);
+
+    await this.#busDeEventos.publicar(EVENTOS.AUDITOR_CREADO, {
+      correoUsuario: responsable,
+      entidad: "auditor",
+      entidadId: correo,
+      valorAnterior: null,
+      valorNuevo: { nombre, activo: true },
+    });
+    return this.#repositorio.buscarAuditor(correo);
+  }
+
+  async listarAuditores() {
+    return this.#repositorio.listarAuditores();
+  }
+
+  /** Activa o desactiva un auditor; al desactivarlo se cierran sus sesiones. */
+  async cambiarActivoDeAuditor(correo, datos, { responsable }) {
+    const activo = validarActivo(datos);
+    const cuenta = await this.#repositorio.buscarAuditor(normalizarCorreo(correo));
+    if (!cuenta) throw new RecursoNoEncontrado("la cuenta de auditor", correo);
+    if (cuenta.activo === activo) return cuenta;
+
+    await this.#repositorio.cambiarActivoDeAuditor(cuenta.correo, activo);
+    await this.#busDeEventos.publicar(EVENTOS.ESTADO_DE_AUDITOR_CAMBIADO, {
+      correoUsuario: responsable,
+      entidad: "auditor",
+      entidadId: cuenta.correo,
+      valorAnterior: { activo: cuenta.activo },
+      valorNuevo: { activo },
+    });
+    return { ...cuenta, activo };
+  }
+
   #duracionMs() {
     return this.#duracionSesionMinutos * 60 * 1000;
   }

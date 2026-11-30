@@ -41,6 +41,10 @@ export const EVENTOS = Object.freeze({
   EMPLEADO_CREADO: "empleado_creado",
   /** El propietario activó o desactivó la cuenta de un empleado. */
   ESTADO_DE_EMPLEADO_CAMBIADO: "estado_empleado_cambiado",
+  /** El propietario creó una cuenta de auditor. */
+  AUDITOR_CREADO: "auditor_creado",
+  /** El propietario activó o desactivó la cuenta de un auditor. */
+  ESTADO_DE_AUDITOR_CAMBIADO: "estado_auditor_cambiado",
 
   /** RNF-10: el 100 % de los intentos no autorizados debe registrarse. */
   ACCESO_DENEGADO: "acceso_denegado",
