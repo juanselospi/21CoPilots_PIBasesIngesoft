@@ -26,6 +26,8 @@ test("RF-52: un cambio de margen se guarda con usuario, entidad, valor anterior 
   assert.deepEqual(guardados, [
     {
       correoUsuario: "admin@dchobbies.test",
+      correoIntentado: null,
+      ip: null,
       evento: "parametro_modificado",
       entidad: "familia",
       entidadId: "Legos",
@@ -41,12 +43,38 @@ test("escucha los cambios de pedidos, los nuevos incluidos", () => {
   }
 });
 
-test("un evento sin usuario no se guarda, porque la tabla exige quién lo hizo", async () => {
+test("un evento sin usuario ni correo intentado no se guarda", async () => {
   const { bus, guardados } = crearBus();
 
   await bus.publicar(EVENTOS.ACCESO_DENEGADO, { correoUsuario: null, entidad: "ruta", entidadId: "GET /api/x" });
 
   assert.deepEqual(guardados, []);
+});
+
+test("HU-28: un intento con un correo sin cuenta se guarda con el correo que se escribió y la IP", () => {
+  const registro = aRegistro(EVENTOS.INICIO_DE_SESION_FALLIDO, {
+    correoIntentado: "nadie@correo.test",
+    ip: "10.0.0.7",
+    entidad: "sesion",
+    entidadId: null,
+    valorNuevo: { motivo: "correo_sin_cuenta" },
+  });
+
+  assert.deepEqual(registro, {
+    correoUsuario: null,
+    correoIntentado: "nadie@correo.test",
+    ip: "10.0.0.7",
+    evento: "inicio_sesion_fallido",
+    entidad: "sesion",
+    entidadId: null,
+    valorAnterior: null,
+    valorNuevo: { motivo: "correo_sin_cuenta" },
+  });
+  // Si el correo tiene cuenta, va solo en correoUsuario
+  assert.equal(aRegistro(EVENTOS.INICIO_DE_SESION, { correoUsuario: "ana@correo.test", correoIntentado: "ana@correo.test" }).correoIntentado, null);
+  for (const evento of [EVENTOS.INICIO_DE_SESION, EVENTOS.INICIO_DE_SESION_FALLIDO, EVENTOS.INICIO_DE_SESION_BLOQUEADO, EVENTOS.CIERRE_DE_SESION]) {
+    assert.ok(EVENTOS_DE_LA_BITACORA.includes(evento), evento);
+  }
 });
 
 test("la alerta de existencias se guarda sobre el producto con lo que trae como valor nuevo", () => {
@@ -59,6 +87,8 @@ test("la alerta de existencias se guarda sobre el producto con lo que trae como 
 
   assert.deepEqual(registro, {
     correoUsuario: "cliente@correo.test",
+    correoIntentado: null,
+    ip: null,
     evento: "existencias_bajas",
     entidad: "producto",
     entidadId: "LEG-001",

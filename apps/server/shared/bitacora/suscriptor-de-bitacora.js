@@ -6,8 +6,9 @@
  * Quien publica no sabe que existe; si guardar falla, el bus lo registra
  * en el log y la operación que publicó sigue igual.
  *
- * La tabla exige el correo de quien hizo la acción (C-20), así que un
- * evento sin usuario no se guarda.
+ * Cada registro va con el correo de quien hizo la acción o, en un intento
+ * con un correo que no tiene cuenta, con el correo que se escribió (C-32).
+ * Un evento sin ninguno de los dos no se guarda.
  */
 
 import { EVENTOS } from "../eventos/eventos-de-dominio.js";
@@ -30,10 +31,14 @@ export const EVENTOS_DE_LA_BITACORA = Object.freeze([
   EVENTOS.ESTADO_DE_EMPLEADO_CAMBIADO,
   EVENTOS.AUDITOR_CREADO,
   EVENTOS.ESTADO_DE_AUDITOR_CAMBIADO,
+  EVENTOS.INICIO_DE_SESION,
+  EVENTOS.INICIO_DE_SESION_FALLIDO,
+  EVENTOS.INICIO_DE_SESION_BLOQUEADO,
+  EVENTOS.CIERRE_DE_SESION,
 ]);
 
 /**
- * @param guardar recibe { correoUsuario, evento, entidad, entidadId, valorAnterior, valorNuevo }
+ * @param guardar recibe { correoUsuario, correoIntentado, ip, evento, entidad, entidadId, valorAnterior, valorNuevo }
  * @returns una función que quita todas las suscripciones
  */
 export function registrarSuscriptorDeBitacora(busDeEventos, { guardar }) {
@@ -51,12 +56,14 @@ export function registrarSuscriptorDeBitacora(busDeEventos, { guardar }) {
  * alerta de existencias) se guardan con lo que traen como valor nuevo.
  */
 export function aRegistro(evento, datos = {}) {
-  const { correoUsuario, entidad, entidadId, valorAnterior, valorNuevo, ...resto } = datos;
-  if (!correoUsuario) return null;
+  const { correoUsuario, correoIntentado, ip, entidad, entidadId, valorAnterior, valorNuevo, ...resto } = datos;
+  if (!correoUsuario && !correoIntentado) return null;
 
   const traeValores = valorAnterior !== undefined || valorNuevo !== undefined;
   return {
-    correoUsuario,
+    correoUsuario: correoUsuario ?? null,
+    correoIntentado: correoUsuario ? null : correoIntentado,
+    ip: ip ?? null,
     evento,
     entidad: entidad ?? (resto.sku ? "producto" : null),
     entidadId: entidadId ?? resto.sku ?? null,

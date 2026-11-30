@@ -48,4 +48,26 @@ export const EVENTOS = Object.freeze({
 
   /** RNF-10: el 100 % de los intentos no autorizados debe registrarse. */
   ACCESO_DENEGADO: "acceso_denegado",
+
+  /** HU-28: alguien entró con su correo y contraseña. */
+  INICIO_DE_SESION: "inicio_sesion",
+  /** HU-28: un intento de entrar que no funcionó; trae el motivo (MOTIVOS_DE_INICIO_FALLIDO). */
+  INICIO_DE_SESION_FALLIDO: "inicio_sesion_fallido",
+  /** HU-28: un correo llegó al máximo de intentos y queda bloqueado un rato. */
+  INICIO_DE_SESION_BLOQUEADO: "inicio_sesion_bloqueado",
+  /** HU-28: alguien cerró su sesión. */
+  CIERRE_DE_SESION: "cierre_sesion",
+});
+
+/**
+ * Por qué no se pudo entrar. Se guardan separados porque no es lo mismo
+ * equivocarse de contraseña en una cuenta que existe que probar correos.
+ */
+export const MOTIVOS_DE_INICIO_FALLIDO = Object.freeze({
+  CONTRASENA_INCORRECTA: "contrasena_incorrecta",
+  CORREO_SIN_CUENTA: "correo_sin_cuenta",
+  // La contraseña es correcta pero la cuenta ya no tiene acceso, como un empleado desactivado
+  CUENTA_SIN_ACCESO: "cuenta_sin_acceso",
+  // Mientras dura el bloqueo ni siquiera se revisa la contraseña
+  DURANTE_EL_BLOQUEO: "durante_el_bloqueo",
 });

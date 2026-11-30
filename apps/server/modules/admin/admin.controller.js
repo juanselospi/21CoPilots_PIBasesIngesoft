@@ -37,6 +37,7 @@ export class AdminController {
     const { token, venceEn, usuario } = await this.#servicio.iniciarSesion({
       correo,
       contrasena,
+      ip: peticion.ip ?? null,
     });
 
     escribirCookieDeSesion(respuesta, token, venceEn, { segura: this.#cookieSegura });
@@ -45,7 +46,7 @@ export class AdminController {
 
   // DELETE /sesion. Responde 204 aunque no hubiera sesión
   cerrarSesion = async (peticion, respuesta) => {
-    await this.#servicio.cerrarSesion(peticion.cookies?.[COOKIE_DE_SESION]);
+    await this.#servicio.cerrarSesion(peticion.cookies?.[COOKIE_DE_SESION], { ip: peticion.ip ?? null });
     borrarCookieDeSesion(respuesta, { segura: this.#cookieSegura });
     respuesta.status(204).end();
   };
