@@ -152,3 +152,24 @@ test('el Top se recorta en el gráfico y lo avisa', () => {
     assert.equal(datos.etiquetas.length, 10)
     assert.equal(datos.nota, 'Se muestran los primeros 10 de 12.')
 })
+
+test('en pedidos por estado el estado se lee como en el panel, en la tabla y en el grafico', () => {
+    const filas = [
+        { estado: 'en_transito', cantidadDePedidos: 4, pedidosPagados: 4, montoTotal: 747.71, horasPromedioDesdeElEstadoAnterior: 19 },
+        { estado: 'finalizado', cantidadDePedidos: 169, pedidosPagados: 169, montoTotal: 36942.18, horasPromedioDesdeElEstadoAnterior: null },
+    ]
+    const presentacion = presentacionDe('pedidos-por-estado')
+
+    const columnas = columnasDelReporte(filas, presentacion)
+    const grafico = datosDelGrafico(filas, columnas, presentacion.grafico)
+
+    assert.deepEqual(columnas.map(({ etiqueta }) => etiqueta), [
+        'Estado', 'Cantidad de pedidos', 'Pedidos pagados', 'Monto total', 'Horas promedio desde el estado anterior',
+    ])
+    assert.deepEqual(columnas.map(({ formato }) => formato), ['estado-pedido', 'entero', 'entero', 'moneda', 'numero'])
+    assert.equal(formatearValor('en_transito', 'estado-pedido'), 'En tránsito')
+    assert.equal(formatearValor('finalizado', 'estado-pedido'), 'Entregado')
+    assert.equal(formatearValor(null, 'numero'), '—')
+    assert.deepEqual(grafico.etiquetas, ['En tránsito', 'Entregado'])
+    assert.deepEqual(grafico.series, [{ nombre: 'Cantidad de pedidos', valores: [4, 169] }])
+})

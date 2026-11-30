@@ -9,6 +9,7 @@ import { priceFormat } from '../components/product-card/productFormat.js'
 import { dateTimeFormat } from '../pages/merchandise/merchandiseFormat.js'
 import { fechaCorta, tituloDelMes } from './calendario.js'
 import { detalleDelValor } from './bitacora.js'
+import { ESTADOS } from './pedidosAdmin.js'
 
 // Igual que el servidor (validar-consulta-de-reporte.js)
 export const TOP_MAXIMO = 100
@@ -76,6 +77,8 @@ export const PRESENTACIONES = {
     'pedidos-por-estado': {
         descripcion: 'Cantidad y monto de los pedidos en cada estado y el tiempo promedio entre estados.',
         grafico: { tipo: 'barras', titulo: 'Pedidos por estado', etiqueta: [/estado/i], series: [/cantidad|pedidos/i] },
+        // El servidor manda el estado como lo guarda (en_transito), en pantalla sale como en el resto del panel
+        formatos: { estado: 'estado-pedido' },
     },
     'bitacora-de-pedidos': {
         descripcion: 'Pedidos modificados por un administrador: quién, cuándo y qué cambió.',
@@ -237,6 +240,7 @@ const FORMATOS = {
     'periodo-semana': (valor) => `Semana del ${fechaCorta(valor)}`,
     'periodo-mes': (valor) => tituloDelMes(valor),
     'si-no': (valor) => (valor ? 'Sí' : 'No'),
+    'estado-pedido': (valor) => ESTADOS[valor] ?? String(valor),
     detalle: (valor) => detalleDelValor(valor).map(({ etiqueta, texto }) => `${etiqueta}: ${texto}`).join(' · ') || '—',
     texto: (valor) => (Array.isArray(valor) ? valor.join(', ') : String(valor)),
 }
