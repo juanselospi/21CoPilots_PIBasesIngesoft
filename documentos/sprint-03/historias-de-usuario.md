@@ -30,7 +30,7 @@ De las 21 historias, 6 quedaron terminadas (33 de 102 puntos), 6 parciales y 9 p
 | HU-27 - Integridad histórica de las ventas | 8 | Terminada | 3 de 3 | |
 | HU-28 - Logs de auditoría | 5 | Parcial | 0 de 6 | SCRUM-194, 195 y 196 |
 | HU-29 - Historial y seguimiento de pedidos del cliente | 5 | Terminada | 3 de 3 | |
-| HU-30 - Perfil de auditor | 5 | Parcial | 3 de 5 | SCRUM-220 y la confirmación del cliente (SCRUM-217) |
+| HU-30 - Perfil de auditor | 5 | Parcial | 5 de 5 | La confirmación del cliente (SCRUM-217) |
 | HU-31 - Montos claros al editar un pedido pagado | 3 | Parcial | 0 de 4 | SCRUM-222 |
 | HU-32 - Confirmar los pagos con SINPE, efectivo y contra entrega | 5 | Parcial | 0 de 5 | SCRUM-225 |
 | HU-02 - Iniciar sesión con permisos por rol (cont.) | 5 | Terminada | 1 de 1 | |
@@ -173,15 +173,15 @@ Servidor en el PR #155 y pantalla en el PR #156.
 
 Como propietario del negocio, quiero darle a una persona una cuenta de auditor que pueda revisar lo que pasa en el sistema sin poder cambiar nada, para que alguien de afuera controle las operaciones sin riesgo de que modifique datos. · EP-07 · RF-50, RF-52, requerimiento extra del 26/11 · 5 puntos
 
-Base en el PR #164 (migración 027) y servidor en el PR #165. Los permisos siguen la propuesta de solo lectura de `matriz-permisos.md` § 5 mientras el cliente los confirma (SCRUM-217).
+Base en el PR #164 (migración 027), servidor en el PR #165 y panel del auditor en SCRUM-220. Los permisos siguen la propuesta de solo lectura de `matriz-permisos.md` § 5 mientras el cliente los confirma (SCRUM-217).
 
 | Criterio | Estado | Evidencia y notas |
 |---|---|---|
-| Dado que soy el propietario<br>Cuando creo una cuenta de auditor con nombre, correo y contraseña (con la misma política de contraseñas)<br>Entonces el auditor puede iniciar sesión, y la creación queda en la bitácora | Parcial | Prueba «el propietario crea un auditor con la contraseña guardada como hash y queda en la bitácora», «la cuenta del auditor sigue la política de contraseñas y no repite un correo». Funciona en la API; falta el formulario en Configuración (SCRUM-220). |
-| Dado que soy auditor<br>Cuando entro al sistema<br>Entonces veo un panel de solo lectura con la bitácora y los reportes, con sus filtros y su exportación, y sin botones para crear, editar, eliminar ni cambiar estados | Pendiente | SCRUM-220. |
+| Dado que soy el propietario<br>Cuando creo una cuenta de auditor con nombre, correo y contraseña (con la misma política de contraseñas)<br>Entonces el auditor puede iniciar sesión, y la creación queda en la bitácora | Cumplido | Prueba «el propietario crea un auditor con la contraseña guardada como hash y queda en la bitácora», «la cuenta del auditor sigue la política de contraseñas y no repite un correo». Formulario en Configuración → Auditores (SCRUM-220). Capturas en `evidencias/auditor/`: `2-crear-auditor.png`, `3-auditor-creado.png` y el registro «Auditor creado» en `10-menu-de-la-cuenta.png`. |
+| Dado que soy auditor<br>Cuando entro al sistema<br>Entonces veo un panel de solo lectura con la bitácora y los reportes, con sus filtros y su exportación, y sin botones para crear, editar, eliminar ni cambiar estados | Cumplido | Panel en `/auditoria` con `AuditorRoute`: solo «Bitácora» y «Reportes», con sus filtros y la exportación (SCRUM-220). Una ruta del administrador escrita a mano lo devuelve a su panel. Capturas en `evidencias/auditor/`: `7-panel-del-auditor-bitacora.png`, `8-panel-del-auditor-reporte.png`, `9-panel-del-auditor-exportar.png`. |
 | Dado que soy auditor<br>Cuando intento cualquier acción que cambia datos (por ejemplo editar un producto o cambiar el estado de un pedido), aunque escriba la ruta a mano<br>Entonces el servidor responde 403 y el intento queda en la bitácora como acceso denegado | Cumplido | Prueba de seguridad del 29/11 con sesiones reales: 403 en las 45 rutas del panel que no son bitácora ni reportes, y 45 registros de acceso denegado. Captura `seguridad/1-resultado-prueba-de-seguridad.txt` y `seguridad/2-bitacora-accesos-denegados-del-auditor.png` (PR #170). Prueba «el auditor recibe 403 en todo lo del panel que no sea leer la bitácora y los reportes». |
 | Dado que soy auditor<br>Cuando intento usar el carrito, comprar, importar el Excel o administrar cuentas<br>Entonces el sistema no me lo permite | Cumplido | En la misma prueba: 403 en el carrito, en `POST /api/pedidos/`, en `POST /api/admin/importaciones` y en las rutas de empleados y auditores. |
-| Dado que el propietario desactiva la cuenta del auditor<br>Cuando el auditor intenta entrar o usar una sesión abierta<br>Entonces ya no puede, y la cuenta no se borra para conservar lo que consultó | Cumplido | Prueba «desactivar un auditor cierra sus sesiones; un correo que no es auditor no se encuentra». Solo en la API. |
+| Dado que el propietario desactiva la cuenta del auditor<br>Cuando el auditor intenta entrar o usar una sesión abierta<br>Entonces ya no puede, y la cuenta no se borra para conservar lo que consultó | Cumplido | Prueba «desactivar un auditor cierra sus sesiones; un correo que no es auditor no se encuentra». Botón «Desactivar» en Configuración → Auditores (SCRUM-220). Capturas en `evidencias/auditor/`: `4-desactivar-auditor.png`, `5-auditor-desactivado.png`, `6-auditor-desactivado-no-entra.png`. |
 
 ## HU-31 - Montos claros al editar un pedido pagado · Parcial
 
