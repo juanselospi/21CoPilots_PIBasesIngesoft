@@ -54,6 +54,7 @@ export function crearAplicacion(sistema) {
   aplicacion.use("/api/pedidos", modulos.pedidos.rutas);
   aplicacion.use("/api/reportes", modulos.reportes.rutas);
   aplicacion.use("/api/admin", modulos.admin.rutas);
+  aplicacion.use("/api/contacto", modulos.contacto.rutas);
 
   // Cualquier ruta que nadie atendió termina aquí, con el mismo formato
   // de error que el resto de la API.
