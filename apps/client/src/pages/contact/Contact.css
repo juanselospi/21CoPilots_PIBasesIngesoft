@@ -1,0 +1,148 @@
+/* Pagina de contacto de la tienda */
+
+.contact {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 32px 16px 48px;
+  text-align: left;
+}
+
+.contact h1 {
+  font-size: var(--texto-seccion);
+}
+
+.contact-heading p {
+  margin-top: 8px;
+  color: var(--color-texto-suave);
+}
+
+.contact-card {
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-tarjeta);
+  background: var(--color-superficie);
+  box-shadow: var(--sombra);
+}
+
+.contact-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px;
+}
+
+.contact-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--color-texto);
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+}
+
+.contact-field .control {
+  width: 100%;
+  font-size: var(--texto-general);
+}
+
+.contact-field textarea {
+  min-height: 140px;
+  resize: vertical;
+}
+
+.contact-field-error {
+  color: var(--estado-error-texto);
+  font-size: var(--texto-etiqueta);
+}
+
+.contact-error {
+  padding: 12px 14px;
+  border-radius: var(--radio-control);
+  background: var(--estado-error-fondo);
+  color: var(--estado-error-texto);
+}
+
+.contact-submit,
+.contact-secondary {
+  padding: 12px 18px;
+  border-radius: var(--radio-control);
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.contact-submit {
+  border: none;
+  background: var(--color-principal);
+  color: var(--color-sobre-principal);
+}
+
+.contact-submit:hover {
+  background: var(--color-principal-hover);
+}
+
+.contact-submit:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.contact-secondary {
+  border: 1.5px solid var(--color-borde);
+  background: none;
+  color: var(--color-texto);
+}
+
+.contact-secondary:hover {
+  border-color: var(--color-enlace);
+  color: var(--color-enlace);
+}
+
+/* Confirmacion despues de enviar */
+.contact-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 24px;
+  text-align: center;
+}
+
+.contact-result p {
+  color: var(--color-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.contact-result-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--estado-ok-fondo);
+  color: var(--estado-ok-texto);
+}
+
+.contact-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+@media (max-width: 640px) {
+  .contact {
+    padding: 24px 16px 40px;
+  }
+
+  .contact-form {
+    padding: 20px 16px;
+  }
+}

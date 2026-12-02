@@ -26,6 +26,7 @@ import Settings from './pages/settings/Settings.jsx'
 import Reports from './pages/reports/Reports.jsx'
 import Access from './pages/access/Access.jsx'
 import ForgotPassword from './pages/access/ForgotPassword.jsx'
+import Contact from './pages/contact/Contact.jsx'
 import ResetPassword from './pages/access/ResetPassword.jsx'
 
 function App() {
@@ -42,6 +43,7 @@ function App() {
               <Route path='carrito' element={<Cart />} />
               <Route path='finalizar-compra' element={<Checkout />} />
               <Route path='finalizar-compra/confirmacion' element={<OrderConfirmation />} />
+              <Route path='contacto' element={<Contact />} />
               <Route element={<ClientRoute />}>
                 <Route path='mis-pedidos' element={<MyOrders />} />
                 <Route path='mis-pedidos/:numCarrito' element={<MyOrderDetail />} />
