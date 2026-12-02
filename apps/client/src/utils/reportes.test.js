@@ -219,6 +219,39 @@ test('el margen por familia se abre por producto y el gráfico lo dice', () => {
     assert.equal(presentacionParaFilas(cliente, porProducto), cliente)
 })
 
+test('el inventario valorizado se abre por producto y sus columnas salen con su formato', () => {
+    const inventario = presentacionDe('inventario-valorizado')
+    const porFamilia = [{ familia: 'Funko Pop', productos: 5, existencias: 17, valor: 175.95, unidadesVendidas: 63, bajoMinimo: 1 }]
+    const porProducto = [
+        { producto: 'Funko Pop! Goku', sku: 'FUN-001', estado: 'activo', existencias: 2, existenciaMinima: 2, costoUnitario: 10.35, valor: 20.7, unidadesVendidas: 12 },
+        { producto: 'Funko Pop! Pikachu', sku: 'FUN-002', estado: 'activo', existencias: 4, existenciaMinima: 2, costoUnitario: 10.35, valor: 41.4, unidadesVendidas: 9 },
+    ]
+
+    // Por familia: barras del valor, y la familia se puede abrir
+    assert.equal(presentacionParaFilas(inventario, porFamilia), inventario)
+    assert.equal(inventario.abrir.columna, 'familia')
+    const graficoPorFamilia = datosDelGrafico(porFamilia, columnasDelReporte(porFamilia, inventario), inventario.grafico)
+    assert.deepEqual(graficoPorFamilia.etiquetas, ['Funko Pop'])
+    assert.deepEqual(graficoPorFamilia.series[0].valores, [175.95])
+
+    // Abierta: el gráfico es del valor por producto
+    const abierta = presentacionParaFilas(inventario, porProducto)
+    assert.equal(abierta.grafico.titulo, 'Valor del inventario de la familia por producto')
+    const columnas = columnasDelReporte(porProducto, abierta)
+    const formatoDe = (clave) => columnas.find((columna) => columna.clave === clave).formato
+    assert.equal(formatoDe('existencias'), 'entero')
+    assert.equal(formatoDe('existenciaMinima'), 'entero')
+    assert.equal(formatoDe('costoUnitario'), 'moneda')
+    assert.equal(formatoDe('valor'), 'moneda')
+    assert.equal(formatoDe('unidadesVendidas'), 'entero')
+    const grafico = datosDelGrafico(porProducto, columnas, abierta.grafico)
+    assert.deepEqual(grafico.etiquetas, ['Funko Pop! Goku', 'Funko Pop! Pikachu'])
+    assert.deepEqual(grafico.series[0].valores, [20.7, 41.4])
+
+    // El reporte bajo mínimo no lleva gráfico
+    assert.equal(presentacionDe('productos-bajo-minimo').grafico, undefined)
+})
+
 test('abrir una familia la pone como filtro con el período que se ve, y volver la quita', () => {
     const actuales = new URLSearchParams('reporte=margen-por-familia')
     const periodo = { desde: '2026-09-01', hasta: '2026-11-30' }

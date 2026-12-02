@@ -11,6 +11,14 @@ export function problemaDeLasExistencias(existencias) {
   return null;
 }
 
+// C-31: el número en que avisa la alerta de existencias bajas; 0 = sin aviso
+export function problemaDeLaExistenciaMinima(existenciaMinima) {
+  if (!Number.isInteger(existenciaMinima) || existenciaMinima < 0 || existenciaMinima > MAXIMO_DE_EXISTENCIAS) {
+    return "La existencia mínima tiene que ser un número entero de 0 o más (0 = sin aviso).";
+  }
+  return null;
+}
+
 export function problemaDelContrapedido(admiteContrapedido) {
   if (typeof admiteContrapedido !== "boolean") {
     return "Indique si el producto admite contrapedido.";

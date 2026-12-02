@@ -35,6 +35,7 @@ const valuesOf = (product) => ({
     ...Object.fromEntries(generalFields.map((key) => [key, asText(product[key])])),
     ...Object.fromEntries(priceFields.map(({ key }) => [key, asText(product[key])])),
     stock: asText(product.stock),
+    minStock: asText(product.minStock),
     backorder: Boolean(product.backorder),
 })
 
@@ -47,6 +48,7 @@ const rulesFor = (inherited) => ({
     category: { obligatorio: true },
     ...Object.fromEntries(Object.entries(priceRules).filter(([key]) => !inherited[key])),
     stock: { obligatorio: true, tipo: 'entero', minimo: 0 },
+    minStock: { obligatorio: true, tipo: 'entero', minimo: 0 },
 })
 
 // Datos generales, familia, precio, existencias y contrapedido. No llama a la API:
@@ -84,6 +86,7 @@ function EditProduct({ product, families, formatPrice, onClose, onSave }) {
         ...changedGeneral,
         ...changedPrices,
         ...(values.stock === '' || Number(values.stock) !== saved.stock ? ['stock'] : []),
+        ...(values.minStock === '' || Number(values.minStock) !== saved.minStock ? ['minStock'] : []),
         ...(values.backorder !== Boolean(saved.backorder) ? ['backorder'] : []),
     ]
     const hasChanges = changedFields.length > 0
@@ -326,6 +329,10 @@ function EditProduct({ product, families, formatPrice, onClose, onSave }) {
                         error={errors.stock}
                         inputProps={atributosCampo('stock')}
                         errorId={idError('stock')}
+                        minStock={values.minStock}
+                        minStockError={errors.minStock}
+                        minStockInputProps={atributosCampo('minStock')}
+                        minStockErrorId={idError('minStock')}
                         disabled={saving}
                         onChange={setField}
                     />

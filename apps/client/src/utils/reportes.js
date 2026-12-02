@@ -85,8 +85,12 @@ export const PRESENTACIONES = {
         columnaFija: true,
     },
     'inventario-valorizado': {
-        descripcion: 'Existencias por su costo, por producto y por familia, y los productos bajo su existencia mínima.',
+        descripcion: 'Existencias y valor al día de hoy, por familia; unidades vendidas en el período. Abra una familia para verla por producto.',
         grafico: { tipo: 'barras', titulo: 'Valor del inventario por familia', etiqueta: [/familia/i], series: [/valor/i] },
+        abrir: { ...ABRIR_FAMILIA, grafico: { titulo: 'Valor del inventario de la familia por producto' } },
+    },
+    'productos-bajo-minimo': {
+        descripcion: 'Productos activos con las existencias en su mínimo o por debajo, los que más faltan primero; «Faltan 0» quiere decir que está justo en su mínimo. Las unidades vendidas son las del período.',
     },
     'pedidos-por-estado': {
         descripcion: 'Cantidad y monto de los pedidos en cada estado y el tiempo promedio entre estados.',
