@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
     columnasDelReporte, consultaDelReporte, datosDelGrafico, etiquetaDeCampo, formatearEje, formatearValor, leerConsultaDeReportes,
-    parametrosAlCambiarDeReporte, periodoPorDefecto, presentacionDe, totalesDelReporte, validarFiltrosDeReporte, valorDeCelda,
+    parametrosAlCambiarDeReporte, parametrosParaAbrir, periodoPorDefecto, presentacionDe, presentacionParaFilas, totalesDelReporte,
+    validarFiltrosDeReporte, valorDeCelda,
 } from './reportes.js'
 
 const MENU = [
@@ -194,4 +195,58 @@ test('en pedidos por estado el estado se lee como en el panel, en la tabla y en 
     assert.equal(formatearValor(null, 'numero'), '—')
     assert.deepEqual(grafico.etiquetas, ['En tránsito', 'Entregado'])
     assert.deepEqual(grafico.series, [{ nombre: 'Cantidad de pedidos', valores: [4, 169] }])
+})
+
+test('el margen por familia se abre por producto y el gráfico lo dice', () => {
+    const margen = presentacionDe('margen-por-familia')
+    const porFamilia = [{ familia: 'Legos', venta: 100, margenObtenido: 30, margenConfigurado: 30 }]
+    const porProducto = [{ producto: 'Halcón Milenario', sku: 'LEG-001', venta: 100, margenObtenido: 30, margenConfigurado: 30 }]
+
+    assert.equal(presentacionParaFilas(margen, porFamilia), margen)
+    const abierta = presentacionParaFilas(margen, porProducto)
+    assert.equal(abierta.grafico.titulo, 'Margen obtenido y configurado por producto')
+    assert.equal(abierta.grafico.maximo, 10)
+    assert.deepEqual(abierta.grafico.series, margen.grafico.series)
+
+    // En el gráfico por producto la etiqueta es el nombre del producto y las barras, los dos márgenes
+    const columnas = columnasDelReporte(porProducto, abierta)
+    const grafico = datosDelGrafico(porProducto, columnas, abierta.grafico)
+    assert.deepEqual(grafico.etiquetas, ['Halcón Milenario'])
+    assert.deepEqual(grafico.series.map(({ nombre }) => nombre), ['Margen obtenido', 'Margen configurado'])
+
+    // Un reporte que no se abre queda igual
+    const cliente = presentacionDe('ventas-por-cliente')
+    assert.equal(presentacionParaFilas(cliente, porProducto), cliente)
+})
+
+test('abrir una familia la pone como filtro con el período que se ve, y volver la quita', () => {
+    const actuales = new URLSearchParams('reporte=margen-por-familia')
+    const periodo = { desde: '2026-09-01', hasta: '2026-11-30' }
+
+    const abierta = parametrosParaAbrir(actuales, 'familia', 'Video Juegos', periodo)
+    assert.equal(abierta.toString(), 'reporte=margen-por-familia&desde=2026-09-01&hasta=2026-11-30&familia=Video+Juegos')
+    assert.equal(actuales.toString(), 'reporte=margen-por-familia')
+
+    assert.equal(parametrosParaAbrir(abierta, 'familia', null, periodo).toString(), 'reporte=margen-por-familia&desde=2026-09-01&hasta=2026-11-30')
+})
+
+test('las ventas de una familia se abren por producto en el pastel', () => {
+    const familia = presentacionDe('ventas-por-familia')
+    const porProducto = [
+        { producto: 'Booster de Pokémon', sku: 'PKM-001', unidadesVendidas: 10, montoVendido: 300, participacionEnLaFamilia: 75 },
+        { producto: 'Mazo inicial', sku: 'PKM-002', unidadesVendidas: 2, montoVendido: 100, participacionEnLaFamilia: 25 },
+    ]
+    const abierta = presentacionParaFilas(familia, porProducto)
+    assert.equal(abierta.grafico.tipo, 'pastel')
+    assert.equal(abierta.grafico.titulo, 'Participación de cada producto en las ventas de la familia')
+
+    const columnas = columnasDelReporte(porProducto, abierta)
+    assert.equal(columnas.find(({ clave }) => clave === 'participacionEnLaFamilia').formato, 'porcentaje')
+    const grafico = datosDelGrafico(porProducto, columnas, abierta.grafico)
+    assert.deepEqual(grafico.etiquetas, ['Booster de Pokémon', 'Mazo inicial'])
+    assert.deepEqual(grafico.series[0].valores, [300, 100])
+
+    // La participación de la familia en el período va aparte, como porcentaje
+    const { aparte } = totalesDelReporte({ montoVendido: 400, participacionEnLaFamilia: 100, participacionDeLaFamiliaEnElPeriodo: 17.5 }, columnas)
+    assert.deepEqual(aparte.map(({ etiqueta, texto }) => [etiqueta, sinEspacios(texto)]), [['Participación de la familia en el período', '17,5 %']])
 })

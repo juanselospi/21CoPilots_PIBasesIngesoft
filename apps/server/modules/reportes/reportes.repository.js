@@ -6,7 +6,7 @@
  * montos sin impuesto. Las agrupaciones se hacen aquí, en la base.
  *
  *   ventasPorCliente()         HU-18, reporte 1
- *   ventasPorFamilia()         HU-19, reporte 2
+ *   ventasPorFamilia()         HU-19, reporte 2 (con familia, por producto)
  *   margen()                   HU-20, reporte 3
  *   ventasPorPeriodo()         HU-21, reporte 4
  *   masVendidos()              HU-26, reporte 6
@@ -99,13 +99,24 @@ export class ReportesRepository {
 
   /**
    * HU-19: monto, unidades y participación de cada familia, con la familia
-   * que tenía el producto al venderse. La participación es sobre todo el
-   * período aunque se filtre una familia. Se redondea a dos decimales y la
-   * diferencia del redondeo va a la familia que más vendió, para que la
-   * suma dé exactamente 100.
+   * que tenía el producto al venderse. La participación se redondea a dos
+   * decimales y la diferencia del redondeo va a la familia que más vendió,
+   * para que la suma dé exactamente 100.
+   *
+   * Con `familia` la familia se abre por producto, como el margen (HU-20):
+   * una fila por cada producto que se vendió de ella, con su participación
+   * dentro de la familia, y en los totales la de la familia sobre todo el
+   * período.
    * @returns `{ filas, totales }`; sin ventas, `totales` es null
    */
   async ventasPorFamilia({ desde, hasta, familia = null }) {
+    const porFamilia = await this.#porFamilia({ desde, hasta, familia });
+    if (familia === null || porFamilia.filas.length === 0) return porFamilia;
+    return this.#productosDeLaFamilia({ desde, hasta, familia }, porFamilia.filas[0]);
+  }
+
+  // Una fila por familia; con `familia`, solo la suya, con la participación sobre todo el período
+  async #porFamilia({ desde, hasta, familia }) {
     const { rows } = await this.#pool.query(
       `WITH por_familia AS (
          SELECT v.familia,
@@ -148,6 +159,56 @@ export class ReportesRepository {
         unidadesVendidas: sumar("unidadesVendidas"),
         montoVendido: sumar("montoVendido"),
         participacion: sumar("participacion"),
+      },
+    };
+  }
+
+  /**
+   * Los productos de una familia con su participación dentro de ella, con el
+   * mismo redondeo que las familias: la diferencia va al que más vendió.
+   * El nombre es el último con el que se vendió, como en el margen.
+   * @param deLaFamilia su fila de #porFamilia, para que los totales coincidan
+   */
+  async #productosDeLaFamilia({ desde, hasta, familia }, deLaFamilia) {
+    const { rows } = await this.#pool.query(
+      `WITH por_producto AS (
+         SELECT (array_agg(v.nombre_producto ORDER BY v.fecha DESC))[1] AS producto,
+                v.sku,
+                sum(v.cantidad) AS unidades,
+                sum(v.venta)    AS monto
+           FROM reportes.v_lineas_venta v
+          WHERE ${EN_EL_PERIODO}
+            AND v.familia = $3
+          GROUP BY v.sku
+       ),
+       redondeada AS (
+         SELECT p.*,
+                coalesce(round(100 * p.monto / nullif(sum(p.monto) OVER (), 0), 2), 0) AS porcentaje,
+                row_number() OVER (ORDER BY p.monto DESC, p.producto, p.sku)          AS puesto
+           FROM por_producto p
+       )
+       SELECT producto, sku, unidades, monto,
+              porcentaje + CASE WHEN puesto = 1 AND sum(monto) OVER () > 0
+                                THEN 100 - sum(porcentaje) OVER () ELSE 0 END AS participacion
+         FROM redondeada
+        ORDER BY puesto`,
+      [desde, hasta, familia]
+    );
+
+    const filas = rows.map((fila) => ({
+      producto: fila.producto,
+      sku: fila.sku,
+      unidadesVendidas: Number(fila.unidades),
+      montoVendido: Number(fila.monto),
+      participacionEnLaFamilia: Number(fila.participacion),
+    }));
+    return {
+      filas,
+      totales: {
+        unidadesVendidas: deLaFamilia.unidadesVendidas,
+        montoVendido: deLaFamilia.montoVendido,
+        participacionEnLaFamilia: Math.round(filas.reduce((suma, fila) => suma + fila.participacionEnLaFamilia * 100, 0)) / 100,
+        participacionDeLaFamiliaEnElPeriodo: deLaFamilia.participacion,
       },
     };
   }

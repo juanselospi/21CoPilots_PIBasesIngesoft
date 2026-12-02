@@ -24,6 +24,7 @@ export const REPORTES = Object.freeze([
     consultar: (repositorio, filtros) => repositorio.ventasPorCliente(filtros),
   },
   {
+    // Sin filtros responde una fila por familia; con familia, una por cada producto de ella
     clave: "ventas-por-familia",
     titulo: "Ventas por familia",
     filtros: [FILTROS.familia],

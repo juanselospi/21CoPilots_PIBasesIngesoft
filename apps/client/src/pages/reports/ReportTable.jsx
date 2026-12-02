@@ -1,3 +1,5 @@
+import { Link } from 'react-router'
+import { ChevronRight } from 'lucide-react'
 import '../../components/product-table/ProductTable.css'
 import { esFormatoNumerico, formatearValor, valorDeCelda } from '../../utils/reportes.js'
 
@@ -6,8 +8,10 @@ const claseDe = ({ formato }) => (esFormatoNumerico(formato) ? 'product-table-nu
 // Tabla de un reporte: un encabezado por columna, los montos alineados a la derecha y, si el
 // servidor los manda, los totales generales en el pie. Las filas van en el orden del servidor,
 // que es el mismo que se exporta.
-// Con `columnaFija` la primera columna se queda quieta mientras la tabla se desliza de lado
-function ReportTable({ titulo, filas, columnas, totales, columnaFija = false }) {
+// Con `columnaFija` la primera columna se queda quieta mientras la tabla se desliza de lado.
+// Con `abrir` ({ columna, enlace, accion }) cada valor de esa columna es un enlace que abre la
+// fila, como una familia del reporte de margen que se abre por producto.
+function ReportTable({ titulo, filas, columnas, totales, columnaFija = false, abrir = null }) {
     const [primera] = columnas
     const totalEnLaPrimera = totales && Object.hasOwn(totales, primera.clave)
     const tableClass = columnaFija ? 'product-table reports-table reports-table-fixed' : 'product-table reports-table'
@@ -24,9 +28,21 @@ function ReportTable({ titulo, filas, columnas, totales, columnaFija = false }) 
                 <tbody>
                     {filas.map((fila, indice) => (
                         <tr key={indice}>
-                            {columnas.map((columna) => (
-                                <td key={columna.clave} className={claseDe(columna)}>{formatearValor(valorDeCelda(fila, columna), columna.formato)}</td>
-                            ))}
+                            {columnas.map((columna) => {
+                                const valor = valorDeCelda(fila, columna)
+                                const texto = formatearValor(valor, columna.formato)
+                                const seAbre = abrir?.columna === columna.clave && valor !== null && valor !== undefined && valor !== ''
+                                return (
+                                    <td key={columna.clave} className={claseDe(columna)}>
+                                        {seAbre ? (
+                                            <Link className='reports-open' to={{ search: abrir.enlace(valor) }} aria-label={abrir.accion(valor)} title={abrir.accion(valor)}>
+                                                {texto}
+                                                <ChevronRight size={14} aria-hidden='true' />
+                                            </Link>
+                                        ) : texto}
+                                    </td>
+                                )
+                            })}
                         </tr>
                     ))}
                 </tbody>

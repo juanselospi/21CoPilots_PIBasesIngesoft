@@ -42,17 +42,27 @@ export const filtroDe = (nombre) => FILTROS[nombre] ?? { etiqueta: etiquetaDeCam
  * `formatoNumerico` es el formato de los números cuyo nombre no lo dice (las familias de la matriz) y
  * `formatos` fija el de una columna por su nombre.
  */
+// Una familia se abre por producto: filtrado por familia, el servidor responde una fila por cada producto de ella
+const ABRIR_FAMILIA = {
+    columna: 'familia',
+    filtro: 'familia',
+    accion: (familia) => `Ver ${familia} por producto`,
+    abierta: (familia) => `Productos de ${familia}`,
+    volver: 'Todas las familias',
+}
+
 export const PRESENTACIONES = {
     'ventas-por-cliente': {
         descripcion: 'Monto comprado, cantidad de pedidos, ticket promedio y última compra de cada cliente, de mayor a menor.',
         grafico: { tipo: 'barras-horizontales', titulo: 'Monto comprado por cliente', series: [/monto|total/i], maximo: 10 },
     },
     'ventas-por-familia': {
-        descripcion: 'Monto y unidades vendidas por familia, con su participación sobre el total del período.',
+        descripcion: 'Monto y unidades vendidas por familia, con su participación sobre el total del período. Abra una familia para verla por producto.',
         grafico: { tipo: 'pastel', titulo: 'Participación de cada familia en las ventas', series: [/monto|venta/i] },
+        abrir: { ...ABRIR_FAMILIA, grafico: { titulo: 'Participación de cada producto en las ventas de la familia' } },
     },
     'margen-por-familia': {
-        descripcion: 'Venta, costo, utilidad y margen real de cada familia frente al margen configurado.',
+        descripcion: 'Venta, costo, utilidad y margen real de cada familia frente al margen configurado. Abra una familia para verla por producto.',
         grafico: {
             tipo: 'barras',
             titulo: 'Margen obtenido y configurado por familia',
@@ -61,6 +71,7 @@ export const PRESENTACIONES = {
         },
         // La diferencia entre los dos márgenes, en puntos porcentuales
         formatos: { diferencia: 'porcentaje' },
+        abrir: { ...ABRIR_FAMILIA, grafico: { titulo: 'Margen obtenido y configurado por producto', maximo: 10 } },
     },
     'ventas-por-periodo': {
         descripcion: 'Ventas por día, semana o mes, con la variación respecto al período anterior.',
@@ -98,6 +109,30 @@ export const PRESENTACIONES = {
 }
 
 export const presentacionDe = (clave) => PRESENTACIONES[clave] ?? {}
+
+/**
+ * La presentación según las filas que llegaron. Un reporte que se abre (el margen por familia)
+ * viene ya abierto cuando sus filas no traen la columna que se abre: entonces el gráfico usa el
+ * título y el largo de `abrir.grafico`.
+ */
+export function presentacionParaFilas(presentacion, filas) {
+    const { abrir } = presentacion
+    if (!abrir || filas.length === 0 || Object.hasOwn(filas[0], abrir.columna)) return presentacion
+    return { ...presentacion, grafico: { ...presentacion.grafico, ...abrir.grafico } }
+}
+
+/**
+ * Los parámetros de la URL para abrir una fila, que es filtrar el reporte por su valor, o para
+ * volver a verlas todas con `valor` en null. Conserva el período que se está viendo.
+ */
+export function parametrosParaAbrir(actuales, filtro, valor, { desde, hasta }) {
+    const siguiente = new URLSearchParams(actuales)
+    siguiente.set('desde', desde)
+    siguiente.set('hasta', hasta)
+    if (valor === null) siguiente.delete(filtro)
+    else siguiente.set(filtro, valor)
+    return siguiente
+}
 
 // Filtros
 
