@@ -7,16 +7,16 @@ import './Reports.css'
 import ReportChart from '../../components/report-chart/ReportChart.jsx'
 import ReportFilters from './ReportFilters.jsx'
 import ReportTable from './ReportTable.jsx'
+import ReportExport from './ReportExport.jsx'
 import { useMenuDeReportes, useReporte } from '../../hooks/useReportes.js'
-import { fechaCorta, hoy } from '../../utils/calendario.js'
+import { hoy } from '../../utils/calendario.js'
+import { tablaParaExportar } from '../../utils/exportarReporte.js'
 import {
     columnasDelReporte, consultaDelReporte, datosDelGrafico, leerConsultaDeReportes, parametrosAlCambiarDeReporte,
-    periodoPorDefecto, presentacionDe, totalesDelReporte,
+    periodoComoTexto, periodoPorDefecto, presentacionDe, totalesDelReporte,
 } from '../../utils/reportes.js'
 
 const iconoPorGrafico = { barras: ChartColumn, 'barras-horizontales': ChartBar, lineas: ChartLine, pastel: ChartPie }
-
-const periodoComoTexto = (desde, hasta) => (desde === hasta ? `El ${fechaCorta(desde)}` : `Del ${fechaCorta(desde)} al ${fechaCorta(hasta)}`)
 
 // Gráfico, tabla y totales de un reporte ya generado
 function ReportResult({ reporte, respuesta }) {
@@ -30,17 +30,29 @@ function ReportResult({ reporte, respuesta }) {
     }
     const columnas = columnasDelReporte(filas, opciones)
     const grafico = datosDelGrafico(filas, columnas, presentacion.grafico)
-    const { porColumna, aparte } = totalesDelReporte(meta.totales, columnas, opciones)
+    const totales = totalesDelReporte(meta.totales, columnas, opciones)
+    const { porColumna, aparte } = totales
     const conMontos = columnas.some(({ formato }) => formato === 'moneda')
+    const titulo = meta.titulo ?? reporte.titulo
+    // El archivo sale de las mismas columnas y totales que la tabla
+    const crearTabla = () => tablaParaExportar({ titulo, meta, filas, columnas, totales })
 
     return (
         <>
-            <p className='reports-summary' role='status'>
-                {periodoComoTexto(meta.desde, meta.hasta)}
-                {' · '}
-                {filas.length === 1 ? '1 fila' : `${filas.length} filas`}
-                {conMontos && ` · Montos en dólares (${meta.moneda ?? 'USD'})`}
-            </p>
+            <div className='reports-toolbar'>
+                <p className='reports-summary' role='status'>
+                    {periodoComoTexto(meta.desde, meta.hasta)}
+                    {' · '}
+                    {filas.length === 1 ? '1 fila' : `${filas.length} filas`}
+                    {conMontos && ` · Montos en dólares (${meta.moneda ?? 'USD'})`}
+                </p>
+                <ReportExport
+                    clave={reporte.clave}
+                    periodo={{ desde: meta.desde, hasta: meta.hasta }}
+                    crearTabla={crearTabla}
+                    columnaFija={presentacion.columnaFija}
+                />
+            </div>
 
             {aparte.length > 0 && (
                 <dl className='reports-totals' aria-label='Totales generales'>
@@ -56,7 +68,7 @@ function ReportResult({ reporte, respuesta }) {
             {grafico && <ReportChart key={reporte.clave} {...grafico} />}
 
             <ReportTable
-                titulo={meta.titulo ?? reporte.titulo}
+                titulo={titulo}
                 filas={filas}
                 columnas={columnas}
                 totales={porColumna}
