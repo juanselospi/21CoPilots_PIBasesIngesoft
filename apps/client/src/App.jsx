@@ -1,8 +1,9 @@
-import { BrowserRouter, Routes, Route } from 'react-router'
+import { BrowserRouter, Navigate, Routes, Route } from 'react-router'
 import SessionProvider from './context/SessionProvider.jsx'
 import CartProvider from './context/CartProvider.jsx'
 import StoreLayout from './components/store-layout/StoreLayout.jsx'
 import AdminRoute from './components/admin-route/AdminRoute.jsx'
+import AuditorRoute from './components/auditor-route/AuditorRoute.jsx'
 import SessionRoute from './components/session-route/SessionRoute.jsx'
 import ClientRoute from './components/client-route/ClientRoute.jsx'
 import AccessLayout from './components/access-layout/AccessLayout.jsx'
@@ -24,9 +25,11 @@ import Sales from './pages/sales/Sales.jsx'
 import OrderDetail from './pages/orders/OrderDetail.jsx'
 import Settings from './pages/settings/Settings.jsx'
 import Reports from './pages/reports/Reports.jsx'
+import AuditorLog from './pages/audit/AuditorLog.jsx'
 import Access from './pages/access/Access.jsx'
 import ForgotPassword from './pages/access/ForgotPassword.jsx'
 import ResetPassword from './pages/access/ResetPassword.jsx'
+import { AUDITOR_PATH } from './routes.js'
 
 function App() {
   return (
@@ -65,6 +68,12 @@ function App() {
               <Route path='pedidos/:correo/:numCarrito' element={<OrderDetail />} />
               <Route path='reportes' element={<Reports />} />
               <Route path='configuracion' element={<Settings />} />
+            </Route>
+            {/* El auditor solo consulta: la bitácora y los reportes, con sus filtros y su exportación */}
+            <Route path={AUDITOR_PATH} element={<AuditorRoute />}>
+              <Route index element={<Navigate to='bitacora' replace />} />
+              <Route path='bitacora' element={<AuditorLog />} />
+              <Route path='reportes' element={<Reports />} />
             </Route>
           </Routes>
         </CartProvider>

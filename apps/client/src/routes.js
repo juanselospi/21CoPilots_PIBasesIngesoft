@@ -35,3 +35,16 @@ export function adminOrderPath(correo, numCarrito) {
 export function backState(location) {
     return { from: location.pathname + location.search }
 }
+
+// Panel del auditor: solo la bitácora y los reportes, de solo lectura (HU-30)
+export const AUDITOR_PATH = '/auditoria'
+
+// Página del panel donde entra cada rol al iniciar sesión, o null si no tiene panel (el cliente)
+const panelByRole = {
+    administrador: '/admin/productos',
+    auditor: `${AUDITOR_PATH}/bitacora`,
+}
+
+export function panelPath(rol) {
+    return panelByRole[rol] ?? null
+}

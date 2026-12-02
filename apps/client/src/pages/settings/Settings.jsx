@@ -1,19 +1,21 @@
 import { useSearchParams } from 'react-router'
-import { ScrollText, Users } from 'lucide-react'
+import { Eye, ScrollText, Users } from 'lucide-react'
 // Mismo aspecto que la página de productos
 import '../products/Products.css'
 import './Settings.css'
 import { useSesion } from '../../hooks/useSesion.js'
 import AuditLog from './AuditLog.jsx'
-import Employees from './Employees.jsx'
+import Accounts from './Accounts.jsx'
+import { AUDITORS, EMPLOYEES } from './accountKinds.js'
 
 const sections = [
-    { key: 'empleados', label: 'Empleados', Icon: Users, ownerOnly: true, Content: Employees },
+    { key: 'empleados', label: 'Empleados', Icon: Users, ownerOnly: true, Content: Accounts, props: { kind: EMPLOYEES } },
+    { key: 'auditores', label: 'Auditores', Icon: Eye, ownerOnly: true, Content: Accounts, props: { kind: AUDITORS } },
     { key: 'bitacora', label: 'Bitácora', Icon: ScrollText, Content: AuditLog },
 ]
 
 // Pantalla «Configuración» del panel; la pestaña abierta vive en la URL (?seccion=bitacora).
-// Un empleado solo ve la bitácora: no llega a pedir la lista de cuentas, que el servidor
+// Un empleado solo ve la bitácora: no llega a pedir las listas de cuentas, que el servidor
 // le rechazaría y anotaría como acceso denegado.
 function Settings() {
     const { usuario } = useSesion()
@@ -48,7 +50,7 @@ function Settings() {
             )}
 
             <div id='settings-panel' role={available.length > 1 ? 'tabpanel' : undefined} aria-labelledby={available.length > 1 ? `settings-tab-${current.key}` : undefined}>
-                <current.Content />
+                <current.Content key={current.key} {...current.props} />
             </div>
         </main>
     )

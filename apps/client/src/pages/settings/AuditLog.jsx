@@ -93,9 +93,11 @@ function ValueDetail({ value }) {
     )
 }
 
+const DESCRIPTION = 'Quién entró al sistema, cobró, cambió precios, pedidos, existencias o cuentas, y qué valores tenían antes y después.'
+
 // Pestaña «Bitácora» de Configuración (RF-52, HU-28): quién hizo qué, con filtros por categoría,
-// evento, usuario y fechas.
-function AuditLog() {
+// evento, usuario y fechas. Con `asPage` es la página «Bitácora» del panel del auditor, con su propio h1.
+function AuditLog({ asPage = false }) {
     const [searchParams, setSearchParams] = useSearchParams()
     const { categoria, evento, usuario, desde, hasta, pagina } = leerConsultaDeBitacora(searchParams)
 
@@ -111,12 +113,21 @@ function AuditLog() {
 
     return (
         <section className='settings-section'>
-            <div className='settings-section-header'>
-                <div>
-                    <h2>Bitácora</h2>
-                    <p>Quién entró al sistema, cobró, cambió precios, pedidos, existencias o cuentas, y qué valores tenían antes y después.</p>
+            {asPage ? (
+                <section className='products-header'>
+                    <div>
+                        <h1>Bitácora</h1>
+                        <p className='settings-lead'>{DESCRIPTION}</p>
+                    </div>
+                </section>
+            ) : (
+                <div className='settings-section-header'>
+                    <div>
+                        <h2>Bitácora</h2>
+                        <p>{DESCRIPTION}</p>
+                    </div>
                 </div>
-            </div>
+            )}
 
             <div className='settings-filters'>
                 <label>

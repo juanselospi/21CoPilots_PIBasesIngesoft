@@ -22,7 +22,8 @@
   font-size: var(--texto-subtitulo);
 }
 
-.settings-section-header p {
+.settings-section-header p,
+.settings-lead {
   margin: 4px 0 0;
   color: var(--color-texto-suave);
   font-size: var(--texto-pequeno);

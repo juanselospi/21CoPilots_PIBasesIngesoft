@@ -6,10 +6,10 @@ import SignUpForm from './SignUpForm.jsx'
 import { logIn } from '../../api/sesion.js'
 import { useSesion } from '../../hooks/useSesion.js'
 import { useFormulario } from '../../hooks/useFormulario.js'
+import { panelPath } from '../../routes.js'
 import { rutaDeVuelta } from '../../utils/rutaDeVuelta.js'
 import { finDelBloqueo, mensajeDeEspera, minutosRestantes } from '../../utils/esperaDeInicio.js'
 
-const ADMIN_ROLE = 'administrador'
 const SIGN_UP_TAB = 'crear-cuenta'
 const loginFields = {
     correo: { obligatorio: true, tipo: 'correo' },
@@ -113,8 +113,8 @@ function LogInForm({ backTo, onSignUp }) {
         try {
             const usuario = await logIn(correo.trim(), contrasena)
             reloadSession()
-            // El administrador siempre va al panel, el cliente regresa a donde venia (por ejemplo el checkout)
-            navigate(usuario.rol === ADMIN_ROLE ? '/admin/productos' : (backTo ?? '/'), { replace: true })
+            // El administrador y el auditor siempre van a su panel, el cliente regresa a donde venia (por ejemplo el checkout)
+            navigate(panelPath(usuario.rol) ?? backTo ?? '/', { replace: true })
         } catch (logInError) {
             const until = finDelBloqueo(logInError)
             if (until) {
