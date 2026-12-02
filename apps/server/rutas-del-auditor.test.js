@@ -14,11 +14,12 @@ import { manejadorDeErrores } from "./shared/http/manejador-de-errores.js";
 import { EVENTOS } from "./shared/eventos/eventos-de-dominio.js";
 
 // Lo único que el auditor puede usar además de lo público: leer la bitácora
-// y los reportes, y su propia sesión y contraseña.
+// y los reportes (con la lista de familias de su filtro), y su propia sesión y contraseña.
 const PERMITIDAS_AL_AUDITOR = new Set([
   "GET /api/admin/bitacora",
   "GET /api/reportes/",
   "GET /api/reportes/:clave",
+  "GET /api/catalogo/admin/familias",
   "GET /api/admin/sesion",
   "PATCH /api/admin/contrasena",
 ]);
