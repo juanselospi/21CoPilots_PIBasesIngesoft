@@ -13,6 +13,7 @@
  *   sinVentas()                HU-26, reporte 6
  *   matrizClientePorFamilia()  HU-22, reporte 5
  *   pedidosPorEstado()         HU-24, reporte 8 (lee los pedidos, no las ventas)
+ *   bitacoraDePedidos()        HU-25, reporte 10 (lee admin.bitacora)
  *
  * POR IMPLEMENTAR
  *   ventasPorProducto()    RF-44: reportes.v_venta_por_producto
@@ -27,9 +28,13 @@
 // de Costa Rica y "hasta" incluye el día completo. Así el filtro sigue
 // usando el índice por fecha del pedido (ix_pedido_fecha).
 const ZONA_HORARIA_DE_LA_TIENDA = "America/Costa_Rica";
-const EN_EL_PERIODO = `
-      v.fecha >= ($1::date)::timestamp AT TIME ZONE '${ZONA_HORARIA_DE_LA_TIENDA}'
-  AND v.fecha <  ($2::date + 1)::timestamp AT TIME ZONE '${ZONA_HORARIA_DE_LA_TIENDA}'`;
+const enElPeriodo = (columna) => `
+      ${columna} >= ($1::date)::timestamp AT TIME ZONE '${ZONA_HORARIA_DE_LA_TIENDA}'
+  AND ${columna} <  ($2::date + 1)::timestamp AT TIME ZONE '${ZONA_HORARIA_DE_LA_TIENDA}'`;
+const EN_EL_PERIODO = enElPeriodo("v.fecha");
+
+// HU-25: los cambios a un pedido que guarda la bitácora (suscriptor-de-bitacora.js)
+const EVENTOS_DE_PEDIDOS_MODIFICADOS = Object.freeze(["pedido_modificado", "estado_pedido_cambiado", "pedido_cancelado"]);
 
 // HU-26: «Top 10 por unidades y Top 10 por monto», salvo que se pida otro Top
 const TOP_DE_MAS_VENDIDOS = 10;
@@ -547,6 +552,70 @@ export class ReportesRepository {
         cantidadDePedidos: Number(total_pedidos),
         pedidosPagados: Number(total_pagados),
         montoTotal: redondear(total_monto),
+      },
+    };
+  }
+
+  /**
+   * HU-25: cada cambio que una cuenta de administrador (el propietario o un
+   * empleado) le hizo a un pedido en el período, del más nuevo al más viejo:
+   * líneas editadas, cambios de estado y cancelaciones, con el valor anterior
+   * y el nuevo tal como quedaron en la bitácora. Los cambios que hizo el
+   * cliente (confirmar que le llegó) no salen.
+   *
+   * Al cancelar se guardan dos registros: el cambio de estado y la
+   * cancelación, que además trae lo repuesto y el crédito. Sale solo la
+   * cancelación, para no contar el mismo cambio dos veces.
+   * @returns `{ filas, totales }`; sin cambios, `totales` es null
+   */
+  async bitacoraDePedidos({ desde, hasta, usuario = null }) {
+    const { rows } = await this.#pool.query(
+      `SELECT b.fecha,
+              regexp_replace(b.entidad_id, '^.*/', '')    AS num_carrito,
+              regexp_replace(b.entidad_id, '/[^/]*$', '') AS correo_cliente,
+              u.nombre                                    AS nombre_usuario,
+              b.correo_usuario,
+              b.evento,
+              b.valor_anterior,
+              b.valor_nuevo
+         FROM admin.bitacora b
+         JOIN admin.administrador a ON a.correo_usuario = b.correo_usuario
+         JOIN usuarios.usuario u    ON u.correo = b.correo_usuario
+        WHERE b.categoria = 'pedido'
+          AND b.evento = ANY ($4::text[])
+          AND b.entidad = 'pedido'
+          AND ${enElPeriodo("b.fecha")}
+          AND ($3::text IS NULL OR b.correo_usuario = $3)
+          AND NOT (b.evento = 'estado_pedido_cambiado'
+                   AND b.valor_nuevo ->> 'estado' = 'cancelado'
+                   AND EXISTS (SELECT 1
+                                 FROM admin.bitacora c
+                                WHERE c.entidad = 'pedido'
+                                  AND c.entidad_id = b.entidad_id
+                                  AND c.evento = 'pedido_cancelado'))
+        ORDER BY b.fecha DESC, b.id DESC`,
+      [desde, hasta, usuario, EVENTOS_DE_PEDIDOS_MODIFICADOS]
+    );
+    if (rows.length === 0) return { filas: [], totales: null };
+
+    // Las filas ya son todas las del período: los distintos se cuentan sobre ellas
+    const distintos = (campo) => new Set(rows.map((fila) => fila[campo])).size;
+    return {
+      // El orden de los campos es el de las columnas en la pantalla
+      filas: rows.map((fila) => ({
+        fecha: fila.fecha,
+        numeroDePedido: fila.num_carrito,
+        correoDelCliente: fila.correo_cliente,
+        usuario: fila.nombre_usuario,
+        correoDelUsuario: fila.correo_usuario,
+        cambio: fila.evento,
+        valorAnterior: fila.valor_anterior,
+        valorNuevo: fila.valor_nuevo,
+      })),
+      totales: {
+        cambios: rows.length,
+        pedidosModificados: new Set(rows.map((fila) => `${fila.correo_cliente}/${fila.num_carrito}`)).size,
+        usuarios: distintos("correo_usuario"),
       },
     };
   }
