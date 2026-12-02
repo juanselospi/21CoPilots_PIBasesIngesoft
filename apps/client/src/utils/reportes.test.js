@@ -120,7 +120,7 @@ test('la matriz abre un objeto de montos en una columna por familia', () => {
 
     const { porColumna, aparte } = totalesDelReporte({ familias: { Legos: 10 }, total: 17, clientes: 2 }, columnas)
     assert.deepEqual(porColumna, { 'familias.Legos': 10, total: 17 })
-    assert.deepEqual(aparte, [{ clave: 'clientes', etiqueta: 'Clientes', texto: '2' }])
+    assert.deepEqual(aparte, [{ clave: 'clientes', etiqueta: 'Clientes', texto: '2', valor: 2, formato: 'numero' }])
 })
 
 test('en la matriz el nombre del cliente va primero y despues su correo, aunque el servidor los mande al reves', () => {

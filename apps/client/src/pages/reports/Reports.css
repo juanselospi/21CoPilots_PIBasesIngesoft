@@ -131,6 +131,44 @@
   margin-top: 22px;
 }
 
+/* El resumen del reporte a la izquierda y la exportación a la derecha; bajan de línea si no caben */
+.reports-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.reports-export {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.reports-export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.reports-export-actions .products-button {
+  padding: 8px 14px;
+}
+
+.reports-export-actions .products-button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.reports-export-error {
+  margin: 0;
+  color: var(--estado-error-texto);
+  font-size: var(--texto-etiqueta);
+  font-weight: 600;
+}
+
 .reports-summary {
   margin: 0;
   color: var(--color-texto-suave);
@@ -252,6 +290,17 @@
   }
 
   .reports-filter-actions .products-button {
+    flex: 1;
+  }
+
+  /* En el celular los dos botones de exportar ocupan la fila */
+  .reports-export,
+  .reports-export-actions {
+    flex: 1 1 100%;
+    align-items: stretch;
+  }
+
+  .reports-export-actions .products-button {
     flex: 1;
   }
 }

@@ -104,6 +104,9 @@ export const presentacionDe = (clave) => PRESENTACIONES[clave] ?? {}
 const esFechaReal = (valor) => FECHA.test(valor) && !Number.isNaN(new Date(`${valor}T00:00:00Z`).getTime())
     && new Date(`${valor}T00:00:00Z`).toISOString().slice(0, 10) === valor
 
+// «Del 1 nov 2026 al 30 nov 2026», o «El 3 nov 2026» si es un solo día
+export const periodoComoTexto = (desde, hasta) => (desde === hasta ? `El ${fechaCorta(desde)}` : `Del ${fechaCorta(desde)} al ${fechaCorta(hasta)}`)
+
 // Del primer día del mes hasta hoy
 export const periodoPorDefecto = (hoy) => ({ desde: `${hoy.slice(0, 7)}-01`, hasta: hoy })
 
@@ -335,11 +338,11 @@ export function totalesDelReporte(totales, columnas, { formatos = {}, ...opcione
     const raices = new Set(columnas.map(({ ruta }) => ruta[0]))
     const aparte = Object.entries(totales)
         .filter(([campo, valor]) => !raices.has(campo) && (valor === null || typeof valor !== 'object'))
-        .map(([campo, valor]) => ({
-            clave: campo,
-            etiqueta: etiquetaDeCampo(campo),
-            texto: formatearValor(valor, formatos[campo] ?? formatoDeColumna(campo, [valor], opciones)),
-        }))
+        .map(([campo, valor]) => {
+            const formato = formatos[campo] ?? formatoDeColumna(campo, [valor], opciones)
+            // `valor` y `formato` son para la exportación, que guarda el número y no el texto
+            return { clave: campo, etiqueta: etiquetaDeCampo(campo), texto: formatearValor(valor, formato), valor, formato }
+        })
     return { porColumna: Object.keys(porColumna).length > 0 ? porColumna : null, aparte }
 }
 
