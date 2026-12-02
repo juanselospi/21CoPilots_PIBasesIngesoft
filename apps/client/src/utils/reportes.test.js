@@ -229,3 +229,24 @@ test('abrir una familia la pone como filtro con el período que se ve, y volver 
 
     assert.equal(parametrosParaAbrir(abierta, 'familia', null, periodo).toString(), 'reporte=margen-por-familia&desde=2026-09-01&hasta=2026-11-30')
 })
+
+test('las ventas de una familia se abren por producto en el pastel', () => {
+    const familia = presentacionDe('ventas-por-familia')
+    const porProducto = [
+        { producto: 'Booster de Pokémon', sku: 'PKM-001', unidadesVendidas: 10, montoVendido: 300, participacionEnLaFamilia: 75 },
+        { producto: 'Mazo inicial', sku: 'PKM-002', unidadesVendidas: 2, montoVendido: 100, participacionEnLaFamilia: 25 },
+    ]
+    const abierta = presentacionParaFilas(familia, porProducto)
+    assert.equal(abierta.grafico.tipo, 'pastel')
+    assert.equal(abierta.grafico.titulo, 'Participación de cada producto en las ventas de la familia')
+
+    const columnas = columnasDelReporte(porProducto, abierta)
+    assert.equal(columnas.find(({ clave }) => clave === 'participacionEnLaFamilia').formato, 'porcentaje')
+    const grafico = datosDelGrafico(porProducto, columnas, abierta.grafico)
+    assert.deepEqual(grafico.etiquetas, ['Booster de Pokémon', 'Mazo inicial'])
+    assert.deepEqual(grafico.series[0].valores, [300, 100])
+
+    // La participación de la familia en el período va aparte, como porcentaje
+    const { aparte } = totalesDelReporte({ montoVendido: 400, participacionEnLaFamilia: 100, participacionDeLaFamiliaEnElPeriodo: 17.5 }, columnas)
+    assert.deepEqual(aparte.map(({ etiqueta, texto }) => [etiqueta, sinEspacios(texto)]), [['Participación de la familia en el período', '17,5 %']])
+})

@@ -74,11 +74,52 @@ test("HU-19 en la base: montos y unidades son sumas directas y la participación
   assert.equal(centavos(totales.participacion), 10000, "la participación suma exactamente 100");
   assert.equal(centavos(totales.montoVendido), total);
 
-  // Con una familia, su participación sigue siendo sobre todo el período
-  const [segunda] = filas.slice(1);
-  const sola = await repositorio.ventasPorFamilia({ ...PERIODO_CON_VENTAS, familia: segunda.familia });
-  assert.deepEqual(sola.filas, [segunda]);
-  assert.equal(sola.totales.participacion, segunda.participacion);
+});
+
+test("HU-19 en la base: una familia se abre por producto y sus productos suman lo mismo que ella", async (t) => {
+  const pool = await conectarALaBase(t);
+  if (!pool) return;
+
+  const repositorio = new ReportesRepository({ pool });
+  const { filas: familias } = await repositorio.ventasPorFamilia(PERIODO_CON_VENTAS);
+  // La de más productos, para que el reparto tenga sentido
+  const { rows: [{ familia }] } = await pool.query(
+    `SELECT familia FROM reportes.v_lineas_venta
+      WHERE (fecha AT TIME ZONE 'America/Costa_Rica')::date BETWEEN $1::date AND $2::date
+      GROUP BY 1 ORDER BY count(DISTINCT sku) DESC, 1 LIMIT 1`,
+    [PERIODO_CON_VENTAS.desde, PERIODO_CON_VENTAS.hasta]
+  );
+  const deLaFamilia = familias.find((fila) => fila.familia === familia);
+
+  const { rows } = await pool.query(
+    `SELECT sku, sum(cantidad) AS unidades, sum(venta) AS monto
+       FROM reportes.v_lineas_venta
+      WHERE (fecha AT TIME ZONE 'America/Costa_Rica')::date BETWEEN $1::date AND $2::date
+        AND familia = $3
+      GROUP BY 1`,
+    [PERIODO_CON_VENTAS.desde, PERIODO_CON_VENTAS.hasta, familia]
+  );
+  const esperado = new Map(rows.map((fila) => [fila.sku, fila]));
+
+  const { filas, totales } = await repositorio.ventasPorFamilia({ ...PERIODO_CON_VENTAS, familia });
+  assert.ok(filas.length > 1, "más de un producto");
+  assert.equal(filas.length, esperado.size);
+  for (const fila of filas) {
+    const otra = esperado.get(fila.sku);
+    assert.ok(fila.producto, `nombre de ${fila.sku}`);
+    assert.equal(centavos(fila.montoVendido), centavos(otra.monto), `monto de ${fila.sku}`);
+    assert.equal(fila.unidadesVendidas, Number(otra.unidades), `unidades de ${fila.sku}`);
+  }
+  assert.ok(filas.every((fila, i) => i === 0 || filas[i - 1].montoVendido >= fila.montoVendido), "de mayor a menor");
+  assert.equal(filas.reduce((suma, fila) => suma + centavos(fila.montoVendido), 0), centavos(deLaFamilia.montoVendido));
+
+  // Los totales son los de la familia: dentro de ella suman 100 y en el período, lo de su fila
+  assert.deepEqual(totales, {
+    unidadesVendidas: deLaFamilia.unidadesVendidas,
+    montoVendido: deLaFamilia.montoVendido,
+    participacionEnLaFamilia: 100,
+    participacionDeLaFamiliaEnElPeriodo: deLaFamilia.participacion,
+  });
 });
 
 test("HU-19 en la base: un producto que cambia de familia después de venderse sigue contando en la que tenía", async (t) => {
