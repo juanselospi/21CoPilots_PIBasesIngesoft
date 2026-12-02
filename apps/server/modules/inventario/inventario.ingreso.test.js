@@ -117,3 +117,22 @@ test("informa todos los campos que faltan a la vez", () => {
   assert.deepEqual(camposConProblemas({ sku: "LEG-001", cantidad: 1, costoUnitario: "  " }), ["costoUnitario"]);
   assert.deepEqual(camposConProblemas({ sku: "LEG-001", cantidad: 1, costoUnitario: -1 }), ["costoUnitario"]);
 });
+
+test("PB-33: las existencias iniciales entran como ingreso con su costo y motivo, sin publicar ni cambiar el costo", async () => {
+  const { servicio, productos, movimientos, eventos } = crearServicio();
+
+  const movimiento = await servicio.registrarExistenciasIniciales(
+    {},
+    { sku: "LEG-001", cantidad: 5, costoUnitario: 80, responsable: "admin@dchobbies.test" }
+  );
+
+  assert.equal(movimiento.existenciasResultantes, 8);
+  assert.equal(movimientos[0].tipo, "ingreso");
+  assert.equal(movimientos[0].motivo, "Existencias iniciales");
+  assert.equal(movimientos[0].costoUnitario, 80);
+  assert.equal(movimientos[0].correoAdministrador, "admin@dchobbies.test");
+  // El costo del producto ya es el que se guardó al crearlo
+  assert.equal(productos.get("LEG-001").item, 100);
+  // Lo publica quien abrió la transacción, después de confirmar
+  assert.deepEqual(eventos, []);
+});
