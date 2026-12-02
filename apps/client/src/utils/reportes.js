@@ -8,7 +8,7 @@
 import { priceFormat } from '../components/product-card/productFormat.js'
 import { dateTimeFormat } from '../pages/merchandise/merchandiseFormat.js'
 import { fechaCorta, tituloDelMes } from './calendario.js'
-import { detalleDelValor } from './bitacora.js'
+import { EVENTOS, detalleDelValor } from './bitacora.js'
 import { ESTADOS } from './pedidosAdmin.js'
 
 // Igual que el servidor (validar-consulta-de-reporte.js)
@@ -28,6 +28,7 @@ export const FILTROS = {
     familia: { etiqueta: 'Familia', control: 'familia' },
     producto: { etiqueta: 'Producto', control: 'texto', placeholder: 'Código, como LEG-001' },
     cliente: { etiqueta: 'Cliente', control: 'texto', tipo: 'email', placeholder: 'Correo del cliente' },
+    usuario: { etiqueta: 'Usuario', control: 'texto', tipo: 'email', placeholder: 'Correo del administrador o empleado' },
     top: { etiqueta: 'Top', control: 'numero', placeholder: 'Todos' },
     agrupacion: { etiqueta: 'Agrupar', control: 'agrupacion' },
 }
@@ -95,7 +96,9 @@ export const PRESENTACIONES = {
         formatos: { estado: 'estado-pedido' },
     },
     'bitacora-de-pedidos': {
-        descripcion: 'Pedidos modificados por un administrador: quién, cuándo y qué cambió.',
+        descripcion: 'Cada cambio que un administrador o empleado le hizo a un pedido: quién, cuándo y qué cambió (líneas, estado y cancelación), con el valor anterior y el nuevo.',
+        // El cambio llega como el evento de la bitácora; los valores son objetos, aunque solo traigan números
+        formatos: { cambio: 'evento-bitacora', valorAnterior: 'detalle', valorNuevo: 'detalle' },
     },
     'productos-mas-vendidos': {
         descripcion: 'Los diez más vendidos por unidades y los diez más vendidos por monto, con su lugar en cada lista.',
@@ -174,6 +177,9 @@ export function validarFiltrosDeReporte(valores, filtros = []) {
     const leer = (filtro) => String(valores[filtro] ?? '').trim()
     if (filtros.includes('cliente') && leer('cliente') && !CORREO.test(leer('cliente'))) {
         errores.cliente = 'Escriba el correo del cliente, como ana@correo.com.'
+    }
+    if (filtros.includes('usuario') && leer('usuario') && !CORREO.test(leer('usuario'))) {
+        errores.usuario = 'Escriba el correo del usuario, como empleado@correo.com.'
     }
     if (filtros.includes('top') && leer('top')) {
         const top = Number(leer('top'))
@@ -288,6 +294,7 @@ const FORMATOS = {
     'periodo-mes': (valor) => tituloDelMes(valor),
     'si-no': (valor) => (valor ? 'Sí' : 'No'),
     'estado-pedido': (valor) => ESTADOS[valor] ?? String(valor),
+    'evento-bitacora': (valor) => EVENTOS[valor] ?? String(valor),
     detalle: (valor) => detalleDelValor(valor).map(({ etiqueta, texto }) => `${etiqueta}: ${texto}`).join(' · ') || '—',
     texto: (valor) => (Array.isArray(valor) ? valor.join(', ') : String(valor)),
 }
@@ -341,7 +348,8 @@ export function columnasDelReporte(filas, { formatoNumerico, agrupacion, formato
     const columnas = campos.flatMap((campo) => {
         const valores = filas.map((fila) => fila[campo])
         const conValor = valores.filter((valor) => valor !== null && valor !== undefined)
-        if (conValor.length > 0 && conValor.every(esObjetoDeNumeros)) {
+        // Un formato que pide la presentación gana: la bitácora trae objetos que no se abren en columnas
+        if (!formatos[campo] && conValor.length > 0 && conValor.every(esObjetoDeNumeros)) {
             const llaves = []
             for (const valor of conValor) for (const llave of Object.keys(valor)) if (!llaves.includes(llave)) llaves.push(llave)
             const formato = formatoPorNombre(campo, formatoNumerico ?? 'numero')
