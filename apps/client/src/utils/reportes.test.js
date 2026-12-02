@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
     columnasDelReporte, consultaDelReporte, datosDelGrafico, etiquetaDeCampo, formatearEje, formatearValor, leerConsultaDeReportes,
-    parametrosAlCambiarDeReporte, periodoPorDefecto, presentacionDe, totalesDelReporte, validarFiltrosDeReporte, valorDeCelda,
+    parametrosAlCambiarDeReporte, parametrosParaAbrir, periodoPorDefecto, presentacionDe, presentacionParaFilas, totalesDelReporte,
+    validarFiltrosDeReporte, valorDeCelda,
 } from './reportes.js'
 
 const MENU = [
@@ -194,4 +195,37 @@ test('en pedidos por estado el estado se lee como en el panel, en la tabla y en 
     assert.equal(formatearValor(null, 'numero'), '—')
     assert.deepEqual(grafico.etiquetas, ['En tránsito', 'Entregado'])
     assert.deepEqual(grafico.series, [{ nombre: 'Cantidad de pedidos', valores: [4, 169] }])
+})
+
+test('el margen por familia se abre por producto y el gráfico lo dice', () => {
+    const margen = presentacionDe('margen-por-familia')
+    const porFamilia = [{ familia: 'Legos', venta: 100, margenObtenido: 30, margenConfigurado: 30 }]
+    const porProducto = [{ producto: 'Halcón Milenario', sku: 'LEG-001', venta: 100, margenObtenido: 30, margenConfigurado: 30 }]
+
+    assert.equal(presentacionParaFilas(margen, porFamilia), margen)
+    const abierta = presentacionParaFilas(margen, porProducto)
+    assert.equal(abierta.grafico.titulo, 'Margen obtenido y configurado por producto')
+    assert.equal(abierta.grafico.maximo, 10)
+    assert.deepEqual(abierta.grafico.series, margen.grafico.series)
+
+    // En el gráfico por producto la etiqueta es el nombre del producto y las barras, los dos márgenes
+    const columnas = columnasDelReporte(porProducto, abierta)
+    const grafico = datosDelGrafico(porProducto, columnas, abierta.grafico)
+    assert.deepEqual(grafico.etiquetas, ['Halcón Milenario'])
+    assert.deepEqual(grafico.series.map(({ nombre }) => nombre), ['Margen obtenido', 'Margen configurado'])
+
+    // Un reporte que no se abre queda igual
+    const cliente = presentacionDe('ventas-por-cliente')
+    assert.equal(presentacionParaFilas(cliente, porProducto), cliente)
+})
+
+test('abrir una familia la pone como filtro con el período que se ve, y volver la quita', () => {
+    const actuales = new URLSearchParams('reporte=margen-por-familia')
+    const periodo = { desde: '2026-09-01', hasta: '2026-11-30' }
+
+    const abierta = parametrosParaAbrir(actuales, 'familia', 'Video Juegos', periodo)
+    assert.equal(abierta.toString(), 'reporte=margen-por-familia&desde=2026-09-01&hasta=2026-11-30&familia=Video+Juegos')
+    assert.equal(actuales.toString(), 'reporte=margen-por-familia')
+
+    assert.equal(parametrosParaAbrir(abierta, 'familia', null, periodo).toString(), 'reporte=margen-por-familia&desde=2026-09-01&hasta=2026-11-30')
 })

@@ -131,6 +131,51 @@
   margin-top: 22px;
 }
 
+/* Una fila abierta (una familia por producto): el camino de vuelta y lo que se está viendo */
+.reports-opened {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--texto-pequeno);
+}
+
+.reports-opened a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-enlace);
+  font-weight: 600;
+}
+
+.reports-opened span {
+  color: var(--color-texto-suave);
+}
+
+.reports-opened strong {
+  color: var(--color-titulo);
+}
+
+/* El valor de una celda que abre la fila */
+.reports-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-enlace);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.reports-open:hover {
+  text-decoration: underline;
+}
+
+.reports-open:focus-visible {
+  outline: 2px solid var(--color-enlace);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
 /* El resumen del reporte a la izquierda y la exportación a la derecha; bajan de línea si no caben */
 .reports-toolbar {
   display: flex;

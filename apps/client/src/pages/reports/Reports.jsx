@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { ChartColumn, ChartBar, ChartLine, ChartPie, Table2 } from 'lucide-react'
+import { ChartColumn, ChartBar, ChartLine, ChartPie, ChevronLeft, Table2 } from 'lucide-react'
 // Mismo aspecto que la página de productos
 import '../products/Products.css'
 import './Reports.css'
@@ -13,15 +13,15 @@ import { hoy } from '../../utils/calendario.js'
 import { tablaParaExportar } from '../../utils/exportarReporte.js'
 import {
     columnasDelReporte, consultaDelReporte, datosDelGrafico, leerConsultaDeReportes, parametrosAlCambiarDeReporte,
-    periodoComoTexto, periodoPorDefecto, presentacionDe, totalesDelReporte,
+    parametrosParaAbrir, periodoComoTexto, periodoPorDefecto, presentacionDe, presentacionParaFilas, totalesDelReporte,
 } from '../../utils/reportes.js'
 
 const iconoPorGrafico = { barras: ChartColumn, 'barras-horizontales': ChartBar, lineas: ChartLine, pastel: ChartPie }
 
 // Gráfico, tabla y totales de un reporte ya generado
-function ReportResult({ reporte, respuesta }) {
+function ReportResult({ reporte, respuesta, searchParams }) {
     const { datos: filas, meta } = respuesta
-    const presentacion = presentacionDe(reporte.clave)
+    const presentacion = presentacionParaFilas(presentacionDe(reporte.clave), filas)
     const opciones = {
         formatoNumerico: presentacion.formatoNumerico,
         formatos: presentacion.formatos,
@@ -37,8 +37,25 @@ function ReportResult({ reporte, respuesta }) {
     // El archivo sale de las mismas columnas y totales que la tabla
     const crearTabla = () => tablaParaExportar({ titulo, meta, filas, columnas, totales })
 
+    // Abrir una fila (una familia por producto) es filtrar el reporte por su valor
+    const { abrir } = presentacion
+    const periodo = { desde: meta.desde, hasta: meta.hasta }
+    const enlaceParaAbrir = (valor) => parametrosParaAbrir(searchParams, abrir.filtro, valor, periodo).toString()
+    const abierta = abrir ? meta.filtros?.[abrir.filtro] : null
+
     return (
         <>
+            {abierta && (
+                <div className='reports-opened'>
+                    <Link to={{ search: enlaceParaAbrir(null) }}>
+                        <ChevronLeft size={16} aria-hidden='true' />
+                        {abrir.volver}
+                    </Link>
+                    <span aria-hidden='true'>/</span>
+                    <strong>{abrir.abierta(abierta)}</strong>
+                </div>
+            )}
+
             <div className='reports-toolbar'>
                 <p className='reports-summary' role='status'>
                     {periodoComoTexto(meta.desde, meta.hasta)}
@@ -73,13 +90,14 @@ function ReportResult({ reporte, respuesta }) {
                 columnas={columnas}
                 totales={porColumna}
                 columnaFija={presentacion.columnaFija}
+                abrir={abrir && { columna: abrir.columna, accion: abrir.accion, enlace: enlaceParaAbrir }}
             />
         </>
     )
 }
 
 // Lo que se ve del reporte abierto según cómo va la consulta
-function ReportBody({ reporte, resultado, filtered }) {
+function ReportBody({ reporte, resultado, filtered, searchParams }) {
     if (resultado.cargando) return <p className='products-status' role='status'>Generando el reporte…</p>
     if (resultado.error) {
         return (
@@ -99,7 +117,7 @@ function ReportBody({ reporte, resultado, filtered }) {
             </section>
         )
     }
-    return <ReportResult reporte={reporte} respuesta={resultado.datos} />
+    return <ReportResult reporte={reporte} respuesta={resultado.datos} searchParams={searchParams} />
 }
 
 // Pantalla «Reportes» del panel (HU-18 a HU-26): el menú de reportes que ofrece el servidor y,
@@ -176,7 +194,7 @@ function Reports() {
 
                                 <ReportFilters key={`${reporte.clave}?${searchParams}`} reporte={reporte} valores={valores} onSubmit={aplicar} />
 
-                                <ReportBody reporte={reporte} resultado={resultado} filtered={filtered} />
+                                <ReportBody reporte={reporte} resultado={resultado} filtered={filtered} searchParams={searchParams} />
                             </>
                         ) : (
                             <section className='products-empty'>
