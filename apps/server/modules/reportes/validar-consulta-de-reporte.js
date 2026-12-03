@@ -19,6 +19,7 @@ export const FILTROS = Object.freeze({
   top: "top",
   agrupacion: "agrupacion",
   canal: "canal",
+  usuario: "usuario",
 });
 
 // "2026-02-30" pasa el patrón pero no existe; así se descarta
@@ -72,6 +73,13 @@ export function validarConsultaDeReporte(consulta = {}, filtrosDelReporte = []) 
     const cliente = leer("cliente")?.toLowerCase() ?? null;
     if (cliente !== null && !CORREO.test(cliente)) validacion.anotar("cliente", "El cliente se indica con su correo.");
     filtros.cliente = cliente;
+  }
+
+  // HU-25: la cuenta del administrador o empleado que hizo los cambios
+  if (acepta(FILTROS.usuario)) {
+    const usuario = leer("usuario")?.toLowerCase() ?? null;
+    if (usuario !== null && !CORREO.test(usuario)) validacion.anotar("usuario", "El usuario se indica con su correo.");
+    filtros.usuario = usuario;
   }
 
   if (acepta(FILTROS.top)) {

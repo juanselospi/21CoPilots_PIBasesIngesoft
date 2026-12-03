@@ -250,3 +250,53 @@ test('las ventas de una familia se abren por producto en el pastel', () => {
     const { aparte } = totalesDelReporte({ montoVendido: 400, participacionEnLaFamilia: 100, participacionDeLaFamiliaEnElPeriodo: 17.5 }, columnas)
     assert.deepEqual(aparte.map(({ etiqueta, texto }) => [etiqueta, sinEspacios(texto)]), [['Participación de la familia en el período', '17,5 %']])
 })
+
+test('la bitácora de pedidos se filtra por el correo del usuario', () => {
+    const periodo = { desde: '2026-11-01', hasta: '2026-11-30' }
+    assert.deepEqual(Object.keys(validarFiltrosDeReporte({ ...periodo, usuario: 'empleado' }, ['usuario'])), ['usuario'])
+    assert.deepEqual(validarFiltrosDeReporte({ ...periodo, usuario: 'empleado@correo.test' }, ['usuario']), {})
+    assert.deepEqual(
+        consultaDelReporte({ ...periodo, usuario: ' empleado@correo.test ' }, ['usuario']),
+        { ...periodo, usuario: 'empleado@correo.test' },
+    )
+})
+
+test('en la bitácora de pedidos cada cambio dice quién, cuándo, qué cambió y sus valores', () => {
+    const filas = [
+        {
+            fecha: '2026-11-23T19:49:15.000Z', numeroDePedido: '7', correoDelCliente: 'ana@correo.test',
+            usuario: 'Empleado', correoDelUsuario: 'empleado@correo.test', cambio: 'pedido_cancelado',
+            valorAnterior: { estado: 'procesado' },
+            valorNuevo: { estado: 'cancelado', unidadesRepuestas: [{ sku: 'FUN-002', cantidad: 2 }], creditoOtorgado: 0 },
+        },
+        // Quitar una línea deja solo el crédito como valor nuevo: no se abre en columnas aunque sea un número
+        {
+            fecha: '2026-11-20T15:00:00.000Z', numeroDePedido: '4', correoDelCliente: 'luis@correo.test',
+            usuario: 'Empleado', correoDelUsuario: 'empleado@correo.test', cambio: 'pedido_modificado',
+            valorAnterior: { sku: 'LIQ-001', cantidad: 4, precioUnitario: 2.16 },
+            valorNuevo: { creditoOtorgado: 8.64 },
+        },
+    ]
+    const presentacion = presentacionDe('bitacora-de-pedidos')
+
+    const columnas = columnasDelReporte(filas, presentacion)
+
+    assert.deepEqual(columnas.map(({ etiqueta }) => etiqueta), [
+        'Fecha', 'Número de pedido', 'Correo del cliente', 'Usuario', 'Correo del usuario', 'Cambio', 'Valor anterior', 'Valor nuevo',
+    ])
+    assert.deepEqual(columnas.map(({ formato }) => formato), [
+        'fecha-hora', 'texto', 'texto', 'texto', 'texto', 'evento-bitacora', 'detalle', 'detalle',
+    ])
+    const celda = (fila, clave) => sinEspacios(formatearValor(fila[clave], columnas.find((columna) => columna.clave === clave).formato))
+    assert.equal(celda(filas[0], 'cambio'), 'Pedido cancelado')
+    assert.equal(celda(filas[0], 'valorAnterior'), 'Estado: Procesado')
+    assert.equal(celda(filas[0], 'valorNuevo'), 'Estado: Cancelado · Unidades repuestas: 2 × FUN-002 · Crédito a favor: $0,00')
+    assert.equal(celda(filas[1], 'cambio'), 'Pedido modificado')
+    assert.equal(celda(filas[1], 'valorAnterior'), 'Código: LIQ-001 · Cantidad: 4 · Precio unitario: $2,16')
+    assert.equal(celda(filas[1], 'valorNuevo'), 'Crédito a favor: $8,64')
+
+    // Los totales no tienen columna: salen aparte
+    const { porColumna, aparte } = totalesDelReporte({ cambios: 2, pedidosModificados: 2, usuarios: 1 }, columnas, presentacion)
+    assert.equal(porColumna, null)
+    assert.deepEqual(aparte.map(({ etiqueta, texto }) => [etiqueta, texto]), [['Cambios', '2'], ['Pedidos modificados', '2'], ['Usuarios', '1']])
+})
