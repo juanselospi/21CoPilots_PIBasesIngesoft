@@ -2,7 +2,8 @@
 
 **Proyecto:** DC Hobbies Cultura Geek Online · **Equipo:** Twenty One CoPilots
 **Fuente de verdad:** las migraciones de `database/migraciones/`. El DDL completo se
-genera con `npm run db:dump` en `database/schema.sql`.
+genera con `npm run db:dump` en `database/schema.sql`, y las vistas de los reportes con
+sus funciones y triggers, con `npm run db:dump:reportes` en `database/reportes.sql`.
 **Documentos relacionados:** criterios de diseño en [`arquitectura.md`](arquitectura.md)
 § 9; diagrama EER actualizado en [`EER 21 CoPilots.drawio.xml`](EER%2021%20CoPilots.drawio.xml);
 EER y mapeo del Sprint 0 al final de `documentos/requerimientos/sprint_0.pdf`.
@@ -21,16 +22,16 @@ escribe en su esquema; las llaves foráneas entre esquemas sí se permiten.
 | Esquema | Tablas | Migración |
 |---|---|---|
 | `usuarios` | `usuario`, `sesion`, `recuperacion` | `002_usuarios.sql`, `021_recuperacion_de_contrasena.sql` |
-| `admin` | `administrador`, `bitacora` | `003_admin.sql`, `015_bitacora.sql`, `016_empleados.sql` |
-| `clientes` | `cliente`, `cliente_telefono`, `credito` | `004_clientes.sql`, `014_pedidos_y_terminos.sql`, `017_creditos.sql`, `020_cliente_sin_cuenta.sql` |
-| `catalogo` | `familia`, `producto` | `005_catalogo.sql`, `011_familias.sql`, `012_estado_producto.sql` |
+| `admin` | `administrador`, `bitacora`, `auditor` | `003_admin.sql`, `015_bitacora.sql`, `016_empleados.sql`, `026_bitacora_auditoria.sql`, `027_auditor.sql` |
+| `clientes` | `cliente`, `cliente_telefono`, `credito` | `004_clientes.sql`, `014_pedidos_y_terminos.sql`, `017_creditos.sql`, `020_cliente_sin_cuenta.sql`, `027_auditor.sql` |
+| `catalogo` | `familia`, `producto` | `005_catalogo.sql`, `011_familias.sql`, `012_estado_producto.sql`, `023_producto_eliminado.sql`, `025_existencia_minima.sql` |
 | `inventario` | `producto_administra` | `006_inventario.sql`, `013_inventario.sql` |
-| `pedidos` | `carrito`, `agrega`, `oferta`, `pedido`, `historial_estado`, `tarifa_envio` | `007_pedidos.sql`, `010_alinear_eer.sql`, `014_pedidos_y_terminos.sql`, `018_tarifas_de_envio.sql`, `022_telefono_del_destinatario.sql` |
-| `pagos` | `pago` | `008_pagos_facturacion.sql`, `017_creditos.sql` |
+| `pedidos` | `carrito`, `agrega`, `oferta`, `pedido`, `historial_estado`, `tarifa_envio` | `007_pedidos.sql`, `010_alinear_eer.sql`, `014_pedidos_y_terminos.sql`, `018_tarifas_de_envio.sql`, `022_telefono_del_destinatario.sql`, `024_integridad_historica.sql` |
+| `pagos` | `pago` | `008_pagos_facturacion.sql`, `017_creditos.sql`, `028_confirmacion_de_pagos.sql` |
 | `facturacion` | `factura`, `emisor` | `008_pagos_facturacion.sql`, `019_emisor_de_facturas.sql` |
-| `reportes` | vistas `v_estado_pedido`, `v_venta_por_producto`, `v_existencias`, `v_pedidos_por_cliente`, `v_registro_mercancia`, `v_saldo_credito` | `009_reportes.sql`, `011_familias.sql`, `013_inventario.sql`, `017_creditos.sql` |
+| `reportes` | vistas `v_estado_pedido`, `v_lineas_venta`, `v_venta_por_producto`, `v_existencias`, `v_pedidos_por_cliente`, `v_registro_mercancia`, `v_saldo_credito` | `009_reportes.sql`, `011_familias.sql`, `013_inventario.sql`, `017_creditos.sql`, `023_producto_eliminado.sql`, `025_existencia_minima.sql`, `029_vista_lineas_venta.sql` |
 
-En total son 20 tablas y 6 vistas, en 22 migraciones. `001_esquemas_y_utilidades.sql`
+En total son 21 tablas y 7 vistas, en 29 migraciones. `001_esquemas_y_utilidades.sql`
 crea los esquemas y las funciones de los triggers técnicos. `public.esquema_version`
 es del script de migraciones, no del modelo, y no aparece en `schema.sql`.
 

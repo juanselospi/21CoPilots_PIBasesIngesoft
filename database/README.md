@@ -180,8 +180,9 @@ database/
 ├── semillas/
 │   └── demo/                      usuarios, productos, mercancía, ofertas y pedidos de prueba
 ├── pruebas/                       pruebas SQL de las restricciones
-├── scripts/                       migrate, seed, reset, probar, dump, new-migration
-└── schema.sql                     DDL completo GENERADO (entregable)
+├── scripts/                       migrate, seed, reset, probar, dump, dump-reportes, new-migration
+├── schema.sql                     DDL completo GENERADO (entregable)
+└── reportes.sql                   vistas de los reportes, funciones y triggers GENERADO (entregable)
 ```
 
 | Migración | Esquema | Tablas del mapeo |
@@ -286,7 +287,8 @@ Antes del PR:
    cambió y **por qué**, y refleje el cambio en el diagrama EER y en el mapeo.
 2. Si agregó una restricción, agregue su prueba en `database/pruebas/`.
 3. Si cambió una tabla que usan las semillas, actualícelas.
-4. Corra `npm run db:dump` para regenerar `database/schema.sql` y súbalo en el mismo PR.
+4. Corra `npm run db:dump` para regenerar `database/schema.sql`, y `npm run db:dump:reportes`
+   si tocó una vista, una función o un trigger. Suba los dos archivos en el mismo PR.
 
 ### 5.3 Reglas de oro
 
@@ -321,7 +323,7 @@ Quien **todavía no hizo merge** renombra la suya a `010_...`, corre `npm run db
 | Quiero comprobar que las restricciones funcionan | `npm run db:test` |
 | Necesito una BD sin datos de prueba | `npm run db:reset -- --solo-referencia` |
 | Quiero la BD con el catálogo real del cliente | `npm run db:generar-semillas-cliente` (cuando cambia el Excel) + `npm run db:cliente` (ver sección 6) |
-| Voy a entregar / cambió el esquema | `npm run db:dump` |
+| Voy a entregar / cambió el esquema | `npm run db:dump` y `npm run db:dump:reportes` |
 
 `db:reset` **solo** corre contra `localhost`; si su `.env` apunta a otro servidor, se
 niega (a propósito, porque borra todo).
@@ -457,10 +459,31 @@ Reglas para el código de acceso a datos:
 | Entregable | De dónde sale |
 |---|---|
 | Script de BD (DDL) | `npm run db:dump` -> `database/schema.sql` |
+| Scripts de las vistas y funciones de los reportes | `npm run db:dump:reportes` -> `database/reportes.sql` |
 | Datos de prueba | `database/semillas/` |
 | Cambios respecto al Sprint 0 y su justificación | `documentos/diseño/modelo-datos.md`, sección 4 |
 | Diagrama ER actualizado | `EER 21 CoPilots.drawio` (EER + mapeo). Para verificarlo contra la BD real: DBeaver -> clic derecho en la base -> *View Diagram* |
 | Evidencia de pruebas | Salida de `npm run db:test` y capturas con los productos de las semillas |
+
+**Qué vista usa cada reporte.** Los reportes leen de las vistas del esquema `reportes`
+(su código está en `reportes.sql`); las agrupaciones se hacen en
+`apps/server/modules/reportes/reportes.repository.js`.
+
+| Reporte | HU | Lee de |
+|---|---|---|
+| 1. Ventas por cliente | HU-18 | `v_lineas_venta` |
+| 2. Ventas por familia | HU-19 | `v_lineas_venta` |
+| 3. Margen por familia y por producto | HU-20 | `v_lineas_venta` |
+| 4. Ventas por período | HU-21 | `v_lineas_venta` |
+| 5. Matriz cliente × familia | HU-22 | `v_lineas_venta` |
+| 6. Productos más vendidos y sin ventas | HU-26 | `v_lineas_venta` (los sin ventas, además, `catalogo.producto`) |
+| 8. Pedidos por estado | HU-24 | `v_pedidos_por_cliente` y `pedidos.historial_estado` |
+
+`v_lineas_venta` toma el producto, la familia, el costo y los márgenes que guardó cada
+línea al vender (C-30), y `v_estado_pedido` da el estado vigente de cada pedido. Los
+llenan los triggers `tg_pedido_datos_de_venta` y `tg_agrega_datos_de_venta` con la
+función `pedidos.datos_de_venta`, y `tg_agrega_datos_venta_fijos` impide cambiarlos
+después; todos están también en `reportes.sql`.
 
 ---
 
@@ -479,6 +502,7 @@ npm run db:seed:cliente   # recargar las semillas del cliente sin borrar nada
 npm run db:test      # correr las pruebas SQL
 npm run db:new -- descripcion   # crear la siguiente migración
 npm run db:dump      # regenerar database/schema.sql
+npm run db:dump:reportes   # regenerar database/reportes.sql (vistas, funciones y triggers)
 npm run db:psql      # consola SQL dentro del contenedor
 ```
 
