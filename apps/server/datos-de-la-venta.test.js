@@ -11,6 +11,8 @@ import assert from "node:assert/strict";
 
 import { levantarSistemaEnTransaccion } from "./prueba-del-sistema.js";
 
+const HEREDIA = Object.freeze({ provincia: "Heredia", canton: "Heredia", distrito: "Heredia", exacta: "Del parque 100 m sur" });
+
 const CLIENTE = { correo: "cliente@correo.test", contrasena: "Cliente123!" };
 const ADMINISTRADOR = { correo: "admin@dchobbies.test", contrasena: "Admin123!" };
 
@@ -65,7 +67,7 @@ test("HU-27: compra, venta manual y edición guardan los datos del momento; las 
   assert.equal((await cliente("POST", "/pedidos/carrito/lineas", { sku: caro, cantidad: 1 })).estado, 201);
   const compra = await cliente("POST", "/pedidos", {
     modalidadEntrega: "mensajero",
-    direccion: "Heredia",
+    direccion: HEREDIA,
     metodoPago: "tarjeta",
     datosTarjeta: { numero: "4111111111111111", nombre: "Cliente de Prueba", vencimiento: "12/30", cvv: "123" },
   });
@@ -77,7 +79,7 @@ test("HU-27: compra, venta manual y edición guardan los datos del momento; las 
     canal: "whatsapp",
     correoCliente: CLIENTE.correo,
     modalidadEntrega: "mensajero",
-    direccion: "Heredia",
+    direccion: HEREDIA,
     metodoPago: "datafono",
     lineas: [{ sku: caro, cantidad: 1 }],
   });

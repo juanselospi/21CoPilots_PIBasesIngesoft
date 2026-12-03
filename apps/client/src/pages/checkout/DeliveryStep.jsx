@@ -1,8 +1,8 @@
 import { useEffect, useId } from 'react'
+import AddressFields from '../../components/address-fields/AddressFields.jsx'
 import { priceFormat } from '../../components/product-card/productFormat.js'
 import { useFormulario } from '../../hooks/useFormulario.js'
 import { reglasDeEntrega } from '../../utils/checkout.js'
-import { LIMITE_DIRECCION } from '../../utils/datosDeContacto.js'
 import StepTitle from './StepTitle.jsx'
 
 // Paso 1: la modalidad con su costo y la direccion, que no se pide con "Entrega personal"
@@ -10,7 +10,6 @@ function DeliveryStep({ deliveries, values, selected, onSelect, serverError, onC
     const {
         valores, errores, formularioRef, cambiarCampo, validar, erroresServidor, atributosCampo, idError,
     } = useFormulario(values, reglasDeEntrega(selected))
-    const addressId = useId()
     const hintId = useId()
 
     // Si el servidor rechazo algo de este paso, al volver aqui sale marcado
@@ -29,8 +28,6 @@ function DeliveryStep({ deliveries, values, selected, onSelect, serverError, onC
         event.preventDefault()
         if (validar()) onContinue(valores)
     }
-
-    const addressAttributes = atributosCampo('direccion')
 
     return (
         <form ref={formularioRef} className='checkout-form' onSubmit={handleSubmit} noValidate>
@@ -60,20 +57,21 @@ function DeliveryStep({ deliveries, values, selected, onSelect, serverError, onC
             </fieldset>
 
             {selected?.exigeDireccion && (
-                <div className='checkout-field'>
-                    <label htmlFor={addressId}>Dirección de entrega</label>
-                    <textarea
-                        id={addressId}
-                        rows={3}
-                        autoComplete='street-address'
-                        maxLength={LIMITE_DIRECCION}
-                        placeholder='Provincia, cantón, distrito y otras señas'
-                        {...addressAttributes}
-                        aria-describedby={[addressAttributes['aria-describedby'], hintId].filter(Boolean).join(' ')}
-                        value={valores.direccion}
-                        onChange={(event) => cambiarCampo('direccion', event.target.value)}
+                <div className='checkout-address'>
+                    <AddressFields
+                        legend='Dirección de entrega'
+                        valores={valores}
+                        onChange={cambiarCampo}
+                        atributosCampo={atributosCampo}
+                        describedBy={hintId}
+                        renderField={({ campo, etiqueta, inputId, control }) => (
+                            <div className='checkout-field'>
+                                <label htmlFor={inputId}>{etiqueta}</label>
+                                {control}
+                                {errores[campo] && <p id={idError(campo)} className='checkout-field-error'>{errores[campo]}</p>}
+                            </div>
+                        )}
                     />
-                    {errores.direccion && <p id={idError('direccion')} className='checkout-field-error'>{errores.direccion}</p>}
                     <p id={hintId} className='checkout-hint'>Si la cambia aquí, solo aplica a este pedido; la de Mi cuenta queda igual.</p>
                 </div>
             )}

@@ -10,6 +10,7 @@
 
 import { enTransaccion } from "../../shared/db/unidad-de-trabajo.js";
 import { CORREO_DE_VENTA_SIN_CUENTA } from "../../shared/cuentas/venta-sin-cuenta.js";
+import { columnasDeLaDireccion, direccionDeLaFila } from "./direccion.js";
 
 // Restricciones únicas que se pueden disparar si dos registros se cruzan
 const CAMPO_POR_RESTRICCION = Object.freeze({
@@ -53,9 +54,10 @@ export class ClientesRepository {
           [correo, contrasenaHash, nombre]
         );
         await cliente.query(
-          `INSERT INTO clientes.cliente (correo_usuario, cedula, direccion, fecha_aceptacion_terminos)
-           VALUES ($1, $2, $3, now())`,
-          [correo, cedula, direccion]
+          `INSERT INTO clientes.cliente
+                  (correo_usuario, cedula, provincia, canton, distrito, direccion_exacta, fecha_aceptacion_terminos)
+           VALUES ($1, $2, $3, $4, $5, $6, now())`,
+          [correo, cedula, ...columnasDeLaDireccion(direccion)]
         );
         await cliente.query(
           `INSERT INTO clientes.cliente_telefono (correo_usuario, telefono) VALUES ($1, $2)`,
@@ -91,13 +93,13 @@ export class ClientesRepository {
 
   async obtenerPorCorreo(correo) {
     const { rows } = await this.#pool.query(
-      `SELECT u.correo, u.nombre, c.cedula, c.direccion, c.num_compras, c.fecha_aceptacion_terminos,
+      `SELECT u.correo, u.nombre, c.cedula, c.provincia, c.canton, c.distrito, c.direccion_exacta, c.num_compras, c.fecha_aceptacion_terminos,
               coalesce(array_agg(t.telefono ORDER BY t.telefono) FILTER (WHERE t.telefono IS NOT NULL), '{}') AS telefonos
          FROM clientes.cliente c
          JOIN usuarios.usuario u ON u.correo = c.correo_usuario
          LEFT JOIN clientes.cliente_telefono t ON t.correo_usuario = c.correo_usuario
         WHERE c.correo_usuario = $1
-        GROUP BY u.correo, u.nombre, c.cedula, c.direccion, c.num_compras, c.fecha_aceptacion_terminos`,
+        GROUP BY u.correo, u.nombre, c.cedula, c.provincia, c.canton, c.distrito, c.direccion_exacta, c.num_compras, c.fecha_aceptacion_terminos`,
       [correo]
     );
     if (!rows[0]) return null;
@@ -107,7 +109,7 @@ export class ClientesRepository {
       correo: fila.correo,
       nombre: fila.nombre,
       cedula: fila.cedula,
-      direccion: fila.direccion,
+      direccion: direccionDeLaFila(fila),
       telefonos: fila.telefonos,
       numeroDeCompras: fila.num_compras,
       fechaAceptacionTerminos: fila.fecha_aceptacion_terminos,
@@ -118,7 +120,11 @@ export class ClientesRepository {
   async actualizarContacto(correo, { direccion, telefonos }) {
     await enTransaccion(this.#pool, async (cliente) => {
       if (direccion !== undefined) {
-        await cliente.query(`UPDATE clientes.cliente SET direccion = $2 WHERE correo_usuario = $1`, [correo, direccion]);
+        await cliente.query(
+          `UPDATE clientes.cliente SET provincia = $2, canton = $3, distrito = $4, direccion_exacta = $5
+            WHERE correo_usuario = $1`,
+          [correo, ...columnasDeLaDireccion(direccion)]
+        );
       }
       if (telefonos !== undefined) {
         await cliente.query(`DELETE FROM clientes.cliente_telefono WHERE correo_usuario = $1`, [correo]);

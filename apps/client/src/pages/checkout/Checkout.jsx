@@ -14,6 +14,7 @@ import { useRecursoRemoto } from '../../hooks/useRecursoRemoto.js'
 import { useSesion } from '../../hooks/useSesion.js'
 import { CHECKOUT_PATH, CONFIRMATION_PATH } from '../../routes.js'
 import { hayFueraDeStock } from '../../utils/carrito.js'
+import { valoresDeLaDireccion } from '../../utils/direccion.js'
 import {
     ENTREGA_VACIA, PAGO_VACIO, creditoQueSeUsa, cuerpoDeConfirmacion, pasoDeLosCampos, restantePorPagar, totalConEnvio,
 } from '../../utils/checkout.js'
@@ -107,7 +108,7 @@ function CheckoutSteps({ account, deliveries }) {
     const { carrito } = useCarrito()
     const [step, setStep] = useState(DELIVERY_STEP)
     // La direccion va llena con la de Mi cuenta, pero cambiarla aqui solo aplica a este pedido
-    const [delivery, setDelivery] = useState({ ...ENTREGA_VACIA, direccion: account.direccion ?? '' })
+    const [delivery, setDelivery] = useState({ ...ENTREGA_VACIA, ...valoresDeLaDireccion(account.direccion) })
     const [payment, setPayment] = useState(PAGO_VACIO)
     const [sending, setSending] = useState(false)
     const [reviewError, setReviewError] = useState(null)

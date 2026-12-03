@@ -9,6 +9,9 @@ import { exigirSesion } from "../../shared/http/autenticacion.js";
 import { crearExigirRol } from "../../shared/http/autorizacion-por-rol.js";
 import { manejadorDeErrores } from "../../shared/http/manejador-de-errores.js";
 
+const HEREDIA = Object.freeze({ provincia: "Heredia", canton: "Heredia", distrito: "Heredia", exacta: "Del parque 100 m sur" });
+const SAN_PEDRO = Object.freeze({ provincia: "San José", canton: "Montes de Oca", distrito: "San Pedro", exacta: "Del Mall 200 m norte" });
+
 const VENCE = new Date("2030-01-01T12:00:00Z");
 
 // Servicio real con una base falsa donde cliente@correo.test ya existe.
@@ -17,7 +20,7 @@ async function levantarServidor() {
     correo: "cliente@correo.test",
     nombre: "Cliente",
     cedula: "111111111",
-    direccion: "San Pedro",
+    direccion: SAN_PEDRO,
     telefonos: ["8888-0001"],
     numeroDeCompras: 0,
     fechaAceptacionTerminos: null,
@@ -75,7 +78,7 @@ const formulario = {
   contrasena: "Clave#2026",
   cedula: "1-2345-6789",
   telefono: "8888-1234",
-  direccion: "Heredia centro",
+  direccion: HEREDIA,
   aceptaTerminos: true,
 };
 
@@ -142,19 +145,19 @@ test("el cliente ve sus datos y corrige la dirección y los teléfonos", async (
   t.after(cerrar);
 
   const antes = await (await miCuenta(url, { rol: "cliente" })).json();
-  assert.equal(antes.datos.direccion, "San Pedro");
+  assert.deepEqual(antes.datos.direccion, SAN_PEDRO);
   assert.equal(antes.datos.cedula, "111111111");
   assert.equal(antes.datos.saldoCredito, 0);
 
   const respuesta = await miCuenta(url, {
     rol: "cliente",
     metodo: "PATCH",
-    cuerpo: { direccion: "Heredia", telefonos: ["8888 0002"] },
+    cuerpo: { direccion: HEREDIA, telefonos: ["8888 0002"] },
   });
   const { datos } = await respuesta.json();
 
   assert.equal(respuesta.status, 200);
-  assert.equal(datos.direccion, "Heredia");
+  assert.deepEqual(datos.direccion, HEREDIA);
   assert.deepEqual(datos.telefonos, ["8888-0002"]);
 });
 

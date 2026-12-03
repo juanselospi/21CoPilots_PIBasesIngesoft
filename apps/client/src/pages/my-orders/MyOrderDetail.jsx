@@ -11,6 +11,7 @@ import { useRecursoRemoto } from '../../hooks/useRecursoRemoto.js'
 import { MY_ORDERS_PATH, backState, invoicePath } from '../../routes.js'
 import { nombreDelMetodo } from '../../utils/checkout.js'
 import { lineaDeTiempo } from '../../utils/misPedidos.js'
+import { textoDeLaDireccion } from '../../utils/direccion.js'
 import { APROBADO, RECHAZADO, avisoSinFactura } from '../../utils/pagos.js'
 import { MODALIDADES } from '../../utils/pedidosAdmin.js'
 
@@ -93,7 +94,7 @@ function OrderInfo({ pedido: inicial }) {
             <section>
                 <h2>Entrega</h2>
                 <p>{MODALIDADES[pedido.modalidadEntrega] ?? pedido.modalidadEntrega}</p>
-                {pedido.direccion && <p>{pedido.direccion}</p>}
+                {pedido.direccion && <p>{textoDeLaDireccion(pedido.direccion)}</p>}
             </section>
 
             <section>

@@ -73,7 +73,8 @@
   align-items: baseline;
 }
 
-.access-field input {
+.access-field input,
+.access-field textarea {
   width: 100%;
   padding: 12px 14px;
   border: 1.5px solid var(--color-borde);
@@ -83,12 +84,18 @@
   font-weight: 400;
 }
 
-.access-field input:focus {
+.access-field textarea {
+  resize: vertical;
+}
+
+.access-field input:focus,
+.access-field textarea:focus {
   outline: 2px solid var(--color-enlace);
   outline-offset: -1px;
 }
 
-.access-field input[aria-invalid='true'] {
+.access-field input[aria-invalid='true'],
+.access-field textarea[aria-invalid='true'] {
   border-color: var(--estado-error-texto);
 }
 
@@ -225,7 +232,7 @@
 
 /* Al enfocar un campo (o al saltar al primer error) queda aire arriba y abajo,
    así no lo tapan el borde de la pantalla ni el teclado del celular */
-.access-field input {
+.access-field :is(input, textarea, button) {
   scroll-margin-block: 24px 96px;
 }
 

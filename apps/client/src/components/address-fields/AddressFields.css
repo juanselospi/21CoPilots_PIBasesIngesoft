@@ -1,0 +1,45 @@
+/* Grupo «Dirección»: provincia, cantón y distrito en una fila y la dirección exacta debajo,
+   a todo el ancho. Si el formulario es angosto, todo en una columna. Cada formulario pone el
+   estilo de sus campos */
+.address-fieldset {
+  container-type: inline-size;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.address-fieldset legend {
+  margin-bottom: 12px;
+  padding: 0;
+  color: var(--color-texto);
+  font-size: var(--texto-general);
+  font-weight: 700;
+}
+
+.address-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+/* La dirección exacta, a todo el ancho */
+.address-grid > :last-child {
+  grid-column: 1 / -1;
+}
+
+@container (max-width: 520px) {
+  .address-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Selector de provincia en la tienda: mismo tamaño que los campos de texto de al lado.
+   El borde, el foco y el error vienen de .control */
+.address-province {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px 14px;
+  font-size: var(--texto-general);
+}

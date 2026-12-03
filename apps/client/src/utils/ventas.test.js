@@ -47,7 +47,7 @@ test('las existencias no quedan negativas', () => {
 test('todos los errores salen a la vez y lo obligatorio depende del cliente y la modalidad', () => {
     const faltantes = (opciones) => Object.keys(validarCampos(VENTA_VACIA, reglasDeVenta(opciones)))
     assert.deepEqual(faltantes({ sinCuenta: false, exigeDireccion: false }), ['correoCliente', 'canal', 'modalidadEntrega', 'metodoPago'])
-    assert.deepEqual(faltantes({ sinCuenta: true, exigeDireccion: true }), ['nombre', 'canal', 'modalidadEntrega', 'direccion', 'metodoPago'])
+    assert.deepEqual(faltantes({ sinCuenta: true, exigeDireccion: true }), ['nombre', 'canal', 'modalidadEntrega', 'provincia', 'canton', 'distrito', 'exacta', 'metodoPago'])
 })
 
 test('con SINPE Móvil pide el comprobante y lo manda limpio; con otro método no', () => {
@@ -69,13 +69,15 @@ test('el teléfono de alguien sin cuenta es opcional, pero con formato', () => {
 })
 
 test('el cuerpo manda un cliente o el otro, y la dirección solo si hace falta', () => {
-    const valores = { ...VENTA_VACIA, correoCliente: 'a@b.cr', nombre: ' Ana ', telefono: '', canal: 'presencial', direccion: ' San José ' }
+    const valores = { ...VENTA_VACIA, correoCliente: 'a@b.cr', nombre: ' Ana ', telefono: '', canal: 'presencial',
+        provincia: 'San José', canton: ' Escazú ', distrito: 'San Rafael', exacta: ' Frente a Multiplaza ',
+    }
     const lineas = [{ sku: 'A', nombre: 'Halcón', cantidad: 2, precioFinal: 1, existencias: 3 }]
 
     const conCuenta = cuerpoDeLaVenta(valores, lineas, { sinCuenta: false, exigeDireccion: true })
     assert.equal(conCuenta.correoCliente, 'a@b.cr')
     assert.equal(conCuenta.clienteNuevo, undefined)
-    assert.equal(conCuenta.direccion, 'San José')
+    assert.deepEqual(conCuenta.direccion, { provincia: 'San José', canton: 'Escazú', distrito: 'San Rafael', exacta: 'Frente a Multiplaza' })
     assert.deepEqual(conCuenta.lineas, [{ sku: 'A', cantidad: 2 }])
 
     const sinCuenta = cuerpoDeLaVenta(valores, lineas, { sinCuenta: true, exigeDireccion: false })

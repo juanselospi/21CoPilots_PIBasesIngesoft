@@ -18,7 +18,7 @@ import { useFormulario } from '../../hooks/useFormulario.js'
 import { avisarCambioDeInventario } from '../../hooks/useAlertasDeInventario.js'
 import { useListadoAdministrativo } from '../../hooks/useListadoAdministrativo.js'
 import { useRecursoRemoto } from '../../hooks/useRecursoRemoto.js'
-import { LIMITE_DIRECCION } from '../../utils/datosDeContacto.js'
+import AddressFields from '../../components/address-fields/AddressFields.jsx'
 import { LARGO_MAXIMO_DEL_COMPROBANTE } from '../../utils/checkout.js'
 import {
     CANALES_DE_VENTA, METODOS_DE_PAGO_DE_VENTA, SINPE, VENTA_VACIA, agregarALaVenta, avisoDeExistenciasBajas,
@@ -404,19 +404,20 @@ function Sales() {
                     </label>
 
                     {selectedDelivery?.exigeDireccion && (
-                        <label className='product-form-field'>
-                            <span>Dirección de entrega</span>
-                            <div className='product-form-input'>
-                                <textarea
-                                    rows={2}
-                                    maxLength={LIMITE_DIRECCION}
-                                    {...atributosCampo('direccion')}
-                                    value={values.direccion}
-                                    onChange={(event) => cambiarCampo('direccion', event.target.value)}
-                                />
-                            </div>
-                            {fieldError('direccion')}
-                        </label>
+                        <AddressFields
+                            legend='Dirección de entrega'
+                            valores={values}
+                            onChange={cambiarCampo}
+                            atributosCampo={atributosCampo}
+                            selectClassName=''
+                            renderField={({ campo, etiqueta, inputId, control }) => (
+                                <div className='product-form-field'>
+                                    <label htmlFor={inputId}>{etiqueta}</label>
+                                    <div className='product-form-input'>{control}</div>
+                                    {fieldError(campo)}
+                                </div>
+                            )}
+                        />
                     )}
 
                     <label className='product-form-field'>

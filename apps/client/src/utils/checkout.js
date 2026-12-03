@@ -1,4 +1,7 @@
 // Reglas y cuentas de los pasos para finalizar la compra
+import {
+    CAMPOS_DE_LA_DIRECCION, DIRECCION_VACIA, REGLAS_DE_LA_DIRECCION, direccionDelFormulario,
+} from './direccion.js'
 
 export const METODOS_DE_PAGO = [
     { metodo: 'tarjeta', nombre: 'Tarjeta' },
@@ -16,7 +19,8 @@ const nombreDeMetodo = {
 }
 export const nombreDelMetodo = (metodo) => nombreDeMetodo[metodo] ?? metodo
 
-export const ENTREGA_VACIA = { modalidadEntrega: '', direccion: '' }
+// La dirección va en sus cuatro campos: provincia, canton, distrito y exacta (utils/direccion.js)
+export const ENTREGA_VACIA = { modalidadEntrega: '', ...DIRECCION_VACIA }
 export const PAGO_VACIO = { metodoPago: '', numeroTarjeta: '', vencimiento: '', cvv: '', numComprobante: '', usarCredito: false }
 
 // SINPE Móvil queda por confirmar hasta que la tienda encuentra el comprobante en su cuenta.
@@ -42,8 +46,7 @@ export const restantePorPagar = (total, creditoUsado) => redondear(total - credi
 // Lo que hay que llenar en la entrega. La direccion solo se pide si la modalidad la necesita
 export function reglasDeEntrega(modalidad) {
     const reglas = { modalidadEntrega: { obligatorio: true } }
-    if (modalidad?.exigeDireccion) reglas.direccion = { obligatorio: true }
-    return reglas
+    return modalidad?.exigeDireccion ? { ...reglas, ...REGLAS_DE_LA_DIRECCION } : reglas
 }
 
 // La tarjeta sirve hasta el ultimo dia del mes que trae impreso
@@ -154,7 +157,7 @@ export function cuerpoDeConfirmacion(entrega, pago, modalidad, { creditoCubreTod
     const metodoPago = creditoCubreTodo ? null : pago.metodoPago
     return {
         modalidadEntrega: entrega.modalidadEntrega,
-        direccion: modalidad?.exigeDireccion ? entrega.direccion.trim() : null,
+        direccion: modalidad?.exigeDireccion ? direccionDelFormulario(entrega) : null,
         metodoPago,
         datosTarjeta: metodoPago === 'tarjeta' ? { numero: soloDigitos(pago.numeroTarjeta) } : null,
         numComprobante: metodoPago === 'sinpe_movil' ? pago.numComprobante.trim() : null,
@@ -176,7 +179,7 @@ const PASO_PAGO = 2
 
 // A que paso hay que volver para corregir lo que rechazo el servidor, null si no es de ningun paso
 export function pasoDeLosCampos(campos = []) {
-    if (campos.some((campo) => campo === 'modalidadEntrega' || campo === 'direccion')) return PASO_ENTREGA
+    if (campos.some((campo) => campo === 'modalidadEntrega' || CAMPOS_DE_LA_DIRECCION.includes(campo))) return PASO_ENTREGA
     if (campos.some((campo) => ['metodoPago', 'datosTarjeta', 'numComprobante', 'usarCredito'].includes(campo))) return PASO_PAGO
     return null
 }

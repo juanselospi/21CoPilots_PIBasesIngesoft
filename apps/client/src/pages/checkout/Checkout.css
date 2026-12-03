@@ -199,6 +199,13 @@
   gap: 16px;
 }
 
+/* La dirección de entrega con su aviso debajo */
+.checkout-address {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .checkout-field-error {
   margin: 0;
   color: var(--estado-error-texto);

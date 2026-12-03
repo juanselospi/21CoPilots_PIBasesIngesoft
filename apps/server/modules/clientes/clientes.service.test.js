@@ -4,13 +4,16 @@ import assert from "node:assert/strict";
 import { ClientesService } from "./clientes.service.js";
 import { DatoDuplicado, EntradaInvalida, RecursoNoEncontrado } from "../../shared/errores/errores-de-dominio.js";
 
+const HEREDIA = Object.freeze({ provincia: "Heredia", canton: "Heredia", distrito: "Heredia", exacta: "Del parque 100 m sur" });
+const SAN_PEDRO = Object.freeze({ provincia: "San José", canton: "Montes de Oca", distrito: "San Pedro", exacta: "Del Mall 200 m norte" });
+
 const datos = {
   nombre: "Ana Mora",
   correo: "ana@correo.test",
   contrasena: "Clave#2026",
   cedula: "1-2345-6789",
   telefono: "88881234",
-  direccion: "Heredia centro",
+  direccion: HEREDIA,
   aceptaTerminos: true,
 };
 
@@ -81,7 +84,7 @@ function crearServicioConCuenta() {
     correo: "cliente@correo.test",
     nombre: "Cliente de Prueba",
     cedula: "1-1111-1111",
-    direccion: "San Pedro",
+    direccion: SAN_PEDRO,
     telefonos: ["8888-0001"],
     numeroDeCompras: 2,
     fechaAceptacionTerminos: new Date("2026-09-01T16:00:00Z"),
@@ -103,7 +106,7 @@ test("RF-37: devuelve los datos de la cuenta del cliente", async () => {
 
   const cuenta = await servicio.obtenerMiCuenta("cliente@correo.test");
 
-  assert.equal(cuenta.direccion, "San Pedro");
+  assert.deepEqual(cuenta.direccion, SAN_PEDRO);
   assert.deepEqual(cuenta.telefonos, ["8888-0001"]);
   assert.equal(cuenta.saldoCredito, 17.5);
   await assert.rejects(servicio.obtenerMiCuenta("nadie@correo.test"), RecursoNoEncontrado);
@@ -125,18 +128,18 @@ test("cambiar la dirección se ve en la siguiente consulta", async () => {
   const { servicio } = crearServicioConCuenta();
 
   const actualizada = await servicio.actualizarMiCuenta("cliente@correo.test", {
-    direccion: "Heredia",
+    direccion: HEREDIA,
     telefonos: ["8888 0002"],
   });
 
-  assert.equal(actualizada.direccion, "Heredia");
+  assert.deepEqual(actualizada.direccion, HEREDIA);
   assert.deepEqual(actualizada.telefonos, ["8888-0002"]);
-  assert.equal((await servicio.obtenerMiCuenta("cliente@correo.test")).direccion, "Heredia");
+  assert.deepEqual((await servicio.obtenerMiCuenta("cliente@correo.test")).direccion, HEREDIA);
 });
 
 test("cambios inválidos no tocan la cuenta", async () => {
   const { servicio, cuenta } = crearServicioConCuenta();
 
   await assert.rejects(servicio.actualizarMiCuenta("cliente@correo.test", { direccion: "" }), EntradaInvalida);
-  assert.equal(cuenta.direccion, "San Pedro");
+  assert.deepEqual(cuenta.direccion, SAN_PEDRO);
 });

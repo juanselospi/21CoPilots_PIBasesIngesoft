@@ -4,14 +4,15 @@
  */
 
 import { EntradaInvalida } from "../../shared/errores/errores-de-dominio.js";
-import { crearValidacion, texto } from "../../shared/validacion/validar-campos.js";
-import { normalizarTelefono, problemaDelTelefono, problemaDeLaDireccion } from "./reglas-de-contacto.js";
+import { crearValidacion } from "../../shared/validacion/validar-campos.js";
+import { normalizarTelefono, problemaDelTelefono } from "./reglas-de-contacto.js";
+import { leerDireccion } from "./direccion.js";
 
 const CAMPOS_EDITABLES = Object.freeze(["direccion", "telefonos"]);
 const MAXIMO_DE_TELEFONOS = 5;
 
 /**
- * @returns solo lo que vino: la dirección limpia y los teléfonos como 8888-8888, sin repetidos
+ * @returns solo lo que vino: la dirección limpia (sus cuatro partes) y los teléfonos como 8888-8888, sin repetidos
  * @throws {EntradaInvalida} con todos los campos que tienen problemas
  */
 export function validarCambiosDeContacto(datos) {
@@ -33,11 +34,7 @@ export function validarCambiosDeContacto(datos) {
   }
 
   const cambios = {};
-  if (vino("direccion")) {
-    cambios.direccion = texto(datos.direccion);
-    const problema = problemaDeLaDireccion(cambios.direccion);
-    if (problema) validacion.anotar("direccion", problema);
-  }
+  if (vino("direccion")) cambios.direccion = leerDireccion(datos.direccion, validacion);
 
   if (vino("telefonos")) {
     const telefonos = datos.telefonos;

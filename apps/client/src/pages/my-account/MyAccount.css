@@ -190,6 +190,16 @@
   border-color: var(--estado-error-texto);
 }
 
+/* La dirección sigue el formato de los demás campos: una parte por fila, con la etiqueta a la izquierda */
+.my-account-form .address-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.my-account-input .select-trigger {
+  flex: 1;
+  min-width: 0;
+}
+
 /* Boton de quitar un telefono, a la par del input */
 .my-account-remove {
   display: flex;

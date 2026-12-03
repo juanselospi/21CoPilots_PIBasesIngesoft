@@ -8,6 +8,8 @@ import { crearRutasDePedidos } from "./pedidos.routes.js";
 import { crearExigirRol, ROLES } from "../../shared/http/autorizacion-por-rol.js";
 import { manejadorDeErrores } from "../../shared/http/manejador-de-errores.js";
 
+const SAN_PEDRO = Object.freeze({ provincia: "San José", canton: "Montes de Oca", distrito: "San Pedro", exacta: "Del Mall 200 m norte" });
+
 const ANA = "ana@correo.test";
 
 const PEDIDO = Object.freeze({
@@ -48,7 +50,7 @@ function crearServicio({ estado = "en_transito" } = {}) {
       obtenerParaAdministracion: async (correo, numCarrito) => {
         consultas.push({ correo, numCarrito });
         if (!esDeAna(correo, numCarrito)) return null;
-        return { ...PEDIDO, estado: historial.at(-1).estado, direccion: "San Pedro", fechaEntrega: null, nombreCreadoPor: "Empleado" };
+        return { ...PEDIDO, estado: historial.at(-1).estado, direccion: SAN_PEDRO, fechaEntrega: null, nombreCreadoPor: "Empleado" };
       },
       bloquearPedido: async (_cliente, correo, numCarrito) => (esDeAna(correo, numCarrito) ? { canal: "whatsapp" } : null),
       registrarEstado: async (_cliente, correo, numCarrito, nuevo) => {
@@ -141,7 +143,7 @@ test("el detalle trae las líneas, los pagos y la factura", async (t) => {
 
   assert.equal(estado, 200);
   assert.equal(cuerpo.datos.estado, "en_transito");
-  assert.equal(cuerpo.datos.direccion, "San Pedro");
+  assert.deepEqual(cuerpo.datos.direccion, SAN_PEDRO);
   assert.equal(cuerpo.datos.total, 116.5);
   assert.deepEqual(cuerpo.datos.lineas, [
     { sku: "LEG-001", nombre: "Halcón", cantidad: 2, precioUnitario: 50, subtotal: 100 },

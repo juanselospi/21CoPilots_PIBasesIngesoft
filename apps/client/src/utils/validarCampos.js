@@ -12,7 +12,8 @@ export function validarCampos(valores, definicion) {
 
         const valor = String(valores[campo] ?? '').trim()
         if (!valor) {
-            if (reglas.obligatorio) errores[campo] = 'Este campo es obligatorio'
+            // mensajeObligatorio dice qué falta, como «Elija la provincia.»
+            if (reglas.obligatorio) errores[campo] = reglas.mensajeObligatorio ?? 'Este campo es obligatorio'
             continue
         }
 

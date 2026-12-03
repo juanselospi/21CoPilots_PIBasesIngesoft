@@ -6,6 +6,7 @@ import { useCarrito } from '../../hooks/useCarrito.js'
 import { useRecursoRemoto } from '../../hooks/useRecursoRemoto.js'
 import { MY_ORDERS_PATH, backState, catalogPath, invoicePath } from '../../routes.js'
 import { nombreDelMetodo } from '../../utils/checkout.js'
+import { textoDeLaDireccion } from '../../utils/direccion.js'
 import { APROBADO, PENDIENTE, avisoDeFacturaPendiente } from '../../utils/pagos.js'
 import { PaymentStatusChip } from '../orders/OrderChips.jsx'
 
@@ -51,7 +52,7 @@ function OrderConfirmation() {
                     {pedido.direccion && (
                         <div>
                             <dt>Dirección</dt>
-                            <dd>{pedido.direccion}</dd>
+                            <dd>{textoDeLaDireccion(pedido.direccion)}</dd>
                         </div>
                     )}
                 </dl>

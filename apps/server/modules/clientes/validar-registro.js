@@ -7,7 +7,8 @@
 
 import { crearValidacion, texto } from "../../shared/validacion/validar-campos.js";
 import { problemaDeLaContrasena } from "../admin/seguridad/politica-de-contrasenas.js";
-import { normalizarTelefono, problemaDelTelefono, problemaDeLaDireccion } from "./reglas-de-contacto.js";
+import { normalizarTelefono, problemaDelTelefono } from "./reglas-de-contacto.js";
+import { leerDireccion } from "./direccion.js";
 
 const LIMITES = Object.freeze({ nombre: 150, correo: 255 });
 
@@ -50,9 +51,7 @@ export function validarRegistro(datos = {}) {
   const problemaDeTelefono = problemaDelTelefono(datos.telefono);
   if (problemaDeTelefono) validacion.anotar("telefono", problemaDeTelefono);
 
-  const direccion = texto(datos.direccion);
-  const problemaDeDireccion = problemaDeLaDireccion(direccion);
-  if (problemaDeDireccion) validacion.anotar("direccion", problemaDeDireccion);
+  const direccion = leerDireccion(datos.direccion, validacion);
 
   // RF-38: sin aceptar los términos no se crea la cuenta
   if (datos.aceptaTerminos !== true) {

@@ -26,9 +26,9 @@ INSERT INTO admin.auditor (correo_usuario, creado_por) VALUES
 ON CONFLICT DO NOTHING;
 
 -- fecha_aceptacion_terminos: cuándo aceptó los términos y condiciones (RF-38)
-INSERT INTO clientes.cliente (correo_usuario, cedula, direccion, fecha_aceptacion_terminos) VALUES
-    ('cliente@correo.test',    '1-1111-1111', 'San Pedro, Montes de Oca, San José', TIMESTAMPTZ '2026-09-01 10:00-06'),
-    ('presencial@correo.test', '2-2222-2222', NULL,                                 TIMESTAMPTZ '2026-09-12 12:50-06')
+INSERT INTO clientes.cliente (correo_usuario, cedula, provincia, canton, distrito, direccion_exacta, fecha_aceptacion_terminos) VALUES
+    ('cliente@correo.test',    '1-1111-1111', 'San José', 'Montes de Oca', 'San Pedro', 'Del Mall San Pedro 200 m norte, casa blanca de dos pisos', TIMESTAMPTZ '2026-09-01 10:00-06'),
+    ('presencial@correo.test', '2-2222-2222', NULL,       NULL,            NULL,        NULL,                                                       TIMESTAMPTZ '2026-09-12 12:50-06')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO clientes.cliente_telefono (correo_usuario, telefono) VALUES

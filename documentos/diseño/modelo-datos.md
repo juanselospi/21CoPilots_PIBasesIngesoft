@@ -172,11 +172,11 @@ guardan contraseñas, enlaces de recuperación ni comprobantes completos.
 |---|---|
 | `correo_usuario` | Llave primaria y llave foránea a `usuario`: todo cliente tiene cuenta |
 | `cedula` | Obligatoria y única (`ux_cliente_cedula`), porque la factura la exige (RN-18) |
-| `direccion` | Dirección de entrega habitual; opcional |
+| `provincia`, `canton`, `distrito`, `direccion_exacta` | Dirección de entrega habitual, opcional, en cuatro partes (C-35): la provincia es una de las 7; van las cuatro llenas o ninguna, salvo las direcciones anteriores a la 030, que quedaron solo en `direccion_exacta` |
 | `num_compras` | Contador para la escala de fidelidad (RF-34); 0 o más. El nivel no se guarda: se deriva de este número |
 | `fecha_aceptacion_terminos` | Cuándo aceptó el cliente los términos y condiciones (RF-38, RNF-16, C-19); opcional |
 
-En el EER, `direccion` y "Teléfonos" forman el atributo compuesto "Datos de
+En el EER, la dirección y "Teléfonos" forman el atributo compuesto "Datos de
 contacto" del cliente.
 
 Hay un cliente fijo, `venta.sin.cuenta@dchobbies.local`, para los pedidos manuales de
@@ -325,7 +325,7 @@ llave `(correo_cliente, num_carrito)`, que identifica al pedido (RF-30).
 | `fecha_pedido_realizado` | Cuándo se confirmó (RF-25) |
 | `fecha_entrega` | Opcional; no puede ser anterior a la del pedido |
 | `modalidad_entrega` | `mensajero`, `uber_flash`, `correos_cr` o `entrega_personal` (RF-62) |
-| `direccion` | Dirección de entrega (RF-31) |
+| `provincia`, `canton`, `distrito`, `direccion_exacta` | Dirección de entrega (RF-31), en cuatro partes con las mismas reglas que la del cliente (C-35); vacías con `entrega_personal` |
 | `costo_entrega` | 0 o más (RF-62, RN-16) |
 | `codigo_oferta` | Oferta aplicada, si hay una |
 | `canal` | Por dónde llegó: `web` (por defecto), `whatsapp`, `facebook`, `telefono` o `presencial` (C-18) |
@@ -479,13 +479,15 @@ coinciden con los del documento del Sprint 1, § 3.2.
 | C-32 | **Bitácora:** llave propia `id` (autoincremental); `correo_usuario` pasa a ser opcional y sigue con llave foránea a `usuarios.usuario`; se agregan `correo_intentado` (lo escrito en un intento con un correo que no existe; nunca junto con `correo_usuario`), `ip` (opcional) y `categoria` (`sesion`, `pago`, `pedido`, `inventario`, `catalogo`, `cuenta`, `seguridad` u `otro`), que la base deduce del nombre del evento si no viene (`admin.categoria_de_evento` y el trigger `tg_bitacora_categoria`). Se conserva un índice `(correo_usuario, fecha)` y se agrega otro `(categoria, fecha)`. Las filas que ya existían reciben su `id` y su categoría en la migración, con el trigger de solo inserción apagado solo para ese `UPDATE`. Sigue siendo de solo inserción. El servidor no cambia: inserta sin `id` ni `categoria`. Migración 026 (HU-28, SCRUM-193). Cambia C-20. | Los logs de auditoría tienen que registrar también los intentos de inicio de sesión con un correo que no existe, que no caben si el correo es llave foránea obligatoria y parte de la llave. La categoría permite filtrar la bitácora; la deduce la base para que el servidor actual siga funcionando, y `otro` evita perder el registro de un evento nuevo. Nunca se guardan contraseñas, enlaces de recuperación ni comprobantes completos. | HU-28, RF-52, RNF-10, PDF del Sprint 3 § b), requerimiento extra del 26/11/2026 |
 | C-33 | Entidad nueva **Auditor** (`admin.auditor`), especialización de Usuario: `correo_usuario` (llave), `activo` (`true` por defecto) y `creado_por` (obligatorio, llave foránea a `admin.administrador`). Puede haber varios. Es **disjunta** con Administrador y Cliente: tres triggers rechazan que un auditor sea también administrador o cliente. La especialización administrador–cliente sigue traslapada (C-23). Migración 027 (HU-30, SCRUM-218). | Requerimiento extra del 26/11/2026: un tercer perfil que consulta la bitácora y los reportes sin cambiar nada. Como especialización, el rol sigue saliendo de la tabla donde está el usuario y no de una columna editable. Si fuera también administrador o cliente tendría sus permisos y dejaría de ser de solo lectura; además, así las llaves foráneas lo dejan fuera del inventario y del carrito. Se hizo con la propuesta: falta que el cliente confirme qué ve el auditor y quién crea su cuenta. El inicio de sesión del auditor es otra tarea (SCRUM-217). | HU-30, RF-52, requerimiento extra del 26/11/2026 |
 | C-34 | **Vista base** `reportes.v_lineas_venta`: una fila por línea de los pedidos cuyo estado vigente no es `cancelado` (incluye «en disputa»), de todos los canales, con los datos guardados en la línea (C-30) y los montos sin impuesto: venta, costo y utilidad. `v_venta_por_producto` pasa a leer de ella, con las mismas columnas. Sin índices nuevos: `ix_pedido_fecha` alcanza. Migración 029 (SCRUM-174). | Todos los reportes leen de una sola fuente, así que suman lo mismo, y nunca de `catalogo.producto` ni de `catalogo.familia`, que cambian después de la venta; `v_venta_por_producto` tomaba el nombre y la categoría del producto actual. Las agrupaciones se hacen en la base de datos para cumplir los 5 segundos (RNF-03): con 100 000 líneas, la suma por familia de tres meses tarda 0,11 s y la de todo el histórico 0,15 s. | HU-18 a HU-22, HU-27, RNF-03 |
+| C-35 | **Dirección por partes** en `clientes.cliente` y `pedidos.pedido`: `direccion` pasa a llamarse `direccion_exacta` y se agregan `provincia` (una de las 7: San José, Alajuela, Cartago, Heredia, Guanacaste, Puntarenas, Limón), `canton` y `distrito`. Van las cuatro llenas, o ninguna de las tres primeras (`ck_cliente_direccion_por_partes` y `ck_pedido_direccion_por_partes`). Las direcciones que ya existían quedan completas en `direccion_exacta`, sin las otras tres, y el cliente las completa la próxima vez que guarda sus datos. El servidor recibe y devuelve `direccion: { provincia, canton, distrito, exacta }`. Migración 030 (SCRUM-XX). | El registro, Mi cuenta, el checkout y Registrar venta pedían la dirección en un solo texto, y faltaban partes o venían en cualquier orden. Separadas se piden todas, la provincia sale de una lista y cada parte se puede filtrar o agrupar en un reporte. Las direcciones anteriores no se separan solas porque no se puede saber con seguridad qué parte es cuál. | RF-31, RF-37, HU-11, HU-12 |
 
 C-15 a C-24 se decidieron el 26/10/2026 (SCRUM-87); C-25 a C-28 salieron del trabajo
 del Sprint 2. Todas están en las migraciones 010 a 023, en el EER y en el mapeo
 (`EER 21 CoPilots.drawio.xml`). C-29 salió de la retroalimentación de la demo del
 Sprint 2 (migración 028). C-30 a C-32 y C-34 se decidieron el 29/11/2026
 (SCRUM-171), para las migraciones 024 a 026 y 029; C-33 (migración 027) sigue la
-propuesta del auditor, pendiente de confirmar con el cliente.
+propuesta del auditor, pendiente de confirmar con el cliente. C-35 (migración 030) salió
+de la revisión del checkout del 02/12/2026.
 
 ### Lo que se conservó del prototipo
 

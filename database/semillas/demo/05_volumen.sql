@@ -61,7 +61,10 @@ DECLARE
     v_total       numeric(12,2);
     v_modalidad   text;
     v_envio       numeric(12,2);
-    v_destino     text;
+    v_provincia   text;
+    v_canton      text;
+    v_distrito    text;
+    v_exacta      text;
     v_suerte      double precision;
     v_destinatario text;
     v_telefono    text;
@@ -98,11 +101,16 @@ BEGIN
         INSERT INTO usuarios.usuario (correo, contrasena, nombre)
         VALUES (format('cliente%s@correo.test', lpad(i::text, 2, '0')),
                 crypt('Cliente123!', gen_salt('bf', 6)), v_nombres[i]);
-        INSERT INTO clientes.cliente (correo_usuario, cedula, direccion, fecha_aceptacion_terminos)
+        INSERT INTO clientes.cliente (correo_usuario, cedula, provincia, canton, distrito, direccion_exacta,
+                                      fecha_aceptacion_terminos)
         VALUES (format('cliente%s@correo.test', lpad(i::text, 2, '0')),
                 format('%s-0%s-0%s', 1 + i % 7, lpad((100 + i)::text, 3, '0'), lpad((200 + i)::text, 3, '0')),
-                (ARRAY['Heredia centro', 'Escazú, San José', 'Cartago centro', 'Alajuela, La Garita',
-                       'Curridabat, San José', 'Liberia, Guanacaste'])[1 + i % 6],
+                (ARRAY['Heredia', 'San José', 'Cartago', 'Alajuela', 'San José', 'Guanacaste'])[1 + i % 6],
+                (ARRAY['Heredia', 'Escazú', 'Cartago', 'Alajuela', 'Curridabat', 'Liberia'])[1 + i % 6],
+                (ARRAY['Heredia', 'San Rafael', 'Oriental', 'La Garita', 'Granadilla', 'Liberia'])[1 + i % 6],
+                (ARRAY['Del parque central 100 m sur', 'Frente al Centro Comercial Multiplaza',
+                       'De la Basílica 300 m este', 'Del Zoo Ave 500 m oeste',
+                       'Condominio Las Flores, casa 12', 'Barrio Los Ángeles, casa esquinera'])[1 + i % 6],
                 TIMESTAMPTZ '2026-08-20 10:00-06' + (i * INTERVAL '6 hours'));
         INSERT INTO clientes.cliente_telefono (correo_usuario, telefono)
         VALUES (format('cliente%s@correo.test', lpad(i::text, 2, '0')), format('8%s-%s', lpad(i::text, 3, '0'), lpad((1000 + i * 37)::text, 4, '0')));
@@ -163,8 +171,14 @@ BEGIN
             v_modalidad := (ARRAY['mensajero', 'uber_flash', 'correos_cr', 'correos_cr', 'entrega_personal'])[1 + floor(random() * 5)::int];
         END IF;
         v_envio := (SELECT monto FROM pedidos.tarifa_envio WHERE modalidad = v_modalidad);
-        v_destino := CASE WHEN v_modalidad = 'entrega_personal' THEN NULL
-                          ELSE (SELECT coalesce(direccion, 'San José centro') FROM clientes.cliente WHERE correo_usuario = v_cliente) END;
+        -- La de la cuenta del cliente; quien no tiene una recibe en San José centro
+        v_provincia := NULL; v_canton := NULL; v_distrito := NULL; v_exacta := NULL;
+        IF v_modalidad <> 'entrega_personal' THEN
+            SELECT coalesce(c.provincia, 'San José'), coalesce(c.canton, 'San José'),
+                   coalesce(c.distrito, 'Catedral'), coalesce(c.direccion_exacta, 'Avenida Central, frente al Banco Central')
+              INTO v_provincia, v_canton, v_distrito, v_exacta
+              FROM clientes.cliente c WHERE c.correo_usuario = v_cliente;
+        END IF;
 
         -- Líneas: de 1 a 4 productos distintos que se podían vender ese día.
         -- FUN-003 no se vende (sin stock ni contrapedido); PKM-003 solo hasta
@@ -203,9 +217,9 @@ BEGIN
 
         -- El pedido nace aquí: el trigger de la 024 guarda los datos de la venta
         INSERT INTO pedidos.pedido (correo_cliente, num_carrito, fecha_pedido_realizado, modalidad_entrega,
-                                    direccion, costo_entrega, canal, creado_por,
+                                    provincia, canton, distrito, direccion_exacta, costo_entrega, canal, creado_por,
                                     nombre_destinatario, telefono_destinatario)
-        VALUES (v_cliente, v_num, v_pedido.fecha, v_modalidad, v_destino, v_envio, v_canal, v_creado_por,
+        VALUES (v_cliente, v_num, v_pedido.fecha, v_modalidad, v_provincia, v_canton, v_distrito, v_exacta, v_envio, v_canal, v_creado_por,
                 v_destinatario, v_telefono);
         INSERT INTO vol_pedido VALUES (v_cliente, v_num);
 

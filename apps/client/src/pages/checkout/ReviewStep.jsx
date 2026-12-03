@@ -3,6 +3,7 @@ import { useCarrito } from '../../hooks/useCarrito.js'
 import { useRecursoRemoto } from '../../hooks/useRecursoRemoto.js'
 import { avisoDeLinea, totalDeLinea } from '../../utils/carrito.js'
 import { nombreDelMetodo, ultimosDigitos } from '../../utils/checkout.js'
+import { direccionDelFormulario, textoDeLaDireccion } from '../../utils/direccion.js'
 import StepTitle from './StepTitle.jsx'
 
 const CARD = 'tarjeta'
@@ -45,7 +46,7 @@ function ReviewStep({
 
             <ReviewBlock title='Entrega' onEdit={() => onEdit(DELIVERY_STEP)} editLabel='Cambiar la entrega'>
                 <p>{deliveryName}</p>
-                {needsAddress && <p>{delivery.direccion.trim()}</p>}
+                {needsAddress && <p>{textoDeLaDireccion(direccionDelFormulario(delivery))}</p>}
             </ReviewBlock>
 
             <ReviewBlock title='Pago' onEdit={() => onEdit(PAYMENT_STEP)} editLabel='Cambiar el pago'>

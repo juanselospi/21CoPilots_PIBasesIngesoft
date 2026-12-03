@@ -11,6 +11,8 @@ import { manejadorDeErrores } from "../../../shared/http/manejador-de-errores.js
 import { EntradaInvalida, RecursoNoEncontrado } from "../../../shared/errores/errores-de-dominio.js";
 import { diferenciaPorCobrar } from "../creditos/creditos-de-pedidos.js";
 
+const SAN_PEDRO = Object.freeze({ provincia: "San José", canton: "Montes de Oca", distrito: "San Pedro", exacta: "Del Mall 200 m norte" });
+
 const camposConProblemas = (consulta) => {
   try {
     validarConsultaDePedidos(consulta);
@@ -145,7 +147,7 @@ test("el detalle junta cliente, líneas con el precio pagado, pagos, factura e h
     repositorio: {
       obtenerParaAdministracion: async () => ({
         ...PEDIDO_EN_LISTADO,
-        direccion: "San Pedro",
+        direccion: SAN_PEDRO,
         fechaEntrega: null,
         nombreCreadoPor: null,
       }),

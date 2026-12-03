@@ -47,9 +47,9 @@ BEGIN
         ('cliente@correo.test', 1, 'YGO-001', 1, 18.00, 13);
 
     INSERT INTO pedidos.pedido (correo_cliente, num_carrito, fecha_pedido_realizado, fecha_entrega,
-                                modalidad_entrega, direccion, costo_entrega)
+                                modalidad_entrega, provincia, canton, distrito, direccion_exacta, costo_entrega)
     VALUES ('cliente@correo.test', 1, TIMESTAMPTZ '2026-09-10 11:00-06', TIMESTAMPTZ '2026-09-13 16:00-06',
-            'correos_cr', 'San Pedro, Montes de Oca, San José', 4.00);
+            'correos_cr', 'San José', 'Montes de Oca', 'San Pedro', 'Del Mall San Pedro 200 m norte, casa blanca de dos pisos', 4.00);
 
     INSERT INTO pedidos.historial_estado (correo_cliente, num_carrito, estado, fecha) VALUES
         ('cliente@correo.test', 1, 'colocado',    TIMESTAMPTZ '2026-09-10 11:00-06'),
@@ -101,9 +101,9 @@ BEGIN
         ('cliente@correo.test', 2, 'PKM-001', 3,  6.00, 13);
 
     INSERT INTO pedidos.pedido (correo_cliente, num_carrito, fecha_pedido_realizado,
-                                modalidad_entrega, direccion, costo_entrega)
+                                modalidad_entrega, provincia, canton, distrito, direccion_exacta, costo_entrega)
     VALUES ('cliente@correo.test', 2, TIMESTAMPTZ '2026-10-15 10:00-06',
-            'mensajero', 'San Pedro, Montes de Oca, San José', 3.50);
+            'mensajero', 'San José', 'Montes de Oca', 'San Pedro', 'Del Mall San Pedro 200 m norte, casa blanca de dos pisos', 3.50);
 
     INSERT INTO pedidos.historial_estado (correo_cliente, num_carrito, estado, fecha) VALUES
         ('cliente@correo.test', 2, 'colocado',  TIMESTAMPTZ '2026-10-15 10:00-06'),
@@ -129,9 +129,9 @@ BEGIN
     VALUES ('cliente@correo.test', 3, 'VDJ-002', 1, 79.20, 13);
 
     INSERT INTO pedidos.pedido (correo_cliente, num_carrito, fecha_pedido_realizado,
-                                modalidad_entrega, direccion, costo_entrega)
+                                modalidad_entrega, provincia, canton, distrito, direccion_exacta, costo_entrega)
     VALUES ('cliente@correo.test', 3, TIMESTAMPTZ '2026-10-25 19:00-06',
-            'correos_cr', 'San Pedro, Montes de Oca, San José', 4.00);
+            'correos_cr', 'San José', 'Montes de Oca', 'San Pedro', 'Del Mall San Pedro 200 m norte, casa blanca de dos pisos', 4.00);
 
     INSERT INTO pedidos.historial_estado (correo_cliente, num_carrito, estado, fecha) VALUES
         ('cliente@correo.test', 3, 'colocado',    TIMESTAMPTZ '2026-10-25 19:00-06'),
@@ -157,10 +157,10 @@ BEGIN
         ('presencial@correo.test', 2, 'VIN-004', 1, 54.00, 13);
 
     INSERT INTO pedidos.pedido (correo_cliente, num_carrito, fecha_pedido_realizado,
-                                modalidad_entrega, direccion, costo_entrega,
+                                modalidad_entrega, provincia, canton, distrito, direccion_exacta, costo_entrega,
                                 canal, creado_por, nombre_destinatario)
     VALUES ('presencial@correo.test', 2, TIMESTAMPTZ '2026-10-28 16:00-06',
-            'uber_flash', 'Barrio Escalante, San José', 5.00,
+            'uber_flash', 'San José', 'San José', 'Carmen', 'Barrio Escalante, de la iglesia Santa Teresita 100 m este', 5.00,
             'whatsapp', 'empleado@dchobbies.test', 'María Solís');
 
     INSERT INTO pedidos.historial_estado (correo_cliente, num_carrito, estado, fecha) VALUES
@@ -186,9 +186,9 @@ BEGIN
         ('cliente@correo.test', 4, 'VIN-001', 1, 48.75, 13);
 
     INSERT INTO pedidos.pedido (correo_cliente, num_carrito, fecha_pedido_realizado,
-                                modalidad_entrega, direccion, costo_entrega)
+                                modalidad_entrega, provincia, canton, distrito, direccion_exacta, costo_entrega)
     VALUES ('cliente@correo.test', 4, TIMESTAMPTZ '2026-11-01 18:30-06',
-            'mensajero', 'San Pedro, Montes de Oca, San José', 3.50);
+            'mensajero', 'San José', 'Montes de Oca', 'San Pedro', 'Del Mall San Pedro 200 m norte, casa blanca de dos pisos', 3.50);
 
     INSERT INTO pedidos.historial_estado (correo_cliente, num_carrito, estado, fecha)
     VALUES ('cliente@correo.test', 4, 'colocado', TIMESTAMPTZ '2026-11-01 18:30-06');
