@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-    accionesDelPedido, conCambios, describirCambio, estaPagado, filasDeMontos, leerConsulta, motivoSinEdicion,
+    accionesDelPedido, conCambios, describirCambio, diferenciaAlAvanzar, diferenciaPorCobrar, estaPagado, filasDeMontos, leerConsulta, motivoSinEdicion,
     precioPagado, problemaDeBusqueda, precioParaComparar, productosElegibles, resumenDeMontos, resumenDeProductos,
     saldoDelPedido, topeDeBusqueda,
 } from './pedidosAdmin.js'
@@ -78,6 +78,21 @@ test('el valor del pedido es el precio con impuesto por unidad, como lo cobra el
     const conImpuesto = { estado: 'colocado', lineas: [{ precioUnitario: 70.79, tasaImpuesto: 13, cantidad: 3 }], costoEntrega: 4, pagos: [] }
     assert.equal(saldoDelPedido(conImpuesto).porCobrar, 243.97)
     assert.deepEqual(saldoDelPedido({ ...conImpuesto, pagos: [pago(0.1), pago(0.2)] }).pagado, 0.3)
+})
+
+test('la diferencia por cobrar solo cuenta en un pedido que ya tiene algo pagado', () => {
+    // Pagó 100 y después se agregaron 25 que no se cobraron
+    assert.equal(diferenciaPorCobrar(pedido({ valor: 125, pagos: [pago(100)] })), 25)
+    // Contra entrega o SINPE por confirmar: todo el total queda por cobrar y es lo normal
+    assert.equal(diferenciaPorCobrar(pedido({ valor: 125, pagos: [] })), 0)
+    assert.equal(diferenciaPorCobrar(pedido({ valor: 125, pagos: [pago(125, 'pendiente')] })), 0)
+    assert.equal(diferenciaPorCobrar(pedido({ valor: 100, pagos: [pago(100)] })), 0)
+})
+
+test('al avanzar hacia la entrega se avisa la diferencia; al cancelar o disputar no', () => {
+    const debe = pedido({ valor: 125, pagos: [pago(100)] })
+    for (const estado of ['procesado', 'en_transito', 'finalizado']) assert.equal(diferenciaAlAvanzar(debe, estado), 25)
+    for (const estado of ['cancelado', 'en_disputa']) assert.equal(diferenciaAlAvanzar(debe, estado), 0)
 })
 
 const montos = (extra) => ({ pagado: 100, totalActual: 100, totalNuevo: 60, credito: 40, creditoOtorgado: 40, porCobrar: 0, ...extra })

@@ -13,7 +13,7 @@ import { cambiarEstadoPedido, obtenerPedidoAdmin } from '../../api/pedidos.js'
 import { avisarCambioDeInventario } from '../../hooks/useAlertasDeInventario.js'
 import { useCambiosDelPedido, usePedidoAdmin } from '../../hooks/usePedidosAdmin.js'
 import {
-    CANALES, ESTADOS, MODALIDADES, accionesDelPedido, describirCambio, saldoDelPedido,
+    CANALES, ESTADOS, MODALIDADES, accionesDelPedido, describirCambio, diferenciaAlAvanzar, diferenciaPorCobrar, saldoDelPedido,
 } from '../../utils/pedidosAdmin.js'
 import { OrderStatusChip, PaymentStatusChip } from './OrderChips.jsx'
 import OrderLines from './OrderLines.jsx'
@@ -30,6 +30,8 @@ function OrderDetail() {
     const [updated, setUpdated] = useState(null)
     const [busy, setBusy] = useState(false)
     const [confirmingCancel, setConfirmingCancel] = useState(false)
+    // La acción que espera confirmación porque al pedido le falta cobrar algo, con ese monto
+    const [confirmingBalance, setConfirmingBalance] = useState(null)
     const [notice, setNotice] = useState(null)
 
     const order = updated ?? detalle.datos
@@ -43,9 +45,16 @@ function OrderDetail() {
         if (estado === 'cancelado') avisarCambioDeInventario()
     }
 
-    const runAction = async ({ estado }) => {
+    const runAction = async (action) => {
+        const { estado } = action
         if (estado === 'cancelado') {
             setConfirmingCancel(true)
+            return
+        }
+        // Solo se avisa: el cobro de una diferencia todavía no se registra en el sistema
+        const pending = diferenciaAlAvanzar(order, estado)
+        if (pending > 0) {
+            setConfirmingBalance({ ...action, pending })
             return
         }
         setBusy(true)
@@ -65,6 +74,11 @@ function OrderDetail() {
     const confirmCancel = async () => {
         await changeStatus('cancelado')
         setConfirmingCancel(false)
+    }
+
+    const confirmBalance = async () => {
+        await changeStatus(confirmingBalance.estado)
+        setConfirmingBalance(null)
     }
 
     // Cambia las líneas y devuelve los montos del cambio; si falla, el diálogo que lo pidió muestra el error
@@ -124,6 +138,20 @@ function OrderDetail() {
                     />
                 )}
             </ModalPresence>
+
+            <ModalPresence>
+                {confirmingBalance && (
+                    <ConfirmDialog
+                        title={`¿${confirmingBalance.etiqueta} con ${priceFormat.format(confirmingBalance.pending)} por cobrar?`}
+                        message='Lo pagado no cubre el total del pedido. Cóbrele la diferencia al cliente: el sistema no tiene dónde registrar ese cobro. Si ya la cobró o la cobrará en la entrega, continúe.'
+                        confirmLabel={confirmingBalance.etiqueta}
+                        busyLabel='Guardando…'
+                        cancelLabel='Volver'
+                        onConfirm={confirmBalance}
+                        onCancel={() => setConfirmingBalance(null)}
+                    />
+                )}
+            </ModalPresence>
         </main>
     )
 }
@@ -139,7 +167,7 @@ function OrderContent({ order, cambios, busy, onAction, onEdit }) {
             <section className='order-card'>
                 <div className='order-status-row'>
                     <OrderStatusChip estado={order.estado} />
-                    <PaymentStatusChip estadoPago={order.pagos[0]?.estadoPago} />
+                    <PaymentStatusChip estadoPago={order.pagos[0]?.estadoPago} porCobrar={diferenciaPorCobrar(order)} />
                     <span className='orders-secondary'>{formatDate(order.fecha)}</span>
                 </div>
                 {actions.length > 0 ? (

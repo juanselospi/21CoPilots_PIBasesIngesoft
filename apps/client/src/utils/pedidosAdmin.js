@@ -95,6 +95,21 @@ export function saldoDelPedido({ estado, lineas, costoEntrega, pagos, creditoOto
     return { pagado, creditoOtorgado, porCobrar }
 }
 
+// Lo que falta cobrar de un pedido que ya se pagó, porque después se le agregaron productos o unidades.
+// Un pedido sin ningún pago aprobado no cuenta: ahí todo el total queda por cobrar y es lo normal
+// (contra entrega, SINPE por confirmar).
+export function diferenciaPorCobrar(pedido) {
+    const { pagado, porCobrar } = saldoDelPedido(pedido)
+    return pagado > 0 ? porCobrar : 0
+}
+
+// Los estados con los que el pedido sigue hacia la entrega; ahí conviene avisar si falta cobrar algo
+const ESTADOS_DE_DESPACHO = new Set(['procesado', 'en_transito', 'finalizado'])
+
+// Si al pasar a `estado` hay que advertir que falta cobrar una diferencia, el monto; si no, 0.
+// Solo avisa: el sistema todavía no registra el cobro de una diferencia, así que no puede bloquear.
+export const diferenciaAlAvanzar = (pedido, estado) => (ESTADOS_DE_DESPACHO.has(estado) ? diferenciaPorCobrar(pedido) : 0)
+
 // Lo que vale el pedido como se cobra: el precio con impuesto de cada unidad por la cantidad, más el envío.
 // Puede diferir por un centavo del «Total», que calcula el impuesto sobre el subtotal; el servidor usa
 // esta cuenta para los créditos, así que con ella los montos del detalle y de los diálogos coinciden.
