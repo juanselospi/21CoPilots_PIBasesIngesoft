@@ -31,7 +31,7 @@ De las 21 historias, 6 quedaron terminadas (33 de 102 puntos), 6 parciales y 9 p
 | HU-28 - Logs de auditoría | 5 | Parcial | 0 de 6 | SCRUM-194, 195 y 196 |
 | HU-29 - Historial y seguimiento de pedidos del cliente | 5 | Terminada | 3 de 3 | |
 | HU-30 - Perfil de auditor | 5 | Parcial | 3 de 5 | SCRUM-220 y la confirmación del cliente (SCRUM-217) |
-| HU-31 - Montos claros al editar un pedido pagado | 3 | Parcial | 0 de 4 | SCRUM-222 |
+| HU-31 - Montos claros al editar un pedido pagado | 3 | Terminada | 4 de 4 | |
 | HU-32 - Confirmar los pagos con SINPE, efectivo y contra entrega | 5 | Parcial | 0 de 5 | SCRUM-225 |
 | HU-02 - Iniciar sesión con permisos por rol (cont.) | 5 | Terminada | 1 de 1 | |
 | HU-12 - Confirmar el pedido, pagar y facturar (cont.) | 13 | Parcial | 0 de 1 | SCRUM-172 y SCRUM-200 |
@@ -183,18 +183,18 @@ Base en el PR #164 (migración 027) y servidor en el PR #165. Los permisos sigue
 | Dado que soy auditor<br>Cuando intento usar el carrito, comprar, importar el Excel o administrar cuentas<br>Entonces el sistema no me lo permite | Cumplido | En la misma prueba: 403 en el carrito, en `POST /api/pedidos/`, en `POST /api/admin/importaciones` y en las rutas de empleados y auditores. |
 | Dado que el propietario desactiva la cuenta del auditor<br>Cuando el auditor intenta entrar o usar una sesión abierta<br>Entonces ya no puede, y la cuenta no se borra para conservar lo que consultó | Cumplido | Prueba «desactivar un auditor cierra sus sesiones; un correo que no es auditor no se encuentra». Solo en la API. |
 
-## HU-31 - Montos claros al editar un pedido pagado · Parcial
+## HU-31 - Montos claros al editar un pedido pagado · Terminada
 
 Como administrador, quiero ver cuánto se pagó, cuánto crédito se le da al cliente y cuánto falta por cobrar antes de agregar o quitar productos de un pedido ya pagado, para no equivocarme con el dinero del cliente. · EP-03 · Demo del Sprint 2 (10/11) · 3 puntos
 
-El servidor ya calcula todos los montos sin guardar nada (vista previa, PR #157). Falta que los diálogos del panel los muestren (SCRUM-222). Hoy el diálogo de quitar dice que lo cobrado queda como crédito sin decir cuánto, y el monto exacto sale en el aviso después de confirmar (captura `regresion/11-quitar-linea-pagada.png` y `regresion/12-credito-a-favor.png`, PR #170).
+El servidor calcula todos los montos sin guardar nada (vista previa, PR #157) y los diálogos del panel los muestran antes de confirmar (SCRUM-222). Antes, el diálogo de quitar decía que lo cobrado quedaba como crédito sin decir cuánto (captura `regresion/11-quitar-linea-pagada.png`, PR #170). Cambiar la cantidad ahora también pasa por un diálogo. Capturas en `evidencias/montos-edicion-pedido/`.
 
 | Criterio | Estado | Evidencia y notas |
 |---|---|---|
-| Dado un pedido pagado<br>Cuando abro el diálogo para quitar un producto, bajar su cantidad o reemplazarlo<br>Entonces antes de confirmar veo el monto pagado, el total actual, el total nuevo y el crédito exacto que va a quedar a favor del cliente, que puede ser $0.00 | Parcial | Servidor listo (PR #157). Falta el diálogo (SCRUM-222). |
-| Dado un pedido pagado<br>Cuando abro el diálogo para agregar un producto o subir su cantidad<br>Entonces antes de confirmar veo el monto pagado, el total nuevo y la diferencia que queda por cobrar | Parcial | Servidor listo (PR #157). Falta el diálogo (SCRUM-222). |
-| Dado que confirmo el cambio<br>Cuando se guarda<br>Entonces el aviso dice el crédito otorgado o el monto por cobrar con los mismos números del diálogo, y el detalle del pedido muestra en todo momento «pagado», «crédito otorgado» y «por cobrar» | Parcial | El aviso ya dice el crédito y el detalle muestra «Crédito a favor del cliente» (captura `regresion/12-credito-a-favor.png`). Falta «pagado» y «por cobrar» (SCRUM-222). |
-| Dado un pedido que no está pagado<br>Cuando lo edito<br>Entonces el diálogo solo muestra el total actual y el nuevo, sin hablar de crédito | Parcial | La vista previa no da crédito si el pedido no se pagó (prueba «nunca se acredita más de lo cobrado ni hay crédito si el pedido no se pagó»). Falta el diálogo (SCRUM-222). |
+| Dado un pedido pagado<br>Cuando abro el diálogo para quitar un producto, bajar su cantidad o reemplazarlo<br>Entonces antes de confirmar veo el monto pagado, el total actual, el total nuevo y el crédito exacto que va a quedar a favor del cliente, que puede ser $0.00 | Cumplido | Diálogos de quitar, cambiar la cantidad y reemplazar (SCRUM-222). Capturas `montos-edicion-pedido/4-quitar-linea-no-cobrada-credito-cero.png` (quitar una línea agregada después y no cobrada: crédito $0.00), `6-quitar-linea-pagada-credito.png`, `7-cambiar-cantidad-montos.png` y `8-reemplazar-montos.png`. Prueba del cliente «con algo pagado el diálogo muestra el crédito aunque sea cero». |
+| Dado un pedido pagado<br>Cuando abro el diálogo para agregar un producto o subir su cantidad<br>Entonces antes de confirmar veo el monto pagado, el total nuevo y la diferencia que queda por cobrar | Cumplido | Diálogo de agregar (SCRUM-222); subir la cantidad usa el mismo diálogo de cambiar la cantidad. Captura `montos-edicion-pedido/2-agregar-montos.png`. |
+| Dado que confirmo el cambio<br>Cuando se guarda<br>Entonces el aviso dice el crédito otorgado o el monto por cobrar con los mismos números del diálogo, y el detalle del pedido muestra en todo momento «pagado», «crédito otorgado» y «por cobrar» | Cumplido | El aviso repite los montos que el servidor devuelve al guardar, que salen de la misma cuenta que la vista previa, y el detalle muestra siempre «Pagado», «Crédito otorgado» y «Por cobrar», también en cero (SCRUM-222). Capturas `montos-edicion-pedido/1-detalle-pagado-credito-por-cobrar.png`, `3-agregar-aviso.png` y `5-quitar-aviso.png`. Prueba del cliente «el aviso de éxito repite los montos del cambio». |
+| Dado un pedido que no está pagado<br>Cuando lo edito<br>Entonces el diálogo solo muestra el total actual y el nuevo, sin hablar de crédito | Cumplido | La vista previa no da crédito si el pedido no se pagó (prueba «nunca se acredita más de lo cobrado ni hay crédito si el pedido no se pagó»), y sin nada pagado el diálogo solo muestra el total actual y el nuevo (SCRUM-222). Captura `montos-edicion-pedido/9-pedido-sin-pagar-solo-totales.png`. Prueba del cliente «sin nada pagado el diálogo solo muestra los totales, sin hablar de crédito». |
 
 ## HU-32 - Confirmar los pagos con SINPE Móvil, efectivo y contra entrega · Parcial
 

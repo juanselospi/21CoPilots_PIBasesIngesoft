@@ -67,27 +67,35 @@ export function registrarVenta(venta) {
     return pedir('/api/pedidos/admin', { metodo: 'POST', cuerpo: venta })
 }
 
-// Edición de las líneas: cada una responde el pedido completo, con los montos nuevos.
+// Edición de las líneas. Con { vistaPrevia: true } no se guarda nada y el servidor solo responde los
+// montos del cambio: total actual y nuevo, pagado, crédito del cambio, crédito otorgado y por cobrar.
+// Al guardar responde { pedido, montos }: el pedido completo como quedó y esos mismos montos.
 // Si el estado ya no lo permite o no alcanzan las existencias, el servidor responde 409 con el motivo.
 const rutaDeLinea = (correo, numCarrito, sku) =>
     `${rutaDelPedido(correo, numCarrito)}/lineas/${encodeURIComponent(sku)}`
 
-export function cambiarCantidadDeLinea(correo, numCarrito, sku, cantidad) {
-    return pedir(rutaDeLinea(correo, numCarrito, sku), { metodo: 'PATCH', cuerpo: { cantidad } })
+async function editarLinea(ruta, { metodo, cuerpo, vistaPrevia = false, signal }) {
+    if (vistaPrevia) return pedir(ruta, { metodo, cuerpo, parametros: { vistaPrevia: true }, signal })
+    const { datos, meta } = await pedir(ruta, { metodo, cuerpo, conMeta: true })
+    return { pedido: datos, montos: meta?.cambio ?? null }
 }
 
-export function quitarLineaDelPedido(correo, numCarrito, sku) {
-    return pedir(rutaDeLinea(correo, numCarrito, sku), { metodo: 'DELETE' })
+export function cambiarCantidadDeLinea(correo, numCarrito, sku, cantidad, { vistaPrevia, signal } = {}) {
+    return editarLinea(rutaDeLinea(correo, numCarrito, sku), { metodo: 'PATCH', cuerpo: { cantidad }, vistaPrevia, signal })
+}
+
+export function quitarLineaDelPedido(correo, numCarrito, sku, { vistaPrevia, signal } = {}) {
+    return editarLinea(rutaDeLinea(correo, numCarrito, sku), { metodo: 'DELETE', vistaPrevia, signal })
 }
 
 // La línea nueva entra con el precio de hoy
-export function agregarLineaAlPedido(correo, numCarrito, { sku, cantidad }) {
-    return pedir(`${rutaDelPedido(correo, numCarrito)}/lineas`, { metodo: 'POST', cuerpo: { sku, cantidad } })
+export function agregarLineaAlPedido(correo, numCarrito, { sku, cantidad }, { vistaPrevia, signal } = {}) {
+    return editarLinea(`${rutaDelPedido(correo, numCarrito)}/lineas`, { metodo: 'POST', cuerpo: { sku, cantidad }, vistaPrevia, signal })
 }
 
 // Solo por un producto de igual o menor precio; la línea conserva el precio pagado y la cantidad
-export function reemplazarLineaDelPedido(correo, numCarrito, sku, skuNuevo) {
-    return pedir(`${rutaDeLinea(correo, numCarrito, sku)}/reemplazo`, { metodo: 'POST', cuerpo: { skuNuevo } })
+export function reemplazarLineaDelPedido(correo, numCarrito, sku, skuNuevo, { vistaPrevia, signal } = {}) {
+    return editarLinea(`${rutaDeLinea(correo, numCarrito, sku)}/reemplazo`, { metodo: 'POST', cuerpo: { skuNuevo }, vistaPrevia, signal })
 }
 
 // Lo que la bitácora guarda de este pedido, de lo más nuevo a lo más viejo; responde { datos, meta }
