@@ -3,7 +3,7 @@ import test from 'node:test'
 import {
     columnasDelReporte, consultaDelReporte, datosDelGrafico, etiquetaDeCampo, formatearEje, formatearValor, leerConsultaDeReportes,
     parametrosAlCambiarDeReporte, parametrosParaAbrir, periodoPorDefecto, presentacionDe, presentacionParaFilas, totalesDelReporte,
-    validarFiltrosDeReporte, valorDeCelda,
+    textoDelFiltro, validarFiltrosDeReporte, valorDeCelda,
 } from './reportes.js'
 
 const MENU = [
@@ -340,4 +340,23 @@ test('en la bitácora de pedidos cada cambio dice quién, cuándo, qué cambió 
     const { porColumna, aparte } = totalesDelReporte({ cambios: 2, pedidosModificados: 2, usuarios: 1 }, columnas, presentacion)
     assert.equal(porColumna, null)
     assert.deepEqual(aparte.map(({ etiqueta, texto }) => [etiqueta, texto]), [['Cambios', '2'], ['Pedidos modificados', '2'], ['Usuarios', '1']])
+})
+
+test('el canal del reporte por período es una lista, se lee con su nombre y uno que no existe en la URL se ignora', () => {
+    const menu = [{ clave: 'ventas-por-periodo', titulo: 'Ventas por período', filtros: ['agrupacion', 'familia', 'canal'] }]
+    const leer = (canal) => leerConsultaDeReportes(new URLSearchParams({ reporte: 'ventas-por-periodo', desde: '2026-11-01', hasta: '2026-11-30', canal }), menu).valores.canal
+
+    assert.equal(leer('whatsapp'), 'whatsapp')
+    assert.equal(leer('tienda'), '')
+    assert.equal(textoDelFiltro('canal', 'web'), 'Tienda en línea')
+    assert.equal(textoDelFiltro('agrupacion', 'mes'), 'Por mes')
+    assert.equal(textoDelFiltro('familia', 'Legos'), 'Legos')
+})
+
+test('«Última venta» de los productos sin ventas es una fecha aunque venga vacía en todas las filas', () => {
+    const filas = [{ producto: 'Halcón', sku: 'LEG-001', familia: 'Legos', existencias: 3, ultimaVenta: null, diasSinVender: null }]
+    const columnas = columnasDelReporte(filas, presentacionDe('productos-sin-ventas'))
+
+    assert.equal(columnas.find(({ clave }) => clave === 'ultimaVenta').formato, 'fecha-hora')
+    assert.ok(!columnas.some(({ formato }) => formato === 'moneda'))
 })

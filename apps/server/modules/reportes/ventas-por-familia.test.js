@@ -5,6 +5,7 @@ import { ReportesService } from "./reportes.service.js";
 import { ReportesRepository } from "./reportes.repository.js";
 import { EntradaInvalida } from "../../shared/errores/errores-de-dominio.js";
 import { PERIODO_CON_VENTAS, centavos, conectarALaBase } from "./prueba-con-base.js";
+import { esperarTurnoDePrueba } from "../../prueba-del-sistema.js";
 
 const PERIODO = { desde: "2026-11-01", hasta: "2026-11-30" };
 
@@ -129,6 +130,7 @@ test("HU-19 en la base: un producto que cambia de familia después de venderse s
   // Todo dentro de una transacción que se deshace al final
   const cliente = await pool.connect();
   await cliente.query("BEGIN");
+  await esperarTurnoDePrueba(cliente);
   try {
     const repositorio = new ReportesRepository({ pool: cliente });
     const antes = await repositorio.ventasPorFamilia(PERIODO_CON_VENTAS);
@@ -139,7 +141,11 @@ test("HU-19 en la base: un producto que cambia de familia después de venderse s
         WHERE p.estado = 'activo' GROUP BY v.sku, p.categoria ORDER BY sum(v.venta) DESC LIMIT 1`
     );
     const destino = antes.filas.at(-1).familia;
-    assert.notEqual(destino, vendido.categoria);
+    // Con el catálogo del cliente (db:cliente) los productos vendidos quedan descontinuados
+    if (!vendido || destino === vendido.categoria) {
+      t.skip("Hace falta un producto activo con ventas y otra familia (npm --prefix database run db:reset)");
+      return;
+    }
     await cliente.query(`UPDATE catalogo.producto SET categoria = $2 WHERE sku = $1`, [vendido.sku, destino]);
     await cliente.query(`UPDATE catalogo.familia SET nombre = nombre || ' (nueva)' WHERE nombre = $1`, [destino]);
 

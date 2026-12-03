@@ -8,6 +8,8 @@ El estado es el de `develop` al 29/11 más los PR abiertos que se nombran en cad
 
 Los reportes (HU-18 a HU-26) se actualizaron el 2/12 con la prueba funcional en el navegador (SCRUM-207), contra `develop` hasta el PR #184 más el PR #185 del reporte 10. Las capturas, los archivos exportados y los cruces entre reportes están en `evidencias/reportes/`.
 
+El 2/12, después de integrar los PR #185 a #196, se actualizaron HU-23, HU-25, PB-03, PB-04 y PB-33 y la tabla de lo que falta.
+
 **Cómo leer las tablas:**
 
 - **Cumplido:** el criterio se cumple y la evidencia de la fila lo respalda. **Parcial:** funciona solo una parte, y la nota dice qué falta. **Pendiente:** no se hizo o no está en `develop`.
@@ -16,7 +18,7 @@ Los reportes (HU-18 a HU-26) se actualizaron el 2/12 con la prueba funcional en 
 
 ## Resumen
 
-De las 21 historias, 15 quedaron terminadas (73 de 102 puntos), 2 parciales y 4 pendientes. De los 53 criterios, 47 están cumplidos, 2 parciales y 4 pendientes.
+De las 21 historias, 19 quedaron terminadas (84 de 102 puntos) y 2 parciales, ninguna pendiente. De los 53 criterios, 52 están cumplidos, 1 parcial y ninguno pendiente.
 
 | Historia | Puntos | Estado | Criterios cumplidos | Falta |
 |---|---|---|---|---|
@@ -25,9 +27,9 @@ De las 21 historias, 15 quedaron terminadas (73 de 102 puntos), 2 parciales y 4 
 | HU-20 - Reporte 3, margen por familia y producto | 8 | Terminada | 3 de 3 | |
 | HU-21 - Reporte 4, ventas por período | 5 | Terminada | 2 de 2 | |
 | HU-22 - Reporte 5, matriz cliente x familia | 5 | Terminada | 2 de 2 | |
-| HU-23 - Reporte 7, inventario valorizado | 5 | Pendiente | 0 de 2 | SCRUM-189 |
+| HU-23 - Reporte 7, inventario valorizado | 5 | Terminada | 2 de 2 | |
 | HU-24 - Reporte 8, pedidos por estado | 5 | Terminada | 2 de 2 | |
-| HU-25 - Reporte 10, bitácora de pedidos | 3 | Terminada | 2 de 2 | Integrar el PR #185 |
+| HU-25 - Reporte 10, bitácora de pedidos | 3 | Terminada | 2 de 2 | |
 | HU-26 - Reporte 6, más vendidos y sin movimiento | 3 | Terminada | 2 de 2 | |
 | HU-27 - Integridad histórica de las ventas | 8 | Terminada | 3 de 3 | |
 | HU-28 - Logs de auditoría | 5 | Terminada | 6 de 6 | |
@@ -38,9 +40,9 @@ De las 21 historias, 15 quedaron terminadas (73 de 102 puntos), 2 parciales y 4 
 | HU-02 - Iniciar sesión con permisos por rol (cont.) | 5 | Terminada | 1 de 1 | |
 | HU-12 - Confirmar el pedido, pagar y facturar (cont.) | 13 | Parcial | 0 de 1 | SCRUM-172 y SCRUM-200 |
 | HU-06 - Búsqueda y filtrado de productos | 5 | Terminada | 1 de 1 | |
-| PB-03 - Pedidos activos simultáneos sin límite | 2 | Pendiente | 0 de 1 | SCRUM-202 |
-| PB-04 - Canal de contacto al correo del negocio | 2 | Pendiente | 0 de 1 | SCRUM-201 |
-| PB-33 - Existencias iniciales como movimiento | 2 | Pendiente | 0 de 1 | SCRUM-199 |
+| PB-03 - Pedidos activos simultáneos sin límite | 2 | Terminada | 1 de 1 | |
+| PB-04 - Canal de contacto al correo del negocio | 2 | Terminada | 1 de 1 | |
+| PB-33 - Existencias iniciales como movimiento | 2 | Terminada | 1 de 1 | |
 
 ## HU-18 - Reporte de ventas por cliente (reporte 1) · Terminada
 
@@ -96,14 +98,16 @@ Como administrador, quiero una tabla con mis clientes en las filas y las familia
 | Dado que elijo un rango de fechas<br>Cuando consulto el reporte<br>Entonces veo una fila por cliente, una columna por familia y el monto en cada celda, con el total de cada fila y de cada columna | Cumplido | Prueba «HU-22: una fila por cliente, una columna por familia y los totales que calculó la base», «HU-22: sin ventas en el período responde la tabla vacía con un mensaje». Servidor en el PR #164. En la pantalla, el cliente va primero y su columna queda fija al deslizar la tabla (PR #167). Captura `reportes/5-matriz-cliente-familia/1-resultado.png` y `2-tabla-deslizada-columna-fija.png`. |
 | Dado el resultado del reporte<br>Cuando sumo una fila o una columna<br>Entonces coincide con el total de ese cliente en el reporte 1 o de esa familia en el reporte 2 | Cumplido | En noviembre, el total de cada fila es igual al del cliente en el reporte 1 (28 de 28) y el de cada columna al de la familia en el reporte 2 (7 de 7); ver «Cruces entre reportes» en `reportes/README.md`. Prueba «HU-22 en la base: las celdas y los totales de la matriz son sumas directas sobre v_lineas_venta». |
 
-## HU-23 - Inventario valorizado y alertas de reposición (reporte 7, electivo) · Pendiente
+## HU-23 - Inventario valorizado y alertas de reposición (reporte 7, electivo) · Terminada
 
 Como administrador, quiero ver cuánto vale mi inventario por producto y por familia y qué productos están por debajo de su existencia mínima, para decidir qué reponer. · EP-06 · RF-45, PB-29 · 5 puntos
 
+Todo está en el PR #195 (SCRUM-189). La verificación está en la § 4.7 de `documento-sprint-3.md` y las capturas en `reporte-7/`.
+
 | Criterio | Estado | Evidencia y notas |
 |---|---|---|
-| Dado que consulto el reporte<br>Cuando se carga<br>Entonces veo por producto y por familia las existencias, el costo unitario y el valor (existencias x costo), con el total general | Pendiente | SCRUM-189 (en progreso). |
-| Dado que un producto tiene una existencia mínima de 5 y quedan 3 unidades<br>Cuando consulto las alertas de reposición<br>Entonces aparece en la lista con cuántas unidades le faltan | Parcial | La existencia mínima por producto ya existe (migración 025, prueba SQL `24_existencia_minima.sql`) y las alertas del panel la usan. Captura `regresion/04-ingreso-de-mercancia.png` (PR #170): al reponer, el producto sale de las alertas. Falta la lista del reporte con las unidades que faltan. |
+| Dado que consulto el reporte<br>Cuando se carga<br>Entonces veo por producto y por familia las existencias, el costo unitario y el valor (existencias x costo), con el total general | Cumplido | Captura `reporte-7/por-familia.png`: seis familias, 21 productos, 126 unidades y $3 506,85, igual que la suma directa sobre `catalogo.producto`. Captura `reporte-7/por-producto.png`: Funko Pop abierta por producto, con los totales de la familia. Captura `reporte-7/exportar.png`: el Excel trae las mismas filas y el mismo total. Las existencias de diez productos coinciden con la consulta directa de `reporte-7/verificacion-rf45.txt` (RF-45). Pruebas «HU-23 en la base: cada familia suma el valor, las existencias y lo vendido de sus productos» y «HU-23 en la base: una familia se abre por producto con las existencias de catalogo.producto (RF-45)». |
+| Dado que un producto tiene una existencia mínima de 5 y quedan 3 unidades<br>Cuando consulto las alertas de reposición<br>Entonces aparece en la lista con cuántas unidades le faltan | Cumplido | La existencia mínima por producto ya existe (migración 025, prueba SQL `24_existencia_minima.sql`) y las alertas del panel la usan. Captura `regresion/04-ingreso-de-mercancia.png` (PR #170): al reponer, el producto sale de las alertas. Captura `reporte-7/bajo-minimo.png`: la lista del reporte con cuántas unidades le faltan a cada producto, los que más faltan primero. Captura `reporte-7/editar-minimo.png` y `reporte-7/bajo-minimo-despues.png`: a FUN-005, con 5 unidades, se le puso mínimo 10 desde «Editar producto» y aparece de primero con faltan 5. Prueba «HU-23 en la base: bajo mínimo son los activos con el stock en su mínimo o por debajo». |
 
 ## HU-24 - Pedidos por estado (reporte 8, electivo) · Terminada
 
@@ -120,7 +124,7 @@ Todo está en el PR #168. Capturas en `reportes/8-pedidos-por-estado/`.
 
 Como administrador, quiero ver qué pedidos se modificaron, quién lo hizo, cuándo y qué cambió, para controlar lo que hacen los empleados. · EP-06 · RF-52 · 3 puntos
 
-Todo está en el PR #185 (SCRUM-191), que todavía no se integra a `develop`. El reporte lee la bitácora, donde cada cambio de un pedido queda con la línea anterior y la nueva. Capturas en `reportes/10-bitacora-de-pedidos/`.
+Todo está en el PR #185 (SCRUM-191), integrado a `develop` el 2/12. El reporte lee la bitácora, donde cada cambio de un pedido queda con la línea anterior y la nueva. Capturas en `reportes/10-bitacora-de-pedidos/`.
 
 | Criterio | Estado | Evidencia y notas |
 |---|---|---|
@@ -208,7 +212,7 @@ El servidor calcula todos los montos sin guardar nada (vista previa, PR #157) y 
 
 Como administrador, quiero registrar el comprobante de un pago con SINPE Móvil y confirmar cuándo recibí el dinero en efectivo o contra entrega, para no despachar un pedido que todavía no se pagó. · EP-05 · PB-11, RF-41, RF-69, demo del Sprint 2 (10/11) · 5 puntos
 
-Base en el PR #159 (migración 028), servidor en el PR #160 y cliente web en el PR de SCRUM-225, que va sobre los PR #191 y #192. Las capturas están en `confirmacion-de-pagos/`.
+Base en el PR #159 (migración 028), servidor en el PR #160 y cliente web en el PR #196 (SCRUM-225), que va sobre los PR #191 y #192. Las capturas están en `confirmacion-de-pagos/`.
 
 | Criterio | Estado | Evidencia y notas |
 |---|---|---|
@@ -248,29 +252,29 @@ Casi toda la historia entró en el Sprint 2 (PR #107). Faltaba buscar por el có
 |---|---|---|
 | Dado que escribo el código de un producto en el buscador<br>Cuando busco<br>Entonces ese producto sale primero, aunque su nombre no tenga el código y sin importar mayúsculas | Cumplido | PR #154. Prueba «buscar por el codigo exacto pone ese producto de primero, sin importar mayusculas», «si lo que buscaron no es un codigo exacto el orden queda igual». Paso 6 del guion de la demo. Sin captura. |
 
-## PB-03 - Pedidos activos simultáneos sin límite · Pendiente
+## PB-03 - Pedidos activos simultáneos sin límite · Terminada
 
 Como cliente, quiero tener varios pedidos activos a la vez, para no esperar a que llegue uno para hacer otro. · RF-29 · 2 puntos
 
 | Criterio | Estado | Evidencia y notas |
 |---|---|---|
-| Dado que tengo un pedido activo<br>Cuando hago otros cuatro pedidos seguidos<br>Entonces el sistema los acepta todos sin rechazo | Pendiente | El sistema no tiene ningún límite desde el Sprint 2; falta la verificación con capturas (SCRUM-202). |
+| Dado que tengo un pedido activo<br>Cuando hago otros cuatro pedidos seguidos<br>Entonces el sistema los acepta todos sin rechazo | Cumplido | PR #189 (SCRUM-202). El sistema no tiene ningún límite desde el Sprint 2. Capturas en `pedidos/pedidos-activos-sin-limite/`: `1-compra-1-confirmada.png` a `5-compra-5-confirmada.png`, cinco compras seguidas del mismo cliente con los pedidos anteriores todavía activos, y `6-mis-pedidos.png` y `7-panel-pedidos-del-cliente.png` con todos colocados a la vez. Prueba «RF-29, RN-12: el mismo cliente confirma cinco pedidos seguidos sin que ninguno se rechace por tener pedidos activos». |
 
-## PB-04 - Canal de contacto al correo del negocio · Pendiente
+## PB-04 - Canal de contacto al correo del negocio · Terminada
 
 Como cliente, quiero mandarle un mensaje a la tienda desde la página, para hacer una consulta sin salir del sitio. · RF-56 · 2 puntos
 
 | Criterio | Estado | Evidencia y notas |
 |---|---|---|
-| Dado que lleno el formulario de contacto<br>Cuando lo envío<br>Entonces el mensaje llega al correo del negocio | Pendiente | SCRUM-201. Depende del correo real del negocio (SCRUM-172). El envío por SMTP ya funciona (HU-02). |
+| Dado que lleno el formulario de contacto<br>Cuando lo envío<br>Entonces el mensaje llega al correo del negocio | Cumplido | PR #188 (SCRUM-201): página `/contacto`, con enlace en el pie de página, y `POST /api/contacto`, pública y con límite de envíos. Prueba «PB-04: un mensaje de la tienda llega al correo del negocio con los datos de quien escribió» (con un transporte de correo simulado) y «POST /api/contacto es pública: 202 al enviar, 400 con los campos y 429 al pasar el límite». El correo de destino se configura con `CORREO_DEL_NEGOCIO`; mientras no esté el correo real del negocio (SCRUM-172), llega al de `SMTP_USUARIO`. |
 
-## PB-33 - Existencias iniciales como movimiento · Pendiente
+## PB-33 - Existencias iniciales como movimiento · Terminada
 
 Como administrador, quiero que las existencias con que creo un producto queden en el historial de inventario, para que el historial y el inventario valorizado expliquen todas las unidades del producto. · 2 puntos
 
 | Criterio | Estado | Evidencia y notas |
 |---|---|---|
-| Dado que creo un producto con 5 unidades<br>Cuando consulto su historial de movimientos<br>Entonces aparece un ingreso inicial de 5 unidades con su costo, la fecha y quién lo creó | Pendiente | SCRUM-199. |
+| Dado que creo un producto con 5 unidades<br>Cuando consulto su historial de movimientos<br>Entonces aparece un ingreso inicial de 5 unidades con su costo, la fecha y quién lo creó | Cumplido | PR #187 (SCRUM-199): al crear el producto, las existencias entran como un ingreso «Existencias iniciales» del historial, en la misma transacción. Prueba «PB-33: crear un producto con 5 unidades deja un ingreso inicial de 5 y el stock cuadra con el historial», que revisa la cantidad, el costo unitario y el administrador que lo creó; la fecha la pone la base. Prueba «PB-33: un producto creado sin existencias no deja movimientos». |
 
 ## Criterios ajustados por decisiones
 
@@ -284,12 +288,7 @@ Como administrador, quiero que las existencias con que creo un producto queden e
 
 | Historia | Falta | Tarea |
 |---|---|---|
-| HU-23 | Reporte 7 | SCRUM-189 |
-| HU-25 | Integrar el PR #185 | Revisión del equipo |
-| HU-19, HU-20 | Documentar las salidas de las consultas SQL directas (las pruebas automáticas ya las comparan) | SCRUM-208 |
-| HU-30 | Panel del auditor y confirmación de permisos | SCRUM-220 y SCRUM-217 |
-| HU-31, HU-32 | Integrar los PR #191 y #192 y el de la confirmación de pagos | SCRUM-222 y SCRUM-225 |
+| HU-30 | Confirmación de los permisos por el cliente | SCRUM-217 |
 | HU-12 | Datos fiscales del negocio | SCRUM-172 y SCRUM-200 |
-| PB-03, PB-04, PB-33 | Verificación, formulario de contacto y existencias iniciales | SCRUM-202, 201 y 199 |
 
 Cuando una de estas entre, hay que cambiar el estado del criterio, su evidencia y el resumen de arriba.

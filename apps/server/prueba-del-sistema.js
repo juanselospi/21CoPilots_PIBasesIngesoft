@@ -10,6 +10,14 @@ import { configuracion } from "./configuracion.js";
 import { crearPool } from "./shared/db/pool.js";
 
 /**
+ * node --test corre cada archivo en su propio proceso, así que dos pruebas
+ * que cambian el catálogo dentro de su transacción pueden esperarse una a la
+ * otra hasta chocar. Con este candado esperan su turno; se suelta solo al
+ * terminar la transacción.
+ */
+export const esperarTurnoDePrueba = (conexion) => conexion.query("SELECT pg_advisory_xact_lock(7210)");
+
+/**
  * Un pool que entrega siempre la misma conexión, ya dentro de una
  * transacción. Las transacciones del sistema pasan a ser savepoints dentro
  * de ella, así el ROLLBACK del final deshace todo.
@@ -60,6 +68,7 @@ export async function levantarSistemaEnTransaccion(t) {
   }
 
   await conexion.query("BEGIN");
+  await esperarTurnoDePrueba(conexion);
   const enTransaccion = poolEnTransaccion(conexion);
   const sistema = componerSistema(configuracion, { pool: enTransaccion });
   const servidor = crearAplicacion(sistema).listen(0);
