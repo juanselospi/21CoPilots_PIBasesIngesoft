@@ -6,6 +6,7 @@ import { nombreDelMetodo, ultimosDigitos } from '../../utils/checkout.js'
 import StepTitle from './StepTitle.jsx'
 
 const CARD = 'tarjeta'
+const SINPE = 'sinpe_movil'
 const DELIVERY_STEP = 1
 const PAYMENT_STEP = 2
 
@@ -53,7 +54,11 @@ function ReviewStep({
                     <p>
                         {nombreDelMetodo(payment.metodoPago)}
                         {payment.metodoPago === CARD && ` terminada en ${ultimosDigitos(payment.numeroTarjeta)}`}
+                        {payment.metodoPago === SINPE && `, comprobante ${payment.numComprobante.trim()}`}
                     </p>
+                )}
+                {!creditCoversAll && payment.metodoPago === SINPE && (
+                    <p className='checkout-hint'>Tu pago queda por confirmar hasta que la tienda revise el comprobante.</p>
                 )}
             </ReviewBlock>
 

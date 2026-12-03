@@ -2,8 +2,8 @@ import { listarCambiosDelPedido, listarPedidosAdmin, obtenerPedidoAdmin } from '
 import { useRecursoRemoto } from './useRecursoRemoto.js'
 
 // Pedidos del panel; `datos` llega tal cual del servidor: { datos, meta }.
-export function usePedidosAdmin({ q, estado, canal, limite, pagina } = {}) {
-    const consulta = { q, estado, canal, limite, pagina }
+export function usePedidosAdmin({ q, estado, canal, pago, limite, pagina } = {}) {
+    const consulta = { q, estado, canal, pago, limite, pagina }
 
     return useRecursoRemoto(
         (signal) => listarPedidosAdmin(consulta, { signal }),

@@ -1,6 +1,7 @@
 import { CircleCheck, CircleDot, CircleX, Clock, CreditCard, HandCoins, PackageCheck, TriangleAlert, Truck } from 'lucide-react'
 import { priceFormat } from '../../components/product-card/productFormat.js'
 import { ESTADOS } from '../../utils/pedidosAdmin.js'
+import { nombreDelEstadoDePago } from '../../utils/pagos.js'
 
 // Un chip siempre lleva palabra e icono, nunca solo el color
 const estadoChips = {
@@ -13,11 +14,11 @@ const estadoChips = {
 }
 
 const pagoChips = {
-    aprobado: { label: 'Pagado', className: 'chip chip-ok', Icon: CircleCheck },
-    pendiente: { label: 'Pago pendiente', className: 'chip chip-aviso', Icon: Clock },
-    rechazado: { label: 'Pago rechazado', className: 'chip chip-error', Icon: CircleX },
+    aprobado: { className: 'chip chip-ok', Icon: CircleCheck },
+    pendiente: { className: 'chip chip-aviso', Icon: Clock },
+    rechazado: { className: 'chip chip-error', Icon: CircleX },
 }
-const sinPago = { label: 'Sin pago', className: 'chip', Icon: CreditCard }
+const sinPago = { className: 'chip', Icon: CreditCard }
 
 export function OrderStatusChip({ estado }) {
     const { className, Icon } = estadoChips[estado] ?? estadoChips.colocado
@@ -28,7 +29,8 @@ export function OrderStatusChip({ estado }) {
 // y en el listado lo manda el servidor (`diferenciaPorCobrar`), con la misma cuenta. Con el último pago
 // aprobado y una diferencia sin cobrar, el chip no dice «Pagado»: no hay pago que confirmar, hay que
 // pedirle el dinero al cliente. Si el último pago está pendiente, manda ese: confirmarlo cubre la diferencia.
-export function PaymentStatusChip({ estadoPago, porCobrar = 0 }) {
+// Con `metodoPago` un pago pendiente dice si falta confirmarlo o se paga contra entrega (HU-32)
+export function PaymentStatusChip({ estadoPago, metodoPago, porCobrar = 0 }) {
     if (estadoPago === 'aprobado' && porCobrar > 0) {
         return (
             <span className='chip chip-aviso'>
@@ -36,6 +38,6 @@ export function PaymentStatusChip({ estadoPago, porCobrar = 0 }) {
             </span>
         )
     }
-    const { label, className, Icon } = pagoChips[estadoPago] ?? sinPago
-    return <span className={className}><Icon size={16} aria-hidden='true' />{label}</span>
+    const { className, Icon } = pagoChips[estadoPago] ?? sinPago
+    return <span className={className}><Icon size={16} aria-hidden='true' />{nombreDelEstadoDePago(estadoPago, metodoPago)}</span>
 }

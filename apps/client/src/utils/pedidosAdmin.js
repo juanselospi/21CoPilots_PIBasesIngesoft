@@ -1,6 +1,7 @@
 // Reglas y textos de la pantalla «Pedidos» del panel.
 
 import { priceFormat } from '../components/product-card/productFormat.js'
+import { FILTROS_DE_PAGO } from './pagos.js'
 
 // «Finalizado» es como el servidor guarda el pedido entregado; en pantalla siempre se lee «Entregado»
 export const ESTADOS = {
@@ -206,6 +207,7 @@ export function leerConsulta(parametros) {
         q: parametros.get('q')?.trim() ?? '',
         estado: opcion('estado', ESTADOS),
         canal: opcion('canal', CANALES),
+        pago: opcion('pago', FILTROS_DE_PAGO),
         pagina: Number.isSafeInteger(pagina) && pagina > 0 ? pagina : 0,
     }
 }

@@ -269,6 +269,12 @@ export class PedidosRepository {
                 WHERE pa.correo_cliente = v.correo_cliente AND pa.num_carrito = v.num_carrito
                 ORDER BY pa.fecha DESC
                 LIMIT 1) AS estado_pago,
+              -- Con el medio se sabe si un pendiente es por confirmar o contra entrega (HU-32)
+              (SELECT pa.metodo_pago
+                 FROM pagos.pago pa
+                WHERE pa.correo_cliente = v.correo_cliente AND pa.num_carrito = v.num_carrito
+                ORDER BY pa.fecha DESC
+                LIMIT 1) AS metodo_pago,
               count(*) OVER () AS total
          FROM reportes.v_pedidos_por_cliente v
          JOIN pedidos.pedido p
@@ -306,6 +312,7 @@ export class PedidosRepository {
         productos: fila.lineas,
         unidades: Number(fila.unidades),
         estadoPago: fila.estado_pago,
+        metodoPago: fila.metodo_pago,
         valorLineas: Number(fila.valor_lineas),
         pagado: Number(fila.pagado),
         creditoOtorgado: Number(fila.credito_otorgado),

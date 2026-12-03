@@ -31,8 +31,19 @@ test('vencimiento: sirve hasta el último día del mes', () => {
 
 test('pago: sin método pide el método y sin tarjeta no pide sus datos', () => {
     assert.deepEqual(Object.keys(validarCampos(PAGO_VACIO, reglasDePago('', HOY))), ['metodoPago'])
-    assert.deepEqual(validarCampos({ ...PAGO_VACIO, metodoPago: 'sinpe_movil' }, reglasDePago('sinpe_movil', HOY)), {})
     assert.deepEqual(validarCampos({ ...PAGO_VACIO, metodoPago: 'contra_entrega' }, reglasDePago('contra_entrega', HOY)), {})
+})
+
+test('pago: SINPE Móvil pide el comprobante, de 4 a 50 letras, números o guiones como el servidor', () => {
+    const errores = (numComprobante) =>
+        validarCampos({ ...PAGO_VACIO, metodoPago: 'sinpe_movil', numComprobante }, reglasDePago('sinpe_movil', HOY))
+
+    assert.deepEqual(Object.keys(errores('')), ['numComprobante'])
+    assert.match(errores('123').numComprobante, /de 4 a 50/)
+    assert.match(errores('12 34').numComprobante, /de 4 a 50/)
+    assert.match(errores('1'.repeat(51)).numComprobante, /de 4 a 50/)
+    assert.deepEqual(errores(' 12345678 '), {})
+    assert.deepEqual(errores('FT-2026-0042'), {})
 })
 
 test('pago: con tarjeta marca todos los datos a la vez', () => {
@@ -124,6 +135,7 @@ test('cuerpo: de la tarjeta solo sale el número limpio', () => {
         direccion: 'San Pedro',
         metodoPago: 'tarjeta',
         datosTarjeta: { numero: '4111111111111111' },
+        numComprobante: null,
         usarCredito: false,
     })
     assert.equal(JSON.stringify(cuerpo).includes('123"'), false)
@@ -137,6 +149,20 @@ test('cuerpo: sin tarjeta ni dirección cuando no hacen falta', () => {
     )
     assert.equal(cuerpo.direccion, null)
     assert.equal(cuerpo.datosTarjeta, null)
+})
+
+test('cuerpo: el comprobante va limpio y solo con SINPE Móvil', () => {
+    const entrega = { modalidadEntrega: 'entrega_personal', direccion: '' }
+    const sinpe = cuerpoDeConfirmacion(entrega, { ...PAGO_VACIO, metodoPago: 'sinpe_movil', numComprobante: ' 12345678 ' }, sinDireccion)
+    assert.equal(sinpe.numComprobante, '12345678')
+
+    const tarjeta = cuerpoDeConfirmacion(entrega, { ...PAGO_VACIO, metodoPago: 'tarjeta', numComprobante: '12345678' }, sinDireccion)
+    assert.equal(tarjeta.numComprobante, null)
+
+    const conCredito = cuerpoDeConfirmacion(
+        entrega, { ...PAGO_VACIO, metodoPago: 'sinpe_movil', numComprobante: '12345678' }, sinDireccion, { creditoCubreTodo: true },
+    )
+    assert.equal(conCredito.numComprobante, null)
 })
 
 test('crédito: se usa todo el saldo o solo lo que cuesta el pedido', () => {
@@ -180,6 +206,7 @@ test('errores del servidor: cada campo vuelve a su paso', () => {
     assert.equal(pasoDeLosCampos(['direccion']), 1)
     assert.equal(pasoDeLosCampos(['modalidadEntrega', 'metodoPago']), 1)
     assert.equal(pasoDeLosCampos(['datosTarjeta']), 2)
+    assert.equal(pasoDeLosCampos(['numComprobante']), 2)
     assert.equal(pasoDeLosCampos(['otro']), null)
     assert.equal(pasoDeLosCampos(), null)
     assert.deepEqual(camposDelPago(['datosTarjeta', 'metodoPago']), ['numeroTarjeta', 'metodoPago'])
@@ -188,5 +215,7 @@ test('errores del servidor: cada campo vuelve a su paso', () => {
 test('otros datos: últimos dígitos y nombre del método', () => {
     assert.equal(ultimosDigitos('4111 1111 1111 1234'), '1234')
     assert.equal(nombreDelMetodo('sinpe_movil'), 'SINPE Móvil')
+    assert.equal(nombreDelMetodo('efectivo'), 'Efectivo')
+    assert.equal(nombreDelMetodo('datafono'), 'Datáfono')
     assert.equal(nombreDelMetodo('otro'), 'otro')
 })

@@ -50,6 +50,18 @@ test('todos los errores salen a la vez y lo obligatorio depende del cliente y la
     assert.deepEqual(faltantes({ sinCuenta: true, exigeDireccion: true }), ['nombre', 'canal', 'modalidadEntrega', 'direccion', 'metodoPago'])
 })
 
+test('con SINPE Móvil pide el comprobante y lo manda limpio; con otro método no', () => {
+    const opciones = { sinCuenta: false, exigeDireccion: false }
+    const faltan = Object.keys(validarCampos(VENTA_VACIA, reglasDeVenta({ ...opciones, conSinpe: true })))
+    assert.deepEqual(faltan, ['correoCliente', 'canal', 'modalidadEntrega', 'metodoPago', 'numComprobante'])
+
+    const lineas = [{ sku: 'A', cantidad: 1 }]
+    const sinpe = cuerpoDeLaVenta({ ...VENTA_VACIA, metodoPago: 'sinpe_movil', numComprobante: ' 87654321 ' }, lineas, opciones)
+    assert.equal(sinpe.numComprobante, '87654321')
+    const efectivo = cuerpoDeLaVenta({ ...VENTA_VACIA, metodoPago: 'efectivo', numComprobante: '87654321' }, lineas, opciones)
+    assert.equal(Object.hasOwn(efectivo, 'numComprobante'), false)
+})
+
 test('el teléfono de alguien sin cuenta es opcional, pero con formato', () => {
     const reglas = reglasDeVenta({ sinCuenta: true, exigeDireccion: false })
     assert.equal(validarCampos({ ...VENTA_VACIA }, reglas).telefono, undefined)

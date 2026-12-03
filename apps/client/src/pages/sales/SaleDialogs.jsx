@@ -6,6 +6,7 @@ import { adminOrderPath } from '../../routes.js'
 import { dateTimeFormat } from '../merchandise/merchandiseFormat.js'
 import { CANALES, MODALIDADES } from '../../utils/pedidosAdmin.js'
 import { nombreDelMetodoDeVenta, subtotalDeLinea, textoDeUnidades, unidadesQueQuedan } from '../../utils/ventas.js'
+import { nombreDelEstadoDePago } from '../../utils/pagos.js'
 
 function SaleDialog({ title, busy = false, onClose, children }) {
     const titleId = useId()
@@ -113,7 +114,10 @@ export function SaleDetailDialog({ order, onClose }) {
                 <dt>Entrega</dt>
                 <dd>{MODALIDADES[order.modalidadEntrega] ?? order.modalidadEntrega}</dd>
                 <dt>Pago</dt>
-                <dd>{nombreDelMetodoDeVenta(order.pagos[0]?.metodoPago)}</dd>
+                <dd>
+                    {nombreDelMetodoDeVenta(order.pagos[0]?.metodoPago)}
+                    {order.pagos[0] && ` · ${nombreDelEstadoDePago(order.pagos[0].estadoPago, order.pagos[0].metodoPago)}`}
+                </dd>
                 <dt>Registrada por</dt>
                 <dd>{order.nombreCreadoPor ?? order.creadoPor}</dd>
                 <dt className='sales-total'>Total</dt>

@@ -109,6 +109,18 @@
   font-size: var(--texto-pequeno);
 }
 
+.my-orders-row-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Gana al gris de los demás datos del pago */
+.my-orders-payments li > span:first-child .my-orders-payment-reason {
+  color: var(--estado-error-texto);
+}
+
 .my-orders-row-total {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -350,9 +362,11 @@
     grid-column: 1 / -1;
   }
 
-  /* Sin esto la etiqueta se estira a todo el ancho */
-  .my-orders-row .chip {
+  /* Sin esto las etiquetas se estiran a todo el ancho */
+  .my-orders-row .chip,
+  .my-orders-row-chips {
     justify-self: start;
+    justify-content: flex-start;
   }
 
   .my-orders-row-total {

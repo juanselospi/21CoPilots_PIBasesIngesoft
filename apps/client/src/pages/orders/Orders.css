@@ -334,9 +334,94 @@ td > .orders-secondary {
   gap: 4px 12px;
 }
 
+/* Pagos del pedido (HU-32): medio, estado y monto en una fila; debajo el comprobante, la revisión y los botones */
+.order-payments {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.order-payments li {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-block: 12px;
+}
+
+.order-payments li:first-child {
+  padding-top: 0;
+}
+
+.order-payments li + li {
+  border-top: 1px solid var(--color-borde);
+}
+
+.order-payment-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 110px;
+  gap: 12px;
+  align-items: center;
+}
+
+.order-payment-method {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.order-payment-amount {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.order-card .order-payment-reason {
+  color: var(--estado-error-texto);
+  font-size: var(--texto-pequeno);
+}
+
+/* El motivo del rechazo dentro del diálogo de confirmación */
+.order-payment-reject {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.order-payment-reject label {
+  font-weight: 600;
+}
+
+.order-payment-reject textarea {
+  padding: 10px 12px;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-control);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font: inherit;
+  resize: vertical;
+}
+
+.order-payment-reject .orders-secondary {
+  align-self: flex-end;
+}
+
 @media (max-width: 800px) {
   .order-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .order-payment-head {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .order-payment-method {
+    grid-column: 1 / -1;
+  }
+
+  .order-payment-head .chip {
+    justify-self: start;
   }
 
   /* Al desplazar la tabla de lado el cliente queda fijo, así cada número sigue junto a su dueño */

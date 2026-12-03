@@ -2,19 +2,20 @@ import { useEffect, useId, useState } from 'react'
 import { priceFormat } from '../../components/product-card/productFormat.js'
 import { useFormulario } from '../../hooks/useFormulario.js'
 import {
-    METODOS_DE_PAGO, camposDelPago, creditoQueSeUsa, formatoCvv, formatoTarjeta, formatoVencimiento, largoConEspacios,
+    LARGO_MAXIMO_DEL_COMPROBANTE, METODOS_DE_PAGO, camposDelPago, creditoQueSeUsa, formatoCvv, formatoTarjeta, formatoVencimiento, largoConEspacios,
     largoDelCvv, marcaDeTarjeta, nombreDeMarca, reglasDePago, restantePorPagar,
 } from '../../utils/checkout.js'
 import StepTitle from './StepTitle.jsx'
 
 const CARD = 'tarjeta'
+const SINPE = 'sinpe_movil'
 const descriptions = {
-    sinpe_movil: 'El pago es emulado y se aprueba al confirmar el pedido.',
     contra_entrega: 'Pagas cuando recibes el pedido. La factura se emite cuando se pague.',
 }
 
-// Paso 2: el medio de pago. El pago es emulado, los datos de la tarjeta solo sirven para probar
+// Paso 2: el medio de pago. La tarjeta es emulada, sus datos solo sirven para probar
 // y el autocompletado va apagado para que el navegador no ofrezca guardarlos.
+// SINPE Móvil pide el número de comprobante y queda por confirmar hasta que la tienda lo revisa (HU-32).
 // El nivel de fidelidad todavia no existe, asi que contra entrega le sale a todos por ahora, queda para otro sprint.
 // Con saldo a favor se puede usar el credito: si alcanza no hace falta otro medio de pago
 function PaymentStep({ values, saldoCredito = 0, total, serverError, onBack, onContinue }) {
@@ -54,8 +55,8 @@ function PaymentStep({ values, saldoCredito = 0, total, serverError, onBack, onC
         if (validar()) onContinue(valores)
     }
 
-    const cardField = (campo, label, props) => (
-        <CardField
+    const paymentField = (campo, label, props) => (
+        <PaymentField
             label={label}
             value={valores[campo]}
             onChange={(valor) => cambiarCampo(campo, valor)}
@@ -118,11 +119,25 @@ function PaymentStep({ values, saldoCredito = 0, total, serverError, onBack, onC
 
                     {descriptions[method] && <p className='checkout-hint'>{descriptions[method]}</p>}
 
+                    {method === SINPE && (
+                        <>
+                            <p className='checkout-hint'>
+                                Haz el SINPE Móvil por {priceFormat.format(remaining)} y escribe el número de comprobante que te da tu banco.
+                                Tu pago queda por confirmar hasta que la tienda lo revise; después se emite la factura.
+                            </p>
+                            {paymentField('numComprobante', 'Número de comprobante', {
+                                inputMode: 'text',
+                                placeholder: 'Por ejemplo 12345678',
+                                maxLength: LARGO_MAXIMO_DEL_COMPROBANTE,
+                            })}
+                        </>
+                    )}
+
                     {method === CARD && (
                         <>
                             <p className='checkout-emulated'>Pago emulado: no se hace ningún cobro. No uses los datos de una tarjeta real.</p>
 
-                            {cardField('numeroTarjeta', 'Número de tarjeta', {
+                            {paymentField('numeroTarjeta', 'Número de tarjeta', {
                                 placeholder: '0000 0000 0000 0000',
                                 maxLength: largoConEspacios(brand),
                                 format: formatoTarjeta,
@@ -130,12 +145,12 @@ function PaymentStep({ values, saldoCredito = 0, total, serverError, onBack, onC
                             })}
 
                             <div className='checkout-row'>
-                                {cardField('vencimiento', 'Vencimiento', {
+                                {paymentField('vencimiento', 'Vencimiento', {
                                     placeholder: 'MM/AA',
                                     maxLength: 5,
                                     format: formatoVencimiento,
                                 })}
-                                {cardField('cvv', 'CVV', {
+                                {paymentField('cvv', 'CVV', {
                                     type: 'password',
                                     placeholder: cvvLength === 4 ? '1234' : '123',
                                     maxLength: cvvLength ?? 4,
@@ -156,7 +171,7 @@ function PaymentStep({ values, saldoCredito = 0, total, serverError, onBack, onC
 }
 
 // `format` deja el texto como tiene que verse mientras se escribe, por ejemplo la barra del vencimiento
-function CardField({ label, value, onChange, inputAttributes, error, errorId, hint, type = 'text', format, ...props }) {
+function PaymentField({ label, value, onChange, inputAttributes, error, errorId, hint, type = 'text', format, ...props }) {
     const inputId = useId()
 
     return (

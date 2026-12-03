@@ -1,6 +1,7 @@
 // Reglas y cuentas de la pantalla «Ventas» del panel (HU-09).
 
 import { CANTIDAD_MAXIMA } from './carrito.js'
+import { reglaDelComprobante } from './checkout.js'
 import { CANALES } from './pedidosAdmin.js'
 import { reglasTelefono } from './reglasCliente.js'
 
@@ -9,7 +10,9 @@ const opcion = ([value, label]) => ({ value, label })
 // La tienda en línea tiene su propio flujo; aquí entra todo lo demás
 export const CANALES_DE_VENTA = Object.entries(CANALES).filter(([canal]) => canal !== 'web').map(opcion)
 
-// Se cobran en el momento, por eso son los únicos que acepta el servidor
+// Los que acepta el servidor. El datáfono se aprueba al pasar la tarjeta; el efectivo y SINPE Móvil
+// quedan por confirmar en el detalle del pedido (HU-32)
+export const SINPE = 'sinpe_movil'
 export const METODOS_DE_PAGO_DE_VENTA = [
     { value: 'efectivo', label: 'Efectivo' },
     { value: 'datafono', label: 'Datáfono' },
@@ -20,11 +23,12 @@ export const nombreDelMetodoDeVenta = (metodo) =>
     METODOS_DE_PAGO_DE_VENTA.find(({ value }) => value === metodo)?.label ?? metodo
 
 export const VENTA_VACIA = {
-    correoCliente: '', nombre: '', telefono: '', canal: '', modalidadEntrega: '', direccion: '', metodoPago: '',
+    correoCliente: '', nombre: '', telefono: '', canal: '', modalidadEntrega: '', direccion: '', metodoPago: '', numComprobante: '',
 }
 
-// Con cuenta se elige al cliente; sin cuenta basta el nombre. La dirección solo si la modalidad la necesita.
-export function reglasDeVenta({ sinCuenta, exigeDireccion }) {
+// Con cuenta se elige al cliente; sin cuenta basta el nombre. La dirección solo si la modalidad la necesita
+// y el comprobante solo con SINPE Móvil.
+export function reglasDeVenta({ sinCuenta, exigeDireccion, conSinpe = false }) {
     return {
         ...(sinCuenta
             ? { nombre: { obligatorio: true }, telefono: reglasTelefono }
@@ -33,6 +37,7 @@ export function reglasDeVenta({ sinCuenta, exigeDireccion }) {
         modalidadEntrega: { obligatorio: true },
         ...(exigeDireccion && { direccion: { obligatorio: true } }),
         metodoPago: { obligatorio: true },
+        ...(conSinpe && { numComprobante: reglaDelComprobante }),
     }
 }
 
@@ -82,6 +87,7 @@ export function cuerpoDeLaVenta(valores, lineas, { sinCuenta, exigeDireccion }) 
         modalidadEntrega: valores.modalidadEntrega,
         direccion: exigeDireccion ? valores.direccion.trim() : undefined,
         metodoPago: valores.metodoPago,
+        ...(valores.metodoPago === SINPE && { numComprobante: valores.numComprobante.trim() }),
     }
 }
 

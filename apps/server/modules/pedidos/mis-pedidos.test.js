@@ -27,6 +27,7 @@ const PEDIDO = Object.freeze({
   productos: [{ sku: "LEG-001", nombre: "Halcón", cantidad: 2 }],
   unidades: 2,
   estadoPago: "aprobado",
+  metodoPago: "tarjeta",
 });
 
 // El pedido 2 de Ana empieza en el estado que pida la prueba y registrarEstado le agrega al historial
@@ -107,7 +108,7 @@ async function levantarServidor(t, opciones) {
 const CLIENTE = { "x-rol": ROLES.CLIENTE };
 const ADMINISTRADOR = { "x-rol": ROLES.ADMINISTRADOR };
 
-test("la lista filtra por el correo de la sesión y trae el estado y el total", async (t) => {
+test("la lista filtra por el correo de la sesión y trae el estado, el total y el último pago", async (t) => {
   const { pedir, consultas } = await levantarServidor(t);
 
   const { estado, cuerpo } = await pedir("/", CLIENTE);
@@ -126,6 +127,9 @@ test("la lista filtra por el correo de la sesión y trae el estado y el total", 
       total: 116.5,
       moneda: "USD",
       unidades: 2,
+      // HU-32: así la lista dice si un SINPE sigue por confirmar o si se paga contra entrega
+      estadoPago: "aprobado",
+      metodoPago: "tarjeta",
     },
   ]);
 });

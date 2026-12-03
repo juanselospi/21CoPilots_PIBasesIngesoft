@@ -117,6 +117,10 @@ const datosDeMiPedido = (pedido) => ({
 export const aMiPedidoEnListado = (pedido) => ({
   ...datosDeMiPedido(pedido),
   unidades: pedido.unidades,
+  // HU-32: el estado y el medio del último pago, para ver en la lista si un SINPE sigue por
+  // confirmar o si se paga contra entrega; null sin pagos
+  estadoPago: pedido.estadoPago ?? null,
+  metodoPago: pedido.metodoPago ?? null,
 });
 
 export const aMiPedido = (pedido) => ({
@@ -161,8 +165,9 @@ export const aPedidoEnListado = (pedido) => ({
   cliente: { nombre: pedido.nombreCliente, cedula: pedido.cedula },
   productos: pedido.productos.map(({ sku, nombre, cantidad }) => ({ sku, nombre, cantidad })),
   unidades: pedido.unidades,
-  // El del último pago; null si el pedido todavía no tiene ninguno
+  // El estado y el medio del último pago; null si el pedido todavía no tiene ninguno
   estadoPago: pedido.estadoPago ?? null,
+  metodoPago: pedido.metodoPago ?? null,
   // HU-31: lo que falta cobrar de un pedido ya pagado al que después se le agregó algo; 0 si nada
   diferenciaPorCobrar: pedido.diferenciaPorCobrar ?? 0,
 });
