@@ -54,6 +54,8 @@ export function componerSistema(configuracion, { pool = crearPool(configuracion.
     exigirRol,
     umbralDeExistenciasBajas: configuracion.negocio.umbralDeExistenciasBajas,
     fijarExistencias: (sku, existencias, opciones) => inventario.servicio.fijarExistencias(sku, existencias, opciones),
+    registrarExistenciasIniciales: (cliente, ingreso) => inventario.servicio.registrarExistenciasIniciales(cliente, ingreso),
+    publicarMovimientos: (movimientos, opciones) => inventario.servicio.publicarMovimientos(movimientos, opciones),
   });
 
   const admin = crearModuloAdmin({
