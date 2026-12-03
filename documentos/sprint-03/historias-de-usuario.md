@@ -14,7 +14,7 @@ El estado es el de `develop` al 29/11 más los PR abiertos que se nombran en cad
 
 ## Resumen
 
-De las 21 historias, 6 quedaron terminadas (33 de 102 puntos), 6 parciales y 9 pendientes. De los 53 criterios, 17 están cumplidos, 16 parciales y 20 pendientes.
+De las 21 historias, 7 quedaron terminadas (38 de 102 puntos), 5 parciales y 9 pendientes. De los 53 criterios, 22 están cumplidos, 11 parciales y 20 pendientes.
 
 | Historia | Puntos | Estado | Criterios cumplidos | Falta |
 |---|---|---|---|---|
@@ -32,7 +32,7 @@ De las 21 historias, 6 quedaron terminadas (33 de 102 puntos), 6 parciales y 9 p
 | HU-29 - Historial y seguimiento de pedidos del cliente | 5 | Terminada | 3 de 3 | |
 | HU-30 - Perfil de auditor | 5 | Parcial | 3 de 5 | SCRUM-220 y la confirmación del cliente (SCRUM-217) |
 | HU-31 - Montos claros al editar un pedido pagado | 3 | Terminada | 4 de 4 | |
-| HU-32 - Confirmar los pagos con SINPE, efectivo y contra entrega | 5 | Parcial | 0 de 5 | SCRUM-225 |
+| HU-32 - Confirmar los pagos con SINPE, efectivo y contra entrega | 5 | Terminada | 5 de 5 | Integrar el PR de SCRUM-225 |
 | HU-02 - Iniciar sesión con permisos por rol (cont.) | 5 | Terminada | 1 de 1 | |
 | HU-12 - Confirmar el pedido, pagar y facturar (cont.) | 13 | Parcial | 0 de 1 | SCRUM-172 y SCRUM-200 |
 | HU-06 - Búsqueda y filtrado de productos | 5 | Terminada | 1 de 1 | |
@@ -196,19 +196,19 @@ El servidor calcula todos los montos sin guardar nada (vista previa, PR #157) y 
 | Dado que confirmo el cambio<br>Cuando se guarda<br>Entonces el aviso dice el crédito otorgado o el monto por cobrar con los mismos números del diálogo, y el detalle del pedido muestra en todo momento «pagado», «crédito otorgado» y «por cobrar» | Cumplido | El aviso repite los montos que el servidor devuelve al guardar, que salen de la misma cuenta que la vista previa, y el detalle muestra siempre «Pagado», «Crédito otorgado» y «Por cobrar», también en cero (SCRUM-222). Capturas `montos-edicion-pedido/1-detalle-pagado-credito-por-cobrar.png`, `3-agregar-aviso.png` y `5-quitar-aviso.png`. Prueba del cliente «el aviso de éxito repite los montos del cambio». |
 | Dado un pedido que no está pagado<br>Cuando lo edito<br>Entonces el diálogo solo muestra el total actual y el nuevo, sin hablar de crédito | Cumplido | La vista previa no da crédito si el pedido no se pagó (prueba «nunca se acredita más de lo cobrado ni hay crédito si el pedido no se pagó»), y sin nada pagado el diálogo solo muestra el total actual y el nuevo (SCRUM-222). Captura `montos-edicion-pedido/9-pedido-sin-pagar-solo-totales.png`. Prueba del cliente «sin nada pagado el diálogo solo muestra los totales, sin hablar de crédito». |
 
-## HU-32 - Confirmar los pagos con SINPE Móvil, efectivo y contra entrega · Parcial
+## HU-32 - Confirmar los pagos con SINPE Móvil, efectivo y contra entrega · Terminada
 
 Como administrador, quiero registrar el comprobante de un pago con SINPE Móvil y confirmar cuándo recibí el dinero en efectivo o contra entrega, para no despachar un pedido que todavía no se pagó. · EP-05 · PB-11, RF-41, RF-69, demo del Sprint 2 (10/11) · 5 puntos
 
-Base en el PR #159 (migración 028) y servidor en el PR #160. Falta la parte del cliente web (SCRUM-225).
+Base en el PR #159 (migración 028), servidor en el PR #160 y cliente web en el PR de SCRUM-225, que va sobre los PR #191 y #192. Las capturas están en `confirmacion-de-pagos/`.
 
 | Criterio | Estado | Evidencia y notas |
 |---|---|---|
-| Dado que pago con SINPE Móvil en la tienda<br>Cuando confirmo la compra<br>Entonces el sistema me pide el número de comprobante de la transferencia, el pedido queda con el pago «por confirmar» y lo veo así en «Mis pedidos» | Parcial | El servidor deja el SINPE pendiente con su comprobante. Falta pedirlo en el checkout y mostrarlo en «Mis pedidos» (SCRUM-225). |
-| Dado un pago con SINPE Móvil por confirmar<br>Cuando el administrador revisa el comprobante en el detalle del pedido y confirma que recibió el dinero<br>Entonces el pago pasa a aprobado, se emite la factura y queda en la bitácora quién lo confirmó y cuándo | Parcial | Prueba «confirmar un SINPE lo deja aprobado con quién lo hizo y emite la factura», «un pago ya revisado no se revisa otra vez y nada cambia». Falta el botón en el panel (SCRUM-225). |
-| Dado que el comprobante no coincide o el dinero no llegó<br>Cuando el administrador rechaza el pago con un motivo<br>Entonces el pago queda rechazado, el pedido no se despacha y el motivo queda en la bitácora | Parcial | Prueba «rechazar pide el motivo y lo deja en el pago, sin factura». Falta el botón (SCRUM-225). |
-| Dado un pedido contra entrega o una venta manual en efectivo<br>Cuando el administrador marca «Pago recibido» con el monto recibido<br>Entonces el pago pasa a aprobado, se emite la factura y queda en la bitácora | Parcial | Prueba «"Pago recibido" en contra entrega usa la misma confirmación y emite su factura». Falta el botón (SCRUM-225). |
-| Dado el listado de pedidos del panel<br>Cuando filtro por pago «por confirmar»<br>Entonces veo solo los pedidos que todavía esperan la confirmación de su pago | Parcial | Prueba «el listado del panel filtra los pedidos con pagos por confirmar». Falta el filtro en la pantalla (SCRUM-225). |
+| Dado que pago con SINPE Móvil en la tienda<br>Cuando confirmo la compra<br>Entonces el sistema me pide el número de comprobante de la transferencia, el pedido queda con el pago «por confirmar» y lo veo así en «Mis pedidos» | Cumplido | Capturas `confirmacion-de-pagos/01` a `06`: el checkout pide el comprobante, la confirmación dice «Pago por confirmar» y «Mis pedidos» lo muestra en la lista y en el detalle, con el comprobante. Prueba del cliente «pago: SINPE Móvil pide el comprobante, de 4 a 50 letras, números o guiones como el servidor». |
+| Dado un pago con SINPE Móvil por confirmar<br>Cuando el administrador revisa el comprobante en el detalle del pedido y confirma que recibió el dinero<br>Entonces el pago pasa a aprobado, se emite la factura y queda en la bitácora quién lo confirmó y cuándo | Cumplido | Capturas `confirmacion-de-pagos/08` a `12`: «Confirmar pago» en el detalle del pedido, el pago aprobado con quién lo confirmó y cuándo, la factura emitida y la factura que ve el cliente. Prueba «confirmar un SINPE lo deja aprobado con quién lo hizo y emite la factura», «un pago ya revisado no se revisa otra vez y nada cambia». |
+| Dado que el comprobante no coincide o el dinero no llegó<br>Cuando el administrador rechaza el pago con un motivo<br>Entonces el pago queda rechazado, el pedido no se despacha y el motivo queda en la bitácora | Cumplido | Capturas `confirmacion-de-pagos/13` a `16`: «Rechazar pago» pide el motivo, el pago queda rechazado con el motivo, el pedido sigue sin despachar y el cliente ve el motivo. Prueba «rechazar pide el motivo y lo deja en el pago, sin factura». |
+| Dado un pedido contra entrega o una venta manual en efectivo<br>Cuando el administrador marca «Pago recibido» con el monto recibido<br>Entonces el pago pasa a aprobado, se emite la factura y queda en la bitácora | Cumplido | Captura `confirmacion-de-pagos/17`: «Pago recibido» en un pedido contra entrega. El monto recibido es el del pago: el servidor no acepta otro, así que el diálogo lo muestra y no lo pide. Prueba «"Pago recibido" en contra entrega usa la misma confirmación y emite su factura». La venta manual con SINPE también pide el comprobante (captura `20`). |
+| Dado el listado de pedidos del panel<br>Cuando filtro por pago «por confirmar»<br>Entonces veo solo los pedidos que todavía esperan la confirmación de su pago | Cumplido | Captura `confirmacion-de-pagos/07`: el filtro «Pago por confirmar» del listado. Prueba «el listado del panel filtra los pedidos con pagos por confirmar». |
 
 ## HU-02 - Iniciar sesión con permisos por rol (continuación) · Terminada
 
@@ -281,7 +281,7 @@ Como administrador, quiero que las existencias con que creo un producto queden e
 | HU-23, HU-25 | Reportes 7 y 10 | SCRUM-189 y SCRUM-191 |
 | HU-28 | Eventos de sesión, resto de los pagos y filtros de la bitácora | SCRUM-194, 195 y 196, y la tarea nueva de los eventos que no conoce la pantalla |
 | HU-30 | Panel del auditor y confirmación de permisos | SCRUM-220 y SCRUM-217 |
-| HU-31, HU-32 | Diálogos con montos y botones de confirmación de pagos | SCRUM-222 y SCRUM-225 |
+| HU-31, HU-32 | Integrar los PR #191 y #192 y el de la confirmación de pagos | SCRUM-222 y SCRUM-225 |
 | HU-12 | Datos fiscales del negocio | SCRUM-172 y SCRUM-200 |
 | PB-03, PB-04, PB-33 | Verificación, formulario de contacto y existencias iniciales | SCRUM-202, 201 y 199 |
 
