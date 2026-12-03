@@ -1,0 +1,23 @@
+-- SCRUM-189: verificación de RF-45, existencias de diez productos directo en catalogo.producto
+SET TIME ZONE 'America/Costa_Rica';
+SET
+SELECT sku, nombre, categoria AS familia, stock, existencia_minima, estado
+FROM catalogo.producto
+WHERE estado <> 'eliminado'
+ORDER BY categoria, sku
+LIMIT 10;
+   sku   |                            nombre                            |     familia      | stock | existencia_minima |    estado     
+---------+--------------------------------------------------------------+------------------+-------+-------------------+---------------
+ ANI-001 | Figura Nendoroid Hatsune Miku                                | Coleccionables   |     2 |                 2 | descontinuado
+ ANI-002 | Figura Nendoroid Naruto Uzumaki                              | Coleccionables   |     1 |                 2 | descontinuado
+ VIN-001 | Vinilo — The Legend of Zelda: Ocarina of Time (banda sonora) | Discos de vinilo |     4 |                 2 | activo
+ VIN-002 | Vinilo — Final Fantasy VII (banda sonora)                    | Discos de vinilo |     3 |                 2 | activo
+ VIN-003 | Vinilo — Cowboy Bebop (banda sonora)                         | Discos de vinilo |     2 |                 2 | activo
+ VIN-004 | Vinilo — Studio Ghibli (selección)                           | Discos de vinilo |     3 |                 2 | activo
+ VIN-005 | Vinilo — Undertale (banda sonora)                            | Discos de vinilo |     0 |                 2 | activo
+ FUN-001 | Funko Pop! Goku                                              | Funko Pop        |     2 |                 2 | activo
+ FUN-002 | Funko Pop! Pikachu                                           | Funko Pop        |     4 |                 2 | activo
+ FUN-003 | Funko Pop! edición limitada convención                       | Funko Pop        |     0 |                 2 | activo
+(10 rows)
+
+

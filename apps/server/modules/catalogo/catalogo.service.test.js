@@ -737,6 +737,29 @@ test("cambiar solo datos generales o existencias no publica cambio de parámetro
   ]);
 });
 
+test("C-31: cambiar la existencia mínima queda en la bitácora como cambio del producto, no del precio", async () => {
+  const { servicio, eventos } = crearServicio();
+  await servicio.crearProducto(pkm001);
+  await servicio.actualizarProducto("PKM-001", { existenciaMinima: 2 });
+  eventos.length = 0;
+
+  const producto = await servicio.actualizarProducto("PKM-001", { existenciaMinima: "10" }, { responsable: "admin@dchobbies.test" });
+
+  assert.equal(producto.existenciaMinima, 10);
+  assert.deepEqual(eventos, [
+    {
+      evento: "producto_modificado",
+      datos: {
+        correoUsuario: "admin@dchobbies.test",
+        entidad: "producto",
+        entidadId: "PKM-001",
+        valorAnterior: { existenciaMinima: 2 },
+        valorNuevo: { existenciaMinima: 10 },
+      },
+    },
+  ]);
+});
+
 test("HU-28: crear un producto lo publica para la bitácora con quién lo creó", async () => {
   const { servicio, eventos } = crearServicio();
   await servicio.crearProducto(pkm001, { responsable: "admin@dchobbies.test" });

@@ -14,6 +14,7 @@ const TODOS_LOS_CAMPOS = [
   "porcentajeImportacion",
   "margenGanancia",
   "existencias",
+  "existenciaMinima",
   "admiteContrapedido",
 ];
 
@@ -152,6 +153,20 @@ test("las existencias tienen que ser un entero de 0 o más", () => {
   }
   assert.throws(() => validarCambiosDeProducto({ existencias: -1 }), {
     message: "Las existencias tienen que ser un número entero de 0 o más.",
+  });
+});
+
+test("C-31: acepta la existencia mínima en 0 (sin aviso) y en 5, también como texto", () => {
+  assert.deepEqual(validarCambiosDeProducto({ existenciaMinima: 0 }), { existenciaMinima: 0 });
+  assert.deepEqual(validarCambiosDeProducto({ existenciaMinima: "5" }), { existenciaMinima: 5 });
+});
+
+test("C-31: la existencia mínima tiene que ser un entero de 0 o más", () => {
+  for (const existenciaMinima of [-1, 2.5, "2,5", "muchas", null, ""]) {
+    assert.deepEqual(camposConProblemas({ existenciaMinima }), ["existenciaMinima"]);
+  }
+  assert.throws(() => validarCambiosDeProducto({ existenciaMinima: -1 }), {
+    message: "La existencia mínima tiene que ser un número entero de 0 o más (0 = sin aviso).",
   });
 });
 

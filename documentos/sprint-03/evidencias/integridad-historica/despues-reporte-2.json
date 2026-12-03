@@ -1,0 +1,57 @@
+{
+  "datos": [
+    {
+      "familia": "Discos de vinilo",
+      "unidadesVendidas": 79,
+      "montoVendido": 3895.25,
+      "participacion": 30.35
+    },
+    {
+      "familia": "Coleccionables",
+      "unidadesVendidas": 33,
+      "montoVendido": 2770.09,
+      "participacion": 21.58
+    },
+    {
+      "familia": "Juegos de cartas (TCG)",
+      "unidadesVendidas": 71,
+      "montoVendido": 2063.04,
+      "participacion": 16.08
+    },
+    {
+      "familia": "Videojuegos",
+      "unidadesVendidas": 21,
+      "montoVendido": 1605.6,
+      "participacion": 12.51
+    },
+    {
+      "familia": "Juguetes",
+      "unidadesVendidas": 31,
+      "montoVendido": 1551.81,
+      "participacion": 12.09
+    },
+    {
+      "familia": "Funko Pop",
+      "unidadesVendidas": 63,
+      "montoVendido": 948.03,
+      "participacion": 7.39
+    }
+  ],
+  "meta": {
+    "reporte": "ventas-por-familia",
+    "titulo": "Ventas por familia",
+    "desde": "2026-10-01",
+    "hasta": "2026-10-31",
+    "filtros": {
+      "familia": null
+    },
+    "total": 6,
+    "totales": {
+      "unidadesVendidas": 298,
+      "montoVendido": 12833.82,
+      "participacion": 100
+    },
+    "moneda": "USD",
+    "mensaje": null
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "datos": [
+    {
+      "familia": "Discos de vinilo",
+      "venta": 3895.25,
+      "costo": 3072.5,
+      "utilidad": 822.75,
+      "margenObtenido": 26.78,
+      "margenConfigurado": 30,
+      "diferencia": -3.22
+    },
+    {
+      "familia": "Coleccionables",
+      "venta": 2770.09,
+      "costo": 2051.95,
+      "utilidad": 718.14,
+      "margenObtenido": 35,
+      "margenConfigurado": 35,
+      "diferencia": 0
+    },
+    {
+      "familia": "Juegos de cartas (TCG)",
+      "venta": 2063.04,
+      "costo": 1629.6,
+      "utilidad": 433.44,
+      "margenObtenido": 26.6,
+      "margenConfigurado": 25,
+      "diferencia": 1.6
+    },
+    {
+      "familia": "Videojuegos",
+      "venta": 1605.6,
+      "costo": 1338,
+      "utilidad": 267.6,
+      "margenObtenido": 20,
+      "margenConfigurado": 20,
+      "diferencia": 0
+    },
+    {
+      "familia": "Juguetes",
+      "venta": 1551.81,
+      "costo": 1228.2,
+      "utilidad": 323.61,
+      "margenObtenido": 26.35,
+      "margenConfigurado": 25,
+      "diferencia": 1.35
+    },
+    {
+      "familia": "Funko Pop",
+      "venta": 948.03,
+      "costo": 665.85,
+      "utilidad": 282.18,
+      "margenObtenido": 42.38,
+      "margenConfigurado": 42.37,
+      "diferencia": 0.01
+    }
+  ],
+  "meta": {
+    "reporte": "margen-por-familia",
+    "titulo": "Margen por familia y por producto",
+    "desde": "2026-10-01",
+    "hasta": "2026-10-31",
+    "filtros": {
+      "familia": null,
+      "producto": null
+    },
+    "total": 6,
+    "totales": {
+      "venta": 12833.82,
+      "costo": 9986.1,
+      "utilidad": 2847.72,
+      "margenObtenido": 28.52,
+      "margenConfigurado": 29.08,
+      "diferencia": -0.56
+    },
+    "moneda": "USD",
+    "mensaje": null
+  }
+}

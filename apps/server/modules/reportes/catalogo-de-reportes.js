@@ -66,6 +66,30 @@ export const REPORTES = Object.freeze([
     consultar: async (repositorio, filtros) => acomodarMatriz(await repositorio.matrizClientePorFamilia(filtros)),
   },
   {
+    // HU-23 (reporte 7): existencias y valor al día de hoy; el período llena las unidades vendidas.
+    // Sin filtros responde una fila por familia; con familia o producto, una por producto
+    clave: "inventario-valorizado",
+    titulo: "Inventario valorizado",
+    filtros: [FILTROS.familia, FILTROS.producto],
+    consultar: (repositorio, filtros) => repositorio.inventarioValorizado(filtros),
+    mensajeSinDatos: ({ familia, producto }) => {
+      if (producto !== null) return `No hay ningún producto con el código ${producto} en el inventario.`;
+      if (familia !== null) return `No hay productos en el inventario de ${familia}.`;
+      return "No hay productos en el inventario.";
+    },
+  },
+  {
+    // HU-23 (reporte 7): las alertas de reposición, con lo vendido en el período
+    clave: "productos-bajo-minimo",
+    titulo: "Productos bajo su existencia mínima",
+    filtros: [FILTROS.familia],
+    consultar: (repositorio, filtros) => repositorio.productosBajoMinimo(filtros),
+    mensajeSinDatos: ({ familia }) =>
+      familia === null
+        ? "Ningún producto está en su existencia mínima o por debajo."
+        : `Ningún producto de ${familia} está en su existencia mínima o por debajo.`,
+  },
+  {
     // HU-24 (reporte 8): cuenta todos los pedidos del periodo, tambien los cancelados
     clave: "pedidos-por-estado",
     titulo: "Pedidos por estado",

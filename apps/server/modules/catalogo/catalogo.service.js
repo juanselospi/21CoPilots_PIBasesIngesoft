@@ -402,7 +402,14 @@ export class CatalogoService {
 
 // Los valores propios del producto, null si usa los de la familia
 // Lo que se guarda en la bitácora de un producto; la imagen y la descripción no, por largas
-const CAMPOS_QUE_NO_SON_PRECIO = Object.freeze(["nombre", "categoria", "proveedor", "admiteContrapedido", "tasaImpuesto"]);
+const CAMPOS_QUE_NO_SON_PRECIO = Object.freeze([
+  "nombre",
+  "categoria",
+  "proveedor",
+  "admiteContrapedido",
+  "existenciaMinima",
+  "tasaImpuesto",
+]);
 const CAMPOS_EN_LA_BITACORA = Object.freeze([
   "nombre",
   "categoria",

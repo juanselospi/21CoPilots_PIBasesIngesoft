@@ -65,6 +65,7 @@ const COLUMNA_DE_PRODUCTO = Object.freeze({
   porcentajeImportacion: "importacion",
   margenGanancia: "margen_ganancia",
   existencias: "stock",
+  existenciaMinima: "existencia_minima",
   admiteContrapedido: "contrapedido",
   estado: "estado",
 });

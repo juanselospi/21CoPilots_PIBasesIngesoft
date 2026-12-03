@@ -1,0 +1,39 @@
+-- SCRUM-208: reporte 2, «Ventas por familia», octubre de 2026, directo sobre las líneas de los pedidos
+SET TIME ZONE 'America/Costa_Rica';
+SET
+SELECT a.familia,
+       sum(a.cantidad_solicitada)                               AS unidades,
+       sum(round(a.cantidad_solicitada * a.precio_unitario, 2)) AS monto
+FROM pedidos.agrega a
+JOIN pedidos.pedido pe USING (correo_cliente, num_carrito)
+WHERE pe.fecha_pedido_realizado >= '2026-10-01' AND pe.fecha_pedido_realizado < '2026-11-01'
+  AND NOT EXISTS (SELECT 1 FROM reportes.v_estado_pedido e
+                  WHERE e.correo_cliente = pe.correo_cliente AND e.num_carrito = pe.num_carrito
+                    AND e.estado = 'cancelado')
+GROUP BY a.familia
+ORDER BY monto DESC;
+        familia         | unidades |  monto  
+------------------------+----------+---------
+ Discos de vinilo       |       79 | 3895.25
+ Coleccionables         |       33 | 2770.09
+ Juegos de cartas (TCG) |       71 | 2063.04
+ Videojuegos            |       21 | 1605.60
+ Juguetes               |       31 | 1551.81
+ Funko Pop              |       63 |  948.03
+(6 rows)
+
+-- Total del período y participación de cada familia
+SELECT sum(round(a.cantidad_solicitada * a.precio_unitario, 2)) AS total_monto,
+       sum(a.cantidad_solicitada)                               AS total_unidades
+FROM pedidos.agrega a
+JOIN pedidos.pedido pe USING (correo_cliente, num_carrito)
+WHERE pe.fecha_pedido_realizado >= '2026-10-01' AND pe.fecha_pedido_realizado < '2026-11-01'
+  AND NOT EXISTS (SELECT 1 FROM reportes.v_estado_pedido e
+                  WHERE e.correo_cliente = pe.correo_cliente AND e.num_carrito = pe.num_carrito
+                    AND e.estado = 'cancelado');
+ total_monto | total_unidades 
+-------------+----------------
+    12833.82 |            298
+(1 row)
+
+
