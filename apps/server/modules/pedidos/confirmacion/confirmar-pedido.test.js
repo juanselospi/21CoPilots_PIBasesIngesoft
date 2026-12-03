@@ -159,6 +159,27 @@ test("HU-12: confirmar crea el pedido colocado, descuenta el stock y suma la com
   assert.ok(estado.movimientos.every((m) => m.motivo === `Pedido ${ANA}/7`));
 });
 
+test("RF-29, RN-12: el mismo cliente confirma cinco pedidos seguidos sin que ninguno se rechace por tener pedidos activos", async () => {
+  const { servicio, estado } = crearEscenario({ stock: { "LEG-001": 10 } });
+
+  for (let numCarrito = 1; numCarrito <= 5; numCarrito++) {
+    // Cada compra sale de un carrito nuevo; los pedidos anteriores siguen colocados
+    estado.carrito = { numCarrito, lineas: [{ sku: "LEG-001", cantidad: 1 }] };
+    const pedido = await servicio.confirmar(ANA, checkout);
+    assert.equal(pedido.estado, "colocado");
+  }
+
+  assert.deepEqual(estado.pedidos.map((pedido) => [pedido.numCarrito, pedido.estado]), [
+    [1, "colocado"],
+    [2, "colocado"],
+    [3, "colocado"],
+    [4, "colocado"],
+    [5, "colocado"],
+  ]);
+  assert.equal(estado.stock["LEG-001"], 5);
+  assert.equal(estado.compras, 5);
+});
+
 test("el precio queda congelado y el total suma el envío", async () => {
   const { servicio, estado } = crearEscenario();
 

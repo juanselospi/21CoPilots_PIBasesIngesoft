@@ -41,6 +41,8 @@ export const aProductoAdministrativo = (producto) => ({
   },
   tasaImpuesto: producto.tasaImpuesto,
   existencias: producto.existencias,
+  // C-31: con cuántas existencias avisa la alerta; 0 = sin aviso
+  existenciaMinima: producto.existenciaMinima,
   desglosePrecio: producto.desglosePrecio,
   etiquetas: producto.etiquetas ?? [],
 });

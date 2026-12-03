@@ -3,9 +3,7 @@ import { LayoutDashboard, Search, ShoppingCart, UserRound } from 'lucide-react'
 import './Header.css'
 import Logo from '../logo/Logo.jsx'
 import UserMenu from '../user-menu/UserMenu.jsx'
-import { catalogPath } from '../../routes.js'
-
-const ADMIN_ROLE = 'administrador'
+import { catalogPath, panelPath } from '../../routes.js'
 
 // `user` es el usuario de la sesion o null. Mientras que con `loadingSession` no se muestra ni el usuario ni el enlace de iniciar sesion para que no cambie de golpe.
 // `onLogOut` es lo que se llama al confirmar "Cerrar sesión" en el menu de la cuenta
@@ -35,8 +33,9 @@ function Header({ categories, user, loadingSession, onLogOut, cartCount }) {
                     <button type='submit' aria-label='Buscar'><Search size={20} /></button>
                 </form>
 
-                {user?.rol === ADMIN_ROLE && (
-                    <Link to='/admin/productos' className='header-link'><LayoutDashboard size={20} />Panel</Link>
+                {/* El administrador y el auditor vuelven a su panel desde la tienda */}
+                {panelPath(user?.rol) && (
+                    <Link to={panelPath(user.rol)} className='header-link'><LayoutDashboard size={20} />Panel</Link>
                 )}
                 {!loadingSession && (user ? (
                     <UserMenu user={user} onLogOut={onLogOut} logOutMessage='Vas a salir de tu cuenta.' />

@@ -11,6 +11,8 @@ import { ROLES } from "../../shared/http/autorizacion-por-rol.js";
 export function crearRutasDeCatalogo(controlador, { exigirRol }) {
   const rutas = Router();
   const soloAdministrador = [exigirSesion, exigirRol(ROLES.ADMINISTRADOR)];
+  // El auditor solo lee: necesita la lista de familias para el filtro de los reportes
+  const administradorOAuditor = [exigirSesion, exigirRol(ROLES.ADMINISTRADOR, ROLES.AUDITOR)];
 
   // el visitante ve el catálogo sin iniciar sesión
   rutas.get("/productos", asincrono(controlador.listar));
@@ -29,8 +31,9 @@ export function crearRutasDeCatalogo(controlador, { exigirRol }) {
   // solo si nunca se vendió ni tuvo movimientos; si no, 409 y hay que desactivarlo
   rutas.delete("/productos/:sku", ...soloAdministrador, asincrono(controlador.eliminar));
 
-  // familias del panel, con importación y margen; incluye las inactivas
-  rutas.get("/admin/familias", ...soloAdministrador, asincrono(controlador.listarFamiliasParaAdministracion));
+  // familias del panel, con importación y margen; incluye las inactivas.
+  // Los reportes las usan para filtrar, también los del auditor
+  rutas.get("/admin/familias", ...administradorOAuditor, asincrono(controlador.listarFamiliasParaAdministracion));
   rutas.post("/familias", ...soloAdministrador, asincrono(controlador.crearFamilia));
   rutas.patch("/familias/:nombre", ...soloAdministrador, asincrono(controlador.actualizarFamilia));
   rutas.delete("/familias/:nombre", ...soloAdministrador, asincrono(controlador.eliminarFamilia));

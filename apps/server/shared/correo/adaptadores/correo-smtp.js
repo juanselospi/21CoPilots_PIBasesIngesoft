@@ -23,7 +23,14 @@ export class CorreoSmtp extends EnviadorDeCorreo {
       });
   }
 
-  async enviar({ para, asunto, texto, html }) {
-    await this.#transporte.sendMail({ from: this.#remitente, to: para, subject: asunto, text: texto, html });
+  async enviar({ para, asunto, texto, html, responderA }) {
+    await this.#transporte.sendMail({
+      from: this.#remitente,
+      to: para,
+      subject: asunto,
+      text: texto,
+      html,
+      ...(responderA ? { replyTo: responderA } : {}),
+    });
   }
 }

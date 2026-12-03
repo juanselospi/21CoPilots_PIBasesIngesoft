@@ -229,13 +229,15 @@ Cómo se aplicaría:
   `admin.auditor` (migración 027), con `activo` y quién la creó. Igual que con los
   otros roles, el rol sale de la tabla donde está el usuario y no de una columna que
   se pueda editar.
-- **En el servidor:** `ROLES.AUDITOR`. Las rutas de lectura de la bitácora y de
-  `/api/reportes` usan `exigirSesion → exigirRol(ADMINISTRADOR, AUDITOR)`; todas las
+- **En el servidor:** `ROLES.AUDITOR`. Las rutas de lectura de la bitácora, de
+  `/api/reportes` y de la lista de familias que usa el filtro de los reportes
+  (`GET /api/catalogo/admin/familias`) usan `exigirSesion → exigirRol(ADMINISTRADOR, AUDITOR)`; todas las
   demás rutas del panel siguen con `exigirRol(ADMINISTRADOR)`, así que el auditor
   recibe 403 y el intento queda en la bitácora como `acceso_denegado`. El propietario
   crea, lista y desactiva las cuentas de auditor, como las de los empleados.
-- **En el cliente web:** un panel de solo lectura con la bitácora y los reportes, sin
-  botones de acciones. Igual que con las demás rutas, eso es solo la experiencia de
+- **En el cliente web:** un panel de solo lectura en `/auditoria` con la bitácora y los
+  reportes, sin botones de acciones (`AuditorRoute`). El propietario crea y desactiva
+  las cuentas en Configuración → Auditores. Igual que con las demás rutas, eso es solo la experiencia de
   uso; la protección real es la del servidor.
 - **Inicios de sesión fallidos:** el mismo requerimiento pide que un intento con un
   usuario válido y la contraseña incorrecta quede auditado (HU-28). El auditor es

@@ -13,10 +13,12 @@
  *   sinVentas()                HU-26, reporte 6
  *   matrizClientePorFamilia()  HU-22, reporte 5
  *   pedidosPorEstado()         HU-24, reporte 8 (lee los pedidos, no las ventas)
+ *   inventarioValorizado()     HU-23, reporte 7 (existencias de hoy, RF-45)
+ *   productosBajoMinimo()      HU-23, reporte 7 (alertas de reposición)
+ *   bitacoraDePedidos()        HU-25, reporte 10 (lee admin.bitacora)
  *
  * POR IMPLEMENTAR
  *   ventasPorProducto()    RF-44: reportes.v_venta_por_producto
- *   existencias()          RF-45: reportes.v_existencias
  *   pedidosPorCliente()    RF-46: reportes.v_pedidos_por_cliente
  *   registroDeMercancia()  RF-19: reportes.v_registro_mercancia
  *
@@ -27,9 +29,13 @@
 // de Costa Rica y "hasta" incluye el día completo. Así el filtro sigue
 // usando el índice por fecha del pedido (ix_pedido_fecha).
 const ZONA_HORARIA_DE_LA_TIENDA = "America/Costa_Rica";
-const EN_EL_PERIODO = `
-      v.fecha >= ($1::date)::timestamp AT TIME ZONE '${ZONA_HORARIA_DE_LA_TIENDA}'
-  AND v.fecha <  ($2::date + 1)::timestamp AT TIME ZONE '${ZONA_HORARIA_DE_LA_TIENDA}'`;
+const enElPeriodo = (columna) => `
+      ${columna} >= ($1::date)::timestamp AT TIME ZONE '${ZONA_HORARIA_DE_LA_TIENDA}'
+  AND ${columna} <  ($2::date + 1)::timestamp AT TIME ZONE '${ZONA_HORARIA_DE_LA_TIENDA}'`;
+const EN_EL_PERIODO = enElPeriodo("v.fecha");
+
+// HU-25: los cambios a un pedido que guarda la bitácora (suscriptor-de-bitacora.js)
+const EVENTOS_DE_PEDIDOS_MODIFICADOS = Object.freeze(["pedido_modificado", "estado_pedido_cambiado", "pedido_cancelado"]);
 
 // HU-26: «Top 10 por unidades y Top 10 por monto», salvo que se pida otro Top
 const TOP_DE_MAS_VENDIDOS = 10;
@@ -547,6 +553,229 @@ export class ReportesRepository {
         cantidadDePedidos: Number(total_pedidos),
         pedidosPagados: Number(total_pagados),
         montoTotal: redondear(total_monto),
+      },
+    };
+  }
+
+  /**
+   * HU-23: el valor del inventario. Es una foto de hoy: las existencias y el
+   * valor son los actuales, y el período solo llena `unidadesVendidas`, lo
+   * que se vendió de cada producto en esas fechas (así se ve qué inventario
+   * se mueve y cuál está quieto). Las ventas cuentan en la familia que el
+   * producto tiene hoy.
+   *
+   * Sale de reportes.v_existencias: sin los eliminados y con los
+   * descontinuados, porque su inventario también vale. El costo unitario es
+   * el costo total redondeado a centavos, como el de las ventas (C-30), y el
+   * valor es existencias × ese costo.
+   *
+   * Sin filtros, una fila por familia; con familia o producto, una por
+   * producto, como el margen (HU-20) y las ventas por familia (HU-19).
+   * @returns `{ filas, totales }`; sin productos, `totales` es null
+   */
+  async inventarioValorizado({ desde, hasta, familia = null, producto = null }) {
+    const porProducto = familia !== null || producto !== null;
+    // Las dos consultas finales son fijas, así que no entra nada del usuario en el SQL
+    const final = porProducto
+      ? `SELECT p.*,
+                sum(p.stock)    OVER () AS total_existencias,
+                sum(p.valor)    OVER () AS total_valor,
+                sum(p.unidades) OVER () AS total_unidades
+           FROM productos p
+          ORDER BY p.valor DESC, p.producto, p.sku`
+      : `SELECT g.*,
+                sum(g.productos)   OVER () AS total_productos,
+                sum(g.stock)       OVER () AS total_existencias,
+                sum(g.valor)       OVER () AS total_valor,
+                sum(g.unidades)    OVER () AS total_unidades,
+                sum(g.bajo_minimo) OVER () AS total_bajo_minimo
+           FROM (SELECT p.familia,
+                        count(*)                               AS productos,
+                        sum(p.stock)                           AS stock,
+                        sum(p.valor)                           AS valor,
+                        sum(p.unidades)                        AS unidades,
+                        count(*) FILTER (WHERE p.bajo_minimo)  AS bajo_minimo
+                   FROM productos p
+                  GROUP BY p.familia) g
+          ORDER BY g.valor DESC, g.familia`;
+
+    const { rows } = await this.#pool.query(
+      `WITH vendidas AS (
+         SELECT v.sku, sum(v.cantidad) AS unidades
+           FROM reportes.v_lineas_venta v
+          WHERE ${EN_EL_PERIODO}
+          GROUP BY v.sku
+       ),
+       productos AS (
+         SELECT e.sku,
+                e.nombre                          AS producto,
+                e.categoria                       AS familia,
+                p.estado,
+                e.stock,
+                e.existencia_minima,
+                e.bajo_minimo,
+                round(e.costo_total, 2)           AS costo_unitario,
+                e.stock * round(e.costo_total, 2) AS valor,
+                coalesce(s.unidades, 0)           AS unidades
+           FROM reportes.v_existencias e
+           JOIN catalogo.producto p ON p.sku = e.sku
+           LEFT JOIN vendidas s ON s.sku = e.sku
+          WHERE ($3::text IS NULL OR e.categoria = $3)
+            AND ($4::text IS NULL OR e.sku = $4)
+       )
+       ${final}`,
+      [desde, hasta, familia, producto]
+    );
+    if (rows.length === 0) return { filas: [], totales: null };
+
+    const [primera] = rows;
+    const totales = {
+      existencias: Number(primera.total_existencias),
+      valor: Number(primera.total_valor),
+      unidadesVendidas: Number(primera.total_unidades),
+    };
+    if (porProducto) {
+      return {
+        filas: rows.map((fila) => ({
+          producto: fila.producto,
+          sku: fila.sku,
+          estado: fila.estado,
+          existencias: fila.stock,
+          existenciaMinima: fila.existencia_minima,
+          costoUnitario: Number(fila.costo_unitario),
+          valor: Number(fila.valor),
+          unidadesVendidas: Number(fila.unidades),
+        })),
+        totales,
+      };
+    }
+    return {
+      filas: rows.map((fila) => ({
+        familia: fila.familia,
+        productos: Number(fila.productos),
+        existencias: Number(fila.stock),
+        valor: Number(fila.valor),
+        unidadesVendidas: Number(fila.unidades),
+        bajoMinimo: Number(fila.bajo_minimo),
+      })),
+      totales: { productos: Number(primera.total_productos), ...totales, bajoMinimo: Number(primera.total_bajo_minimo) },
+    };
+  }
+
+  /**
+   * HU-23: los productos en su existencia mínima o por debajo (`bajo_minimo`
+   * de v_existencias, que ya deja fuera los descontinuados y los de mínimo
+   * 0, C-31), los que más faltan primero. `faltan` es 0 cuando el producto
+   * está justo en su mínimo, que también avisa. Las unidades vendidas son
+   * las del período.
+   * @returns `{ filas, totales }`; si ninguno está bajo su mínimo, sin filas
+   */
+  async productosBajoMinimo({ desde, hasta, familia = null }) {
+    const { rows } = await this.#pool.query(
+      `WITH vendidas AS (
+         SELECT v.sku, sum(v.cantidad) AS unidades
+           FROM reportes.v_lineas_venta v
+          WHERE ${EN_EL_PERIODO}
+          GROUP BY v.sku
+       )
+       SELECT e.nombre                                   AS producto,
+              e.sku,
+              e.categoria                                AS familia,
+              e.stock,
+              e.existencia_minima,
+              greatest(e.existencia_minima - e.stock, 0) AS faltan,
+              coalesce(s.unidades, 0)                    AS unidades,
+              count(*) OVER ()                                                         AS total_productos,
+              sum(greatest(e.existencia_minima - e.stock, 0)) OVER ()                  AS total_faltan,
+              sum(coalesce(s.unidades, 0)) OVER ()                                     AS total_unidades
+         FROM reportes.v_existencias e
+         LEFT JOIN vendidas s ON s.sku = e.sku
+        WHERE e.bajo_minimo
+          AND ($3::text IS NULL OR e.categoria = $3)
+        ORDER BY faltan DESC, e.stock, e.nombre`,
+      [desde, hasta, familia]
+    );
+    if (rows.length === 0) return { filas: [], totales: null };
+
+    const [primera] = rows;
+    return {
+      filas: rows.map((fila) => ({
+        producto: fila.producto,
+        sku: fila.sku,
+        familia: fila.familia,
+        existencias: fila.stock,
+        existenciaMinima: fila.existencia_minima,
+        faltan: Number(fila.faltan),
+        unidadesVendidas: Number(fila.unidades),
+      })),
+      totales: {
+        faltan: Number(primera.total_faltan),
+        unidadesVendidas: Number(primera.total_unidades),
+        productos: Number(primera.total_productos),
+      },
+    };
+  }
+
+  /**
+   * HU-25: cada cambio que una cuenta de administrador (el propietario o un
+   * empleado) le hizo a un pedido en el período, del más nuevo al más viejo:
+   * líneas editadas, cambios de estado y cancelaciones, con el valor anterior
+   * y el nuevo tal como quedaron en la bitácora. Los cambios que hizo el
+   * cliente (confirmar que le llegó) no salen.
+   *
+   * Al cancelar se guardan dos registros: el cambio de estado y la
+   * cancelación, que además trae lo repuesto y el crédito. Sale solo la
+   * cancelación, para no contar el mismo cambio dos veces.
+   * @returns `{ filas, totales }`; sin cambios, `totales` es null
+   */
+  async bitacoraDePedidos({ desde, hasta, usuario = null }) {
+    const { rows } = await this.#pool.query(
+      `SELECT b.fecha,
+              regexp_replace(b.entidad_id, '^.*/', '')    AS num_carrito,
+              regexp_replace(b.entidad_id, '/[^/]*$', '') AS correo_cliente,
+              u.nombre                                    AS nombre_usuario,
+              b.correo_usuario,
+              b.evento,
+              b.valor_anterior,
+              b.valor_nuevo
+         FROM admin.bitacora b
+         JOIN admin.administrador a ON a.correo_usuario = b.correo_usuario
+         JOIN usuarios.usuario u    ON u.correo = b.correo_usuario
+        WHERE b.categoria = 'pedido'
+          AND b.evento = ANY ($4::text[])
+          AND b.entidad = 'pedido'
+          AND ${enElPeriodo("b.fecha")}
+          AND ($3::text IS NULL OR b.correo_usuario = $3)
+          AND NOT (b.evento = 'estado_pedido_cambiado'
+                   AND b.valor_nuevo ->> 'estado' = 'cancelado'
+                   AND EXISTS (SELECT 1
+                                 FROM admin.bitacora c
+                                WHERE c.entidad = 'pedido'
+                                  AND c.entidad_id = b.entidad_id
+                                  AND c.evento = 'pedido_cancelado'))
+        ORDER BY b.fecha DESC, b.id DESC`,
+      [desde, hasta, usuario, EVENTOS_DE_PEDIDOS_MODIFICADOS]
+    );
+    if (rows.length === 0) return { filas: [], totales: null };
+
+    // Las filas ya son todas las del período: los distintos se cuentan sobre ellas
+    const distintos = (campo) => new Set(rows.map((fila) => fila[campo])).size;
+    return {
+      // El orden de los campos es el de las columnas en la pantalla
+      filas: rows.map((fila) => ({
+        fecha: fila.fecha,
+        numeroDePedido: fila.num_carrito,
+        correoDelCliente: fila.correo_cliente,
+        usuario: fila.nombre_usuario,
+        correoDelUsuario: fila.correo_usuario,
+        cambio: fila.evento,
+        valorAnterior: fila.valor_anterior,
+        valorNuevo: fila.valor_nuevo,
+      })),
+      totales: {
+        cambios: rows.length,
+        pedidosModificados: new Set(rows.map((fila) => `${fila.correo_cliente}/${fila.num_carrito}`)).size,
+        usuarios: distintos("correo_usuario"),
       },
     };
   }

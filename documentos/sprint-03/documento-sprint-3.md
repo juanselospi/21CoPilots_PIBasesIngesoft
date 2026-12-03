@@ -92,10 +92,9 @@ Los datos de prueba tienen 30 clientes y unos 200 pedidos de septiembre a noviem
 | Qué falta | Por qué | Tarea |
 |---|---|---|
 | Reportes 2, 3, 4 y 6 | Están en revisión en Jira pero no en `develop` | SCRUM-182 a SCRUM-184, SCRUM-192 |
-| Reportes 7 y 10 | En curso y por hacer | SCRUM-189, SCRUM-191 |
+| Reporte 10 | Por hacer (el reporte 7 ya está hecho, ver la sección 4.7) | SCRUM-191 |
 | Exportar a CSV y Excel | En curso | SCRUM-177 |
 | Eventos de sesión en la bitácora, incluida la contraseña fallida de un usuario válido | No está en `develop`; la prueba de seguridad lo marca como el único caso que falla | SCRUM-194 |
-| Panel del auditor | Falta la pantalla; el servidor ya está | SCRUM-220 |
 | Pantallas de HU-31 y HU-32 | El servidor ya está | SCRUM-222, SCRUM-225 |
 | Datos fiscales y tarifas reales | El cliente todavía no los pasa | SCRUM-172, SCRUM-200 |
 | PB-03, PB-04 y PB-33 | Verificación, formulario de contacto y existencias iniciales | SCRUM-202, SCRUM-201, SCRUM-199 |
@@ -177,10 +176,178 @@ Detalle y capturas en `evidencias/seguridad/`. 60 de 61 casos bien: un cliente r
 
 Detalle y 18 capturas en `evidencias/regresion/`. El flujo completo de los sprints anteriores (importar el Excel, familias, productos, ingreso de mercancía, registro, carrito, pago rechazado y aprobado, factura, edición de un pedido pagado con crédito, en tránsito, «Recibí mi pedido», saldo a favor y la venta en los reportes) funcionó sin fallos. Encontró un problema: la pantalla de la bitácora no conoce los eventos de pagos y de auditores que guarda el servidor.
 
-### 4.5 Otras evidencias
+### 4.5 Verificación de totales contra SQL directo
+
+Los reportes 2 y 3 de octubre de 2026 en pantalla, comparados con una consulta que suma directo las líneas de los pedidos (`pedidos.agrega` y `pedidos.pedido`), sin las vistas de los reportes, para que la comparación sea independiente. Base reconstruida con `npm run db:reset`, el 02/12/2026. Las salidas completas están en `evidencias/verificacion-totales/`.
+
+**Reporte 2, ventas por familia:**
+
+```sql
+SET TIME ZONE 'America/Costa_Rica';
+SELECT a.familia,
+       sum(a.cantidad_solicitada)                               AS unidades,
+       sum(round(a.cantidad_solicitada * a.precio_unitario, 2)) AS monto
+FROM pedidos.agrega a
+JOIN pedidos.pedido pe USING (correo_cliente, num_carrito)
+WHERE pe.fecha_pedido_realizado >= '2026-10-01' AND pe.fecha_pedido_realizado < '2026-11-01'
+  AND NOT EXISTS (SELECT 1 FROM reportes.v_estado_pedido e
+                  WHERE e.correo_cliente = pe.correo_cliente AND e.num_carrito = pe.num_carrito
+                    AND e.estado = 'cancelado')
+GROUP BY a.familia
+ORDER BY monto DESC;
+```
+
+| Familia | Unidades | Monto |
+|---|---|---|
+| Discos de vinilo | 79 | 3 895,25 |
+| Coleccionables | 33 | 2 770,09 |
+| Juegos de cartas (TCG) | 71 | 2 063,04 |
+| Videojuegos | 21 | 1 605,60 |
+| Juguetes | 31 | 1 551,81 |
+| Funko Pop | 63 | 948,03 |
+| **Total** | **298** | **12 833,82** |
+
+![Reporte 2 de octubre de 2026 en pantalla](evidencias/verificacion-totales/reporte-2-pantalla.png)
+
+**La pantalla y el SQL coinciden** en las seis familias y en el total, en unidades y en monto. Salida: `evidencias/verificacion-totales/reporte-2-sql.txt`.
+
+**Reporte 3, margen por familia:**
+
+```sql
+SET TIME ZONE 'America/Costa_Rica';
+SELECT a.familia,
+       sum(round(a.cantidad_solicitada * a.precio_unitario, 2)) AS venta,
+       sum(round(a.cantidad_solicitada * a.costo_unitario, 2))  AS costo,
+       sum(round(a.cantidad_solicitada * a.precio_unitario, 2))
+     - sum(round(a.cantidad_solicitada * a.costo_unitario, 2))  AS utilidad,
+       round(100 * (sum(round(a.cantidad_solicitada * a.precio_unitario, 2))
+                  - sum(round(a.cantidad_solicitada * a.costo_unitario, 2)))
+                 / sum(round(a.cantidad_solicitada * a.costo_unitario, 2)), 2) AS margen_obtenido
+FROM pedidos.agrega a
+JOIN pedidos.pedido pe USING (correo_cliente, num_carrito)
+WHERE pe.fecha_pedido_realizado >= '2026-10-01' AND pe.fecha_pedido_realizado < '2026-11-01'
+  AND NOT EXISTS (SELECT 1 FROM reportes.v_estado_pedido e
+                  WHERE e.correo_cliente = pe.correo_cliente AND e.num_carrito = pe.num_carrito
+                    AND e.estado = 'cancelado')
+GROUP BY a.familia
+ORDER BY venta DESC;
+```
+
+| Familia | Venta | Costo | Utilidad | Margen obtenido |
+|---|---|---|---|---|
+| Discos de vinilo | 3 895,25 | 3 072,50 | 822,75 | 26,78 % |
+| Coleccionables | 2 770,09 | 2 051,95 | 718,14 | 35,00 % |
+| Juegos de cartas (TCG) | 2 063,04 | 1 629,60 | 433,44 | 26,60 % |
+| Videojuegos | 1 605,60 | 1 338,00 | 267,60 | 20,00 % |
+| Juguetes | 1 551,81 | 1 228,20 | 323,61 | 26,35 % |
+| Funko Pop | 948,03 | 665,85 | 282,18 | 42,38 % |
+| **Total** | **12 833,82** | **9 986,10** | **2 847,72** | **28,52 %** |
+
+![Reporte 3 de octubre de 2026 en pantalla](evidencias/verificacion-totales/reporte-3-pantalla.png)
+
+**La pantalla y el SQL coinciden** en las seis familias y en el total, en venta, costo, utilidad y margen obtenido. Salida: `evidencias/verificacion-totales/reporte-3-sql.txt`.
+
+### 4.6 Prueba de integridad histórica
+
+Con los reportes 2 y 3 de octubre de 2026 de la sección 4.5 como «antes», hicimos cuatro cambios desde el panel, como lo haría el administrador, y volvimos a pedir los mismos reportes:
+
+| # | Cambio | Captura |
+|---|---|---|
+| 1 | **Familias** → «Discos de vinilo»: importación de 25 a **40 %** y margen de 30 a **60 %** | `cambio-1-familia.png` |
+| 2 | **Productos** → JUG-002: costo de 16 a **99**, margen propio **5 %** y nombre «Rompecabezas RENOMBRADO» | `cambio-2-producto.png` |
+| 3 | **Productos** → ANI-001: **desactivado** | `cambio-3-desactivar.png` |
+| 4 | **Productos** → MTG-001: **eliminado**. Tenía siete líneas vendidas en octubre, así que queda como baja lógica y conserva su historial (C-28) | `cambio-4-eliminar.png` |
+
+![Cambio 1: la familia con importación 40 % y margen 60 %](evidencias/integridad-historica/cambio-1-familia.png)
+
+![Cambio 2: JUG-002 renombrado, con costo 99 y margen 5 %](evidencias/integridad-historica/cambio-2-producto.png)
+
+![Cambio 3: ANI-001 descontinuado](evidencias/integridad-historica/cambio-3-desactivar.png)
+
+![Cambio 4: MTG-001 ya no aparece en el panel](evidencias/integridad-historica/cambio-4-eliminar.png)
+
+**Después de los cambios**, los dos reportes de octubre dan lo mismo que antes: Discos de vinilo sigue con margen configurado 30 % aunque hoy la familia tiene 60 %, y Juegos de cartas conserva las ventas y el costo de MTG-001.
+
+![Reporte 2 de octubre después de los cambios](evidencias/integridad-historica/despues-reporte-2.png)
+
+![Reporte 3 de octubre después de los cambios](evidencias/integridad-historica/despues-reporte-3.png)
+
+Las respuestas de la API, guardadas antes y después (`antes-reporte-2.json`, `despues-reporte-2.json`, `antes-reporte-3.json` y `despues-reporte-3.json`), **son idénticas byte por byte**:
+
+| Reporte | Huella SHA-256 antes y después | Total |
+|---|---|---|
+| 2, ventas por familia | `9C88DAD60FCD…` en los dos | 298 unidades · $12 833,82 |
+| 3, margen por familia | `635BD20CEF57…` en los dos | venta $12 833,82 · costo $9 986,10 · margen 28,52 % |
+
+La bitácora registró los cuatro cambios con quién y cuándo, con el valor anterior y el nuevo (`evidencias/integridad-historica/bitacora.txt`). El cambio 2 deja dos registros: uno del nombre y otro del precio.
+
+| Hora | Evento | Registro | Antes → después |
+|---|---|---|---|
+| 18:18 | `parametro_modificado` | Discos de vinilo | margen 30 → 60, importación 25 → 40 |
+| 18:22 | `producto_modificado` | JUG-002 | nombre «Rompecabezas 1000 piezas — mapa fantasía» → «Rompecabezas RENOMBRADO» |
+| 18:22 | `parametro_modificado` | JUG-002 | costo 16 → 99, margen 30 → 5 |
+| 18:25 | `estado_producto_cambiado` | ANI-001 | activo → descontinuado |
+| 18:36 | `producto_eliminado` | MTG-001 | activo → eliminado |
+
+Todos los hizo `admin@dchobbies.test`, con categoría `catalogo`. **La prueba pasa:** cambiar después de la venta el costo, el margen, la importación o el nombre de un producto o de su familia, desactivarlo o eliminarlo no cambia los reportes de un período pasado.
+
+### 4.7 Reporte 7
+
+El reporte 7 tiene dos partes: **«Inventario valorizado»** y **«Productos bajo su existencia mínima»**. Las existencias y el valor son los **de hoy**; las fechas solo llenan las unidades vendidas en el período, para ver qué inventario se mueve y cuál está quieto. Las capturas se tomaron con el período de octubre de 2026, **después** de la prueba de la sección 4.6, así que reflejan sus cambios: JUG-002 cuesta $99, ANI-001 está desactivado y MTG-001 eliminado. Evidencias en `evidencias/reporte-7/`.
+
+**Inventario por familia.** Cada familia con sus productos, existencias, valor (existencias × costo unitario), unidades vendidas y cuántos productos están bajo su mínimo. Los números coinciden con una suma directa sobre `catalogo.producto` en las seis familias: 21 productos, 126 unidades, $3 506,85 y 276 unidades vendidas en octubre. TCG tiene 49 unidades vendidas y no las 71 de la sección 4.5 porque el inventario no incluye a MTG-001, que está eliminado, aunque sus ventas sí siguen en los reportes de ventas.
+
+![Inventario valorizado por familia, con su gráfico](evidencias/reporte-7/por-familia.png)
+
+**Una familia por producto.** Al abrir «Funko Pop», cada producto con su estado, existencias, existencia mínima, costo unitario, valor y lo vendido. Los totales son los de la fila de la familia (17 unidades, $181,70 y 63 vendidas), y el gráfico pasa a «Valor del inventario de la familia por producto».
+
+![Inventario de Funko Pop por producto](evidencias/reporte-7/por-producto.png)
+
+**Exportar.** El reporte por familia exportado a CSV y a Excel tiene las mismas seis filas, en el mismo orden, y el mismo total general que la pantalla, con el período, la moneda y la fecha de generación arriba. Los conteos salen como enteros y el valor como moneda.
+
+![El reporte exportado a Excel](evidencias/reporte-7/exportar.png)
+
+**Productos bajo su existencia mínima.** Los productos activos con las existencias en su mínimo o por debajo, los que más faltan primero. «Faltan 0» quiere decir que el producto está justo en su mínimo, que también es una alerta (C-31). Salieron los cinco que da la consulta directa; ANI-001 ya no aparece porque se desactivó.
+
+![Productos bajo su existencia mínima](evidencias/reporte-7/bajo-minimo.png)
+
+**Editar la existencia mínima.** El formulario «Editar producto» tiene el campo nuevo «Existencia mínima», con la ayuda «Avisa cuando las existencias lleguen a este número. 0 = sin aviso.». A FUN-005, con 5 unidades, le pusimos mínimo 10. La bitácora lo registró como `producto_modificado`, de `{"existenciaMinima": 2}` a `{"existenciaMinima": 10}`.
+
+![El campo de existencia mínima en el formulario](evidencias/reporte-7/editar-minimo.png)
+
+Después, FUN-005 aparece de primero en el reporte, con 5 existencias, mínimo 10 y faltan 5.
+
+![FUN-005 aparece bajo su existencia mínima](evidencias/reporte-7/bajo-minimo-despues.png)
+
+**Verificación de RF-45.** Las existencias de diez productos, leídas directo en `catalogo.producto`, son las mismas que muestra el reporte por producto (`evidencias/reporte-7/verificacion-rf45.txt`):
+
+```sql
+SELECT sku, nombre, categoria AS familia, stock, existencia_minima, estado
+FROM catalogo.producto
+WHERE estado <> 'eliminado'
+ORDER BY categoria, sku
+LIMIT 10;
+```
+
+| SKU | Familia | Existencias | Estado | En el reporte |
+|---|---|---|---|---|
+| ANI-001 | Coleccionables | 2 | descontinuado | 2 ✓ |
+| ANI-002 | Coleccionables | 1 | descontinuado | 1 ✓ |
+| VIN-001 | Discos de vinilo | 4 | activo | 4 ✓ |
+| VIN-002 | Discos de vinilo | 3 | activo | 3 ✓ |
+| VIN-003 | Discos de vinilo | 2 | activo | 2 ✓ |
+| VIN-004 | Discos de vinilo | 3 | activo | 3 ✓ |
+| VIN-005 | Discos de vinilo | 0 | activo | 0 ✓ |
+| FUN-001 | Funko Pop | 2 | activo | 2 ✓ |
+| FUN-002 | Funko Pop | 4 | activo | 4 ✓ |
+| FUN-003 | Funko Pop | 0 | activo | 0 ✓ |
+
+Los productos descontinuados sí entran en el inventario, porque lo que queda de ellos también tiene valor; solo los eliminados quedan fuera.
+
+### 4.8 Otras evidencias
 
 - Recuperación de contraseña con una bandeja real: `evidencias/acceso/recuperacion-de-contrasena/`.
-- Pruebas funcionales de cada reporte (SCRUM-207) y verificación de totales contra SQL directo (SCRUM-208): pendientes al 29/11.
+- Pruebas funcionales de cada reporte (SCRUM-207): pendientes al 29/11.
 
 ## 5. Sprint Backlog del Sprint 3
 

@@ -76,10 +76,13 @@ export class CatalogoService {
   #umbralDeExistenciasBajas;
   #busDeEventos;
   #fijarExistencias;
+  #registrarExistenciasIniciales;
+  #publicarMovimientos;
 
   /**
-   * `fijarExistencias` viene de inventario: el stock no se cambia sin dejar
-   * el movimiento en el historial.
+   * `fijarExistencias`, `registrarExistenciasIniciales` y `publicarMovimientos`
+   * vienen de inventario: el stock no se cambia sin dejar el movimiento en el
+   * historial.
    */
   constructor({
     repositorio,
@@ -87,12 +90,16 @@ export class CatalogoService {
     umbralDeExistenciasBajas = UMBRAL_DE_EXISTENCIAS_BAJAS_POR_DEFECTO,
     busDeEventos = BUS_SIN_SUSCRIPTORES,
     fijarExistencias,
+    registrarExistenciasIniciales,
+    publicarMovimientos,
   }) {
     this.#repositorio = repositorio;
     this.#motorDePrecios = motorDePrecios;
     this.#umbralDeExistenciasBajas = umbralDeExistenciasBajas;
     this.#busDeEventos = busDeEventos;
     this.#fijarExistencias = fijarExistencias;
+    this.#registrarExistenciasIniciales = registrarExistenciasIniciales;
+    this.#publicarMovimientos = publicarMovimientos;
   }
 
   /**
@@ -198,14 +205,27 @@ export class CatalogoService {
   }
 
   /**
-   * Registra un producto nuevo desde el panel. 
+   * Registra un producto nuevo desde el panel. Las existencias con las que
+   * nace entran como un ingreso inicial del historial, en la misma
+   * transacción: si una parte falla, no queda ninguna (PB-33).
    * @returns el producto guardado, con su precio calculado
    */
   async crearProducto(datos, { responsable = null } = {}) {
     const producto = validarProductoNuevo(datos);
 
     const categoria = await this.#familiaExistente(producto.categoria);
-    const sku = await this.#repositorio.crear({ ...producto, categoria });
+    const { sku, ingresoInicial } = await this.#repositorio.enTransaccion(async (cliente) => {
+      const sku = await this.#repositorio.crear(cliente, { ...producto, categoria });
+      if (sku === null || producto.existencias === 0) return { sku, ingresoInicial: null };
+
+      const ingresoInicial = await this.#registrarExistenciasIniciales(cliente, {
+        sku,
+        cantidad: producto.existencias,
+        costoUnitario: producto.costoItem,
+        responsable,
+      });
+      return { sku, ingresoInicial };
+    });
     if (sku === null) {
       const estado = await this.#repositorio.estadoPorSku(producto.sku);
       const mensaje =
@@ -223,6 +243,7 @@ export class CatalogoService {
       valorAnterior: null,
       valorNuevo: Object.fromEntries(CAMPOS_EN_LA_BITACORA.map((campo) => [campo, creado[campo] ?? null])),
     });
+    if (ingresoInicial) await this.#publicarMovimientos([ingresoInicial], { responsable });
     return this.#conPrecioYDisponibilidad(creado);
   }
 
@@ -381,7 +402,14 @@ export class CatalogoService {
 
 // Los valores propios del producto, null si usa los de la familia
 // Lo que se guarda en la bitácora de un producto; la imagen y la descripción no, por largas
-const CAMPOS_QUE_NO_SON_PRECIO = Object.freeze(["nombre", "categoria", "proveedor", "admiteContrapedido", "tasaImpuesto"]);
+const CAMPOS_QUE_NO_SON_PRECIO = Object.freeze([
+  "nombre",
+  "categoria",
+  "proveedor",
+  "admiteContrapedido",
+  "existenciaMinima",
+  "tasaImpuesto",
+]);
 const CAMPOS_EN_LA_BITACORA = Object.freeze([
   "nombre",
   "categoria",

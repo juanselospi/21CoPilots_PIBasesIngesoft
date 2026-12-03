@@ -262,7 +262,7 @@ Prioridad MoSCoW entre paréntesis. Est. = puntos de historia.
 | HU-26 | Reporte 6: productos más vendidos y sin movimiento | Baja (C) | 3 | S3 | **Nueva**, electiva (Could). Pendiente: SCRUM-192 está en revisión, pero no en `develop`. |
 | HU-27 | Integridad histórica de las ventas | Alta (M) | 8 | S3 | **Nueva.** Terminada: disparadores de la migración 024 y pruebas SQL de integridad. |
 | HU-28 | Logs de auditoría | Alta (M) | 5 | S3 | **Nueva.** Parcial: guarda los cambios del panel, los accesos denegados y la revisión de pagos; faltan los eventos de sesión (incluida la contraseña fallida de un usuario válido), el resto de los pagos y los filtros (SCRUM-194 a SCRUM-196). |
-| HU-30 | Perfil de auditor | Alta (M) | 5 | S3 | **Nueva** (requerimiento extra del 26/11). Parcial: base y servidor listos, con 403 en todo lo que cambia datos; faltan el panel (SCRUM-220) y confirmar los permisos con el cliente (SCRUM-217). |
+| HU-30 | Perfil de auditor | Alta (M) | 5 | S3 | **Nueva** (requerimiento extra del 26/11). Parcial: base, servidor y panel del auditor listos, con 403 en todo lo que cambia datos; capturas en `evidencias/auditor/` (SCRUM-220). Falta confirmar los permisos con el cliente (SCRUM-217). |
 | HU-31 | Montos claros al editar un pedido pagado | Media (S) | 3 | S3 | **Nueva** (demo del Sprint 2, 10/11). Parcial: el servidor calcula los montos sin guardar (PR #157); faltan los diálogos (SCRUM-222). |
 | HU-32 | Confirmar los pagos con SINPE Móvil, efectivo y contra entrega | Media (S) | 5 | S3 | **Nueva** (demo del Sprint 2, 10/11). Parcial: base y servidor listos (PR #159 y #160); falta el cliente web (SCRUM-225). |
 | HU-29 | Historial y seguimiento de pedidos del cliente | Media (S) | 5 | S3 | **Nueva.** Terminada (PR #155 y #156). Absorbe PB-06 (historial) y lo que quedaba de HU-14. |
@@ -271,7 +271,7 @@ Prioridad MoSCoW entre paréntesis. Est. = puntos de historia.
 | HU-12 | Confirmación del pedido, pago y facturación (cont.) | Alta (M) | 13 | S2 -> S3 | Parcial: la factura sigue con «POR DEFINIR» en la cédula jurídica y la dirección del negocio (SCRUM-172 y SCRUM-200). |
 | HU-06 | Búsqueda y filtrado de productos (cliente) | Media (S) | 5 | S3 | Terminada: la búsqueda por código exacto entró el 29/11 (PR #154). |
 | HU-14 | Seguimiento de pedidos | Alta (M) | 5 | S2 / S3 | Repartida: cambio de estado y cancelación en HU-17 (S2); seguimiento del cliente en HU-29 (S3). |
-| PB-03 | Pedidos activos simultáneos sin límite | Alta (M) | 2 | S3 | Implementado desde S2; falta la verificación con capturas (SCRUM-202). |
+| PB-03 | Pedidos activos simultáneos sin límite | Alta (M) | 2 | S3 | **Terminada** (02/12). Cinco compras seguidas del mismo cliente sin rechazo, con prueba automática; capturas en `evidencias/pedidos/pedidos-activos-sin-limite/` (SCRUM-202). |
 | PB-04 | Canal de contacto al correo del negocio | Alta (M) | 2 | S3 | Pendiente (SCRUM-201). Depende de que el cliente pase el correo real. |
 | PB-26 | Configurar las tarifas de envío | - | - | S3 | Sigue con montos de prueba hasta que el cliente pase los reales (SCRUM-200). |
 | PB-27 | Datos fiscales del negocio | - | - | S3 | Sigue en «POR DEFINIR» hasta que el cliente pase los datos (SCRUM-200). |

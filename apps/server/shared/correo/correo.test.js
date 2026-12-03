@@ -45,3 +45,13 @@ test("el adaptador smtp arma el mensaje con el remitente configurado", async () 
     },
   ]);
 });
+
+test("el adaptador smtp manda las respuestas a responderA cuando viene", async () => {
+  const enviados = [];
+  const correo = new CorreoSmtp(SMTP, { sendMail: async (mensaje) => enviados.push(mensaje) });
+
+  await correo.enviar({ para: "negocio@correo.test", asunto: "Hola", texto: "texto", responderA: "ana@correo.test" });
+
+  assert.equal(enviados[0].to, "negocio@correo.test");
+  assert.equal(enviados[0].replyTo, "ana@correo.test");
+});

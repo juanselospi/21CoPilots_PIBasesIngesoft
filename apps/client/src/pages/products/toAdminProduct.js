@@ -10,6 +10,7 @@ const serverFieldByModalField = {
     description: 'descripcion',
     imageUrl: 'imagenUrl',
     stock: 'existencias',
+    minStock: 'existenciaMinima',
     backorder: 'admiteContrapedido',
     costoItem: 'costoItem',
     importacionPct: 'porcentajeImportacion',
@@ -32,7 +33,7 @@ const montoDelPaso = (desglosePrecio, paso) =>
 
 // Producto del servidor -> datos para la tarjeta, la tabla y los modales
 export const toAdminProduct = ({
-    sku, nombre, categoria, descripcion, proveedor, imagenUrl, precioFinal, existencias, admiteContrapedido,
+    sku, nombre, categoria, descripcion, proveedor, imagenUrl, precioFinal, existencias, existenciaMinima, admiteContrapedido,
     etiquetas = [], costoItem, porcentajeImportacion, margenGanancia, heredado, tasaImpuesto, desglosePrecio,
 }) => ({
     sku,
@@ -44,6 +45,8 @@ export const toAdminProduct = ({
     imageUrl: imagenUrl,
     price: precioFinal,
     stock: existencias,
+    // Con cuántas existencias avisa la alerta; 0 = sin aviso
+    minStock: existenciaMinima,
     backorder: admiteContrapedido,
     labels: etiquetas.map((etiqueta) => ({ key: etiqueta, text: labelByEtiqueta[etiqueta] ?? etiqueta })),
     // Desactivado: no se ve en la tienda, pero conserva su historial

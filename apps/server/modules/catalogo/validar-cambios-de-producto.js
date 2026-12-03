@@ -9,7 +9,7 @@
 import { EntradaInvalida } from "../../shared/errores/errores-de-dominio.js";
 import { crearValidacion, texto } from "../../shared/validacion/validar-campos.js";
 import { numero, problemaDelCosto, problemaDeLaImportacion, problemaDelMargen } from "./reglas-de-precio.js";
-import { problemaDeLasExistencias, problemaDelContrapedido } from "./reglas-de-existencias.js";
+import { problemaDeLasExistencias, problemaDeLaExistenciaMinima, problemaDelContrapedido } from "./reglas-de-existencias.js";
 import {
   problemaDelNombre,
   problemaDeLaCategoria,
@@ -41,6 +41,11 @@ const CAMPOS = Object.freeze({
     heredable: true,
   },
   existencias: { leer: numero, siVieneVacio: "Las existencias son obligatorias.", problemaCon: problemaDeLasExistencias },
+  existenciaMinima: {
+    leer: numero,
+    siVieneVacio: "La existencia mínima es obligatoria (0 = sin aviso).",
+    problemaCon: problemaDeLaExistenciaMinima,
+  },
   admiteContrapedido: {
     leer: sinConvertir,
     siVieneVacio: "Indique si el producto admite contrapedido.",

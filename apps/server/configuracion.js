@@ -59,6 +59,18 @@ export const configuracion = Object.freeze({
     }),
   }),
 
+  /**
+   * PB-04, RF-56: los mensajes del formulario de contacto van al correo del
+   * negocio. Mientras el cliente no lo dé, llegan a la cuenta que manda los
+   * correos. Por quien escribe y para todos juntos hay un máximo por ventana.
+   */
+  contacto: Object.freeze({
+    correoDelNegocio: process.env.CORREO_DEL_NEGOCIO || process.env.SMTP_USUARIO || "contacto@dchobbies.test",
+    mensajesPorPersona: numero(process.env.CONTACTO_MENSAJES_POR_PERSONA, 3),
+    mensajesEnTotal: numero(process.env.CONTACTO_MENSAJES_EN_TOTAL, 30),
+    ventanaMinutos: numero(process.env.CONTACTO_VENTANA_MINUTOS, 60),
+  }),
+
   /** Importación del Excel de productos. La hoja real pesa unos pocos KB. */
   importacion: Object.freeze({
     tamanoMaximoMb: numero(process.env.IMPORTACION_TAMANO_MAXIMO_MB, 5),

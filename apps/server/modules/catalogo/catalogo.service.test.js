@@ -22,14 +22,29 @@ const motorDePrecios = new MotorDePrecios([
 
 // Base falsa: guarda los productos por SKU y, como la real, no deja
 // guardar dos con el mismo código. Llena el estado y la tasa con sus
-// valores por defecto (activo y 13 %).
-function crearServicio() {
+// valores por defecto (activo y 13 %). El producto nace sin existencias,
+// como en la base; las iniciales llegan con su ingreso. La transacción
+// solo confirma si el trabajo termina bien.
+function crearServicio({ fallarIngresoInicial = false } = {}) {
   const productos = new Map();
+  const movimientos = [];
 
   const repositorio = {
-    crear: async (producto) => {
+    enTransaccion: async (trabajo) => {
+      const copia = new Map(productos);
+      const cuantos = movimientos.length;
+      try {
+        return await trabajo({});
+      } catch (error) {
+        productos.clear();
+        copia.forEach((producto, sku) => productos.set(sku, producto));
+        movimientos.length = cuantos;
+        throw error;
+      }
+    },
+    crear: async (_cliente, producto) => {
       if (productos.has(producto.sku)) return null;
-      productos.set(producto.sku, { estado: "activo", ...producto, tasaImpuesto: 13 });
+      productos.set(producto.sku, { estado: "activo", ...producto, existencias: 0, tasaImpuesto: 13 });
       return producto.sku;
     },
     obtenerPorSku: async (sku) => (productos.get(sku)?.estado === "eliminado" ? null : productos.get(sku) ?? null),
@@ -54,10 +69,32 @@ function crearServicio() {
     productos.set(sku, { ...productos.get(sku), existencias });
   };
 
+  // Como inventario: suma las unidades y deja el ingreso en el historial
+  const registrarExistenciasIniciales = async (_cliente, ingreso) => {
+    if (fallarIngresoInicial) throw new Error("Falló el historial");
+    const producto = productos.get(ingreso.sku);
+    productos.set(ingreso.sku, { ...producto, existencias: producto.existencias + ingreso.cantidad });
+    const movimiento = { ...ingreso, tipo: "ingreso", motivo: "Existencias iniciales" };
+    movimientos.push(movimiento);
+    return movimiento;
+  };
+
+  const publicados = [];
+  const publicarMovimientos = async (lista, opciones) => publicados.push({ lista, opciones });
+
   return {
-    servicio: new CatalogoService({ repositorio, motorDePrecios, busDeEventos, fijarExistencias }),
+    servicio: new CatalogoService({
+      repositorio,
+      motorDePrecios,
+      busDeEventos,
+      fijarExistencias,
+      registrarExistenciasIniciales,
+      publicarMovimientos,
+    }),
     productos,
     eventos,
+    movimientos,
+    publicados,
   };
 }
 
@@ -700,6 +737,29 @@ test("cambiar solo datos generales o existencias no publica cambio de parámetro
   ]);
 });
 
+test("C-31: cambiar la existencia mínima queda en la bitácora como cambio del producto, no del precio", async () => {
+  const { servicio, eventos } = crearServicio();
+  await servicio.crearProducto(pkm001);
+  await servicio.actualizarProducto("PKM-001", { existenciaMinima: 2 });
+  eventos.length = 0;
+
+  const producto = await servicio.actualizarProducto("PKM-001", { existenciaMinima: "10" }, { responsable: "admin@dchobbies.test" });
+
+  assert.equal(producto.existenciaMinima, 10);
+  assert.deepEqual(eventos, [
+    {
+      evento: "producto_modificado",
+      datos: {
+        correoUsuario: "admin@dchobbies.test",
+        entidad: "producto",
+        entidadId: "PKM-001",
+        valorAnterior: { existenciaMinima: 2 },
+        valorNuevo: { existenciaMinima: 10 },
+      },
+    },
+  ]);
+});
+
 test("HU-28: crear un producto lo publica para la bitácora con quién lo creó", async () => {
   const { servicio, eventos } = crearServicio();
   await servicio.crearProducto(pkm001, { responsable: "admin@dchobbies.test" });
@@ -709,6 +769,58 @@ test("HU-28: crear un producto lo publica para la bitácora con quién lo creó"
   assert.equal(eventos[0].datos.correoUsuario, "admin@dchobbies.test");
   assert.equal(eventos[0].datos.entidadId, "PKM-001");
   assert.equal(eventos[0].datos.valorNuevo.nombre, pkm001.nombre);
+});
+
+// Existencias iniciales (PB-33)
+
+test("PB-33: crear un producto con 5 unidades deja un ingreso inicial de 5 con su costo y quién lo creó", async () => {
+  const { servicio, productos, movimientos, publicados } = crearServicio();
+
+  const producto = await servicio.crearProducto({ ...pkm001, existencias: 5 }, { responsable: "admin@dchobbies.test" });
+
+  assert.equal(producto.existencias, 5);
+  assert.deepEqual(movimientos, [
+    {
+      sku: "PKM-001",
+      cantidad: 5,
+      costoUnitario: 100,
+      responsable: "admin@dchobbies.test",
+      tipo: "ingreso",
+      motivo: "Existencias iniciales",
+    },
+  ]);
+  // Las existencias del producto son la suma de su historial
+  const sumaDelHistorial = movimientos.reduce((suma, movimiento) => suma + movimiento.cantidad, 0);
+  assert.equal(productos.get("PKM-001").existencias, sumaDelHistorial);
+  // El ingreso se avisa después de confirmar, para la bitácora y la alerta
+  assert.deepEqual(publicados, [{ lista: movimientos, opciones: { responsable: "admin@dchobbies.test" } }]);
+});
+
+test("PB-33: un producto creado sin existencias no deja movimientos", async () => {
+  const { servicio, movimientos, publicados } = crearServicio();
+
+  await servicio.crearProducto(pkm001);
+
+  assert.deepEqual(movimientos, []);
+  assert.deepEqual(publicados, []);
+});
+
+test("PB-33: si el ingreso inicial falla, el producto tampoco queda creado", async () => {
+  const { servicio, productos, eventos } = crearServicio({ fallarIngresoInicial: true });
+
+  await assert.rejects(servicio.crearProducto({ ...pkm001, existencias: 5 }), /Falló el historial/);
+
+  assert.equal(productos.size, 0);
+  assert.deepEqual(eventos, []);
+});
+
+test("PB-33: un código repetido no deja un segundo ingreso inicial", async () => {
+  const { servicio, movimientos } = crearServicio();
+  await servicio.crearProducto({ ...pkm001, existencias: 5 });
+
+  await assert.rejects(servicio.crearProducto({ ...pkm001, existencias: 7 }), ReglaDeNegocioViolada);
+
+  assert.equal(movimientos.length, 1);
 });
 
 test("editar un producto que no existe responde no encontrado", async () => {
