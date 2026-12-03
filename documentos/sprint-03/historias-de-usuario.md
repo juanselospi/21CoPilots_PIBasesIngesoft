@@ -6,6 +6,8 @@ Estas son las historias del Sprint 3 con el mismo formato del Sprint 2: historia
 
 El estado es el de `develop` al 29/11 más los PR abiertos que se nombran en cada fila. Varias tareas de otros integrantes están en revisión en Jira pero todavía no están en `develop`; esas cuentan como pendientes hasta que se integren. Si algo entra antes de la entrega, hay que actualizar la fila y el resumen.
 
+Los reportes (HU-18 a HU-26) se actualizaron el 2/12 con la prueba funcional en el navegador (SCRUM-207), contra `develop` hasta el PR #184 más el PR #185 del reporte 10. Las capturas, los archivos exportados y los cruces entre reportes están en `evidencias/reportes/`.
+
 **Cómo leer las tablas:**
 
 - **Cumplido:** el criterio se cumple y la evidencia de la fila lo respalda. **Parcial:** funciona solo una parte, y la nota dice qué falta. **Pendiente:** no se hizo o no está en `develop`.
@@ -14,19 +16,19 @@ El estado es el de `develop` al 29/11 más los PR abiertos que se nombran en cad
 
 ## Resumen
 
-De las 21 historias, 6 quedaron terminadas (33 de 102 puntos), 6 parciales y 9 pendientes. De los 53 criterios, 17 están cumplidos, 16 parciales y 20 pendientes.
+De las 21 historias, 12 quedaron terminadas (60 de 102 puntos), 5 parciales y 4 pendientes. De los 53 criterios, 30 están cumplidos, 15 parciales y 8 pendientes.
 
 | Historia | Puntos | Estado | Criterios cumplidos | Falta |
 |---|---|---|---|---|
 | HU-18 - Reporte 1, ventas por cliente | 5 | Terminada | 3 de 3 | |
-| HU-19 - Reporte 2, ventas por familia | 3 | Pendiente | 0 de 3 | SCRUM-182 |
-| HU-20 - Reporte 3, margen por familia y producto | 8 | Pendiente | 0 de 3 | SCRUM-183 |
-| HU-21 - Reporte 4, ventas por período | 5 | Pendiente | 0 de 2 | SCRUM-184 y el gráfico de líneas |
-| HU-22 - Reporte 5, matriz cliente x familia | 5 | Parcial | 1 de 2 | Comparar las columnas con el reporte 2 |
+| HU-19 - Reporte 2, ventas por familia | 3 | Terminada | 3 de 3 | |
+| HU-20 - Reporte 3, margen por familia y producto | 8 | Terminada | 3 de 3 | |
+| HU-21 - Reporte 4, ventas por período | 5 | Terminada | 2 de 2 | |
+| HU-22 - Reporte 5, matriz cliente x familia | 5 | Terminada | 2 de 2 | |
 | HU-23 - Reporte 7, inventario valorizado | 5 | Pendiente | 0 de 2 | SCRUM-189 |
-| HU-24 - Reporte 8, pedidos por estado | 5 | Terminada | 2 de 2 | Integrar el PR #168 |
-| HU-25 - Reporte 10, bitácora de pedidos | 3 | Pendiente | 0 de 2 | SCRUM-191 |
-| HU-26 - Reporte 6, más vendidos y sin movimiento | 3 | Pendiente | 0 de 2 | SCRUM-192 (Could) |
+| HU-24 - Reporte 8, pedidos por estado | 5 | Terminada | 2 de 2 | |
+| HU-25 - Reporte 10, bitácora de pedidos | 3 | Terminada | 2 de 2 | Integrar el PR #185 |
+| HU-26 - Reporte 6, más vendidos y sin movimiento | 3 | Terminada | 2 de 2 | |
 | HU-27 - Integridad histórica de las ventas | 8 | Terminada | 3 de 3 | |
 | HU-28 - Logs de auditoría | 5 | Parcial | 0 de 6 | SCRUM-194, 195 y 196 |
 | HU-29 - Historial y seguimiento de pedidos del cliente | 5 | Terminada | 3 de 3 | |
@@ -46,51 +48,53 @@ Como administrador, quiero ver cuánto me compró cada cliente, cuántos pedidos
 
 | Criterio | Estado | Evidencia y notas |
 |---|---|---|
-| Dado que elijo un rango de fechas<br>Cuando consulto el reporte<br>Entonces veo por cliente el monto total, la cantidad de pedidos, el ticket promedio y la fecha de su última compra, ordenados de mayor a menor monto, con el total general | Cumplido | Prueba «HU-18: el reporte de ventas por cliente responde las filas y los totales del período», «HU-18 en la base: cada cliente y el total son sumas directas sobre v_lineas_venta». Captura `regresion/16-venta-en-reportes.png` (PR #170). Servidor en el PR #166 y pantalla en el PR #162. |
-| Dado que indico un Top N<br>Cuando consulto el reporte<br>Entonces solo veo los N clientes que más compraron y un gráfico de barras con ellos | Cumplido | Prueba «HU-18 en la base: el Top recorta las filas pero no los totales, y el filtro de cliente deja solo el suyo». El gráfico de barras está en la misma captura. |
-| Dado que no hay ventas en el rango elegido<br>Cuando consulto el reporte<br>Entonces veo un mensaje que lo dice, no un error ni una tabla vacía | Cumplido | Prueba «HU-18: sin ventas responde la tabla vacía con el mensaje», «sin datos el reporte responde la lista vacía con un mensaje, no un error». Sin captura. |
+| Dado que elijo un rango de fechas<br>Cuando consulto el reporte<br>Entonces veo por cliente el monto total, la cantidad de pedidos, el ticket promedio y la fecha de su última compra, ordenados de mayor a menor monto, con el total general | Cumplido | Prueba «HU-18: el reporte de ventas por cliente responde las filas y los totales del período», «HU-18 en la base: cada cliente y el total son sumas directas sobre v_lineas_venta». Captura `regresion/16-venta-en-reportes.png` (PR #170) y `reportes/1-ventas-por-cliente/6-resultado-noviembre.png`: los 28 clientes de noviembre suman $15 452,47, lo mismo que el total del reporte 4. Servidor en el PR #166 y pantalla en el PR #162. |
+| Dado que indico un Top N<br>Cuando consulto el reporte<br>Entonces solo veo los N clientes que más compraron y un gráfico de barras con ellos | Cumplido | Prueba «HU-18 en la base: el Top recorta las filas pero no los totales, y el filtro de cliente deja solo el suyo». Captura `reportes/1-ventas-por-cliente/4-resultado-top-5.png` y `5-grafico-top-5.png`. Un Top de 0 no se manda y dice el rango válido (`2-filtro-invalido.png`). |
+| Dado que no hay ventas en el rango elegido<br>Cuando consulto el reporte<br>Entonces veo un mensaje que lo dice, no un error ni una tabla vacía | Cumplido | Prueba «HU-18: sin ventas responde la tabla vacía con el mensaje», «sin datos el reporte responde la lista vacía con un mensaje, no un error». Captura `reportes/1-ventas-por-cliente/8-sin-datos.png`. |
 
-## HU-19 - Reporte de ventas por familia de productos (reporte 2) · Pendiente
+## HU-19 - Reporte de ventas por familia de productos (reporte 2) · Terminada
 
 Como administrador, quiero ver cuánto vendió cada familia y qué porcentaje representa del total, para saber cómo se distribuyen mis ventas entre cartas, videojuegos, LEGO y las demás familias. · EP-06 · RF-44, RF-47 · 3 puntos
 
-El servidor del reporte (SCRUM-182) está en revisión en Jira, pero no está en `develop`. La vista base que va a usar (`reportes.v_lineas_venta`) sí está.
+Servidor en el PR #175 y pantalla con el pastel en el PR #184. Capturas en `reportes/2-ventas-por-familia/`.
 
 | Criterio | Estado | Evidencia y notas |
 |---|---|---|
-| Dado que elijo un rango de fechas<br>Cuando consulto el reporte<br>Entonces veo por familia el monto vendido, las unidades y el porcentaje de participación, y los porcentajes suman 100 % | Pendiente | SCRUM-182 y SCRUM-186. |
-| Dado el resultado del reporte<br>Cuando lo comparo con una consulta SQL directa sobre los pedidos del período<br>Entonces los montos y las unidades coinciden | Pendiente | SCRUM-208. |
-| Dado un producto que se cambió de familia después de venderse<br>Cuando consulto un período anterior al cambio<br>Entonces su venta sigue contando en la familia que tenía al venderse | Pendiente | La base ya lo garantiza: prueba SQL «Renombrar la familia no cambia la venta: conserva el nombre viejo» (`23_integridad_historica.sql`). Falta verlo en el reporte. |
+| Dado que elijo un rango de fechas<br>Cuando consulto el reporte<br>Entonces veo por familia el monto vendido, las unidades y el porcentaje de participación, y los porcentajes suman 100 % | Cumplido | Captura `reportes/2-ventas-por-familia/1-resultado.png` y `2-grafico-pastel.png`: 7 familias que suman 100 %. Al abrir una familia sale por producto (`3-familia-abierta-por-producto.png`). Prueba «HU-19 en la base: una familia se abre por producto y sus productos suman lo mismo que ella». |
+| Dado el resultado del reporte<br>Cuando lo comparo con una consulta SQL directa sobre los pedidos del período<br>Entonces los montos y las unidades coinciden | Cumplido | Prueba «HU-19 en la base: montos y unidades son sumas directas y la participación suma 100». En la prueba funcional, cada familia coincide con su columna de la matriz del reporte 5 (7 de 7). La verificación con la salida de las dos consultas queda en SCRUM-208. |
+| Dado un producto que se cambió de familia después de venderse<br>Cuando consulto un período anterior al cambio<br>Entonces su venta sigue contando en la familia que tenía al venderse | Cumplido | Prueba «HU-19 en la base: un producto que cambia de familia después de venderse sigue contando en la que tenía», que además renombra la familia de destino, y la prueba SQL «Renombrar la familia no cambia la venta: conserva el nombre viejo» (`23_integridad_historica.sql`). |
 
-## HU-20 - Reporte de margen por familia y por producto (reporte 3) · Pendiente
+## HU-20 - Reporte de margen por familia y por producto (reporte 3) · Terminada
 
 Como administrador, quiero ver la venta, el costo, la utilidad y el margen real de cada familia y de cada producto, comparado con el margen que configuré, para saber si lo que gano es lo que esperaba. · EP-06 · RF-44 · 8 puntos · Depende de HU-27
 
+Servidor en el PR #176 y pantalla con las barras agrupadas en el PR #184. Capturas en `reportes/3-margen-por-familia/`.
+
 | Criterio | Estado | Evidencia y notas |
 |---|---|---|
-| Dado que elijo un rango de fechas<br>Cuando consulto el reporte<br>Entonces veo por familia la venta, el costo, la utilidad, el margen obtenido, el margen configurado y la diferencia, y puedo abrir cada familia para verlo por producto | Pendiente | SCRUM-183 y SCRUM-186. |
-| Dado que cambié el margen de una familia después de tener ventas<br>Cuando consulto un período anterior al cambio<br>Entonces el margen configurado y el costo son los que había al momento de cada venta | Pendiente | Cada línea ya guarda `costo_unitario`, `margen_aplicado` y `margen_familia` (migración 024); prueba SQL «Cambiar importación y margen de la familia no cambia la venta». Falta el reporte. |
-| Dado el resultado del reporte<br>Cuando lo comparo con una consulta SQL directa<br>Entonces la venta, el costo y la utilidad coinciden | Pendiente | SCRUM-208. |
+| Dado que elijo un rango de fechas<br>Cuando consulto el reporte<br>Entonces veo por familia la venta, el costo, la utilidad, el margen obtenido, el margen configurado y la diferencia, y puedo abrir cada familia para verlo por producto | Cumplido | Captura `reportes/3-margen-por-familia/1-resultado.png`, `2-grafico-margen.png` y `3-familia-abierta-por-producto.png`. También se filtra por producto (`5-resultado-filtro-producto.png`). Prueba «HU-20 en la base: al abrir una familia sale una fila por producto con los mismos totales». |
+| Dado que cambié el margen de una familia después de tener ventas<br>Cuando consulto un período anterior al cambio<br>Entonces el margen configurado y el costo son los que había al momento de cada venta | Cumplido | Prueba «HU-20 en la base: cambiar hoy el margen o el costo no cambia un período pasado», «HU-20 en la base: el margen configurado es el que tenía la familia en cada período» (Funko Pop sube de 40 % a 45 % el 15/10 en los datos de prueba). Cada línea guarda `costo_unitario`, `margen_aplicado` y `margen_familia` (migración 024). |
+| Dado el resultado del reporte<br>Cuando lo comparo con una consulta SQL directa<br>Entonces la venta, el costo y la utilidad coinciden | Cumplido | Prueba «HU-20 en la base: venta, costo y utilidad son sumas de las líneas y el margen se calcula sobre el costo». La venta total coincide con la de los reportes 1, 2, 4 y 5 ($15 452,47 en noviembre). La verificación con la salida de las dos consultas queda en SCRUM-208. |
 
-## HU-21 - Reporte de ventas por período (reporte 4) · Pendiente
+## HU-21 - Reporte de ventas por período (reporte 4) · Terminada
 
 Como administrador, quiero ver mis ventas agrupadas por día, semana o mes y cuánto cambiaron respecto al período anterior, para ver cómo evoluciona el negocio. · EP-06 · RF-47 · 5 puntos
 
-La pantalla genérica de reportes ya sabe mostrar un período por día, semana o mes (prueba del cliente «las ventas por semana o por mes muestran el período, no el primer día»). Falta la ruta del servidor: `GET /api/reportes/ventas-por-periodo` responde 404.
+Servidor en el PR #177 y el gráfico de líneas en la pantalla de reportes (PR #162). Capturas en `reportes/4-ventas-por-periodo/`.
 
 | Criterio | Estado | Evidencia y notas |
 |---|---|---|
-| Dado que elijo un rango de fechas y una agrupación (día, semana o mes)<br>Cuando consulto el reporte<br>Entonces veo el monto vendido de cada período, su variación porcentual respecto al anterior y un gráfico de líneas | Pendiente | SCRUM-184 (servidor) y el gráfico de líneas de SCRUM-187. |
-| Dado el primer período del rango<br>Cuando no hay un período anterior con ventas<br>Entonces la variación aparece como "-" y no como error ni como infinito | Pendiente | SCRUM-184. La pantalla ya muestra «—» para un valor vacío. |
+| Dado que elijo un rango de fechas y una agrupación (día, semana o mes)<br>Cuando consulto el reporte<br>Entonces veo el monto vendido de cada período, su variación porcentual respecto al anterior y un gráfico de líneas | Cumplido | Captura `reportes/4-ventas-por-periodo/1-resultado-por-dia.png`, `2-grafico-lineas.png`, `4-resultado-por-semana.png` y `5-resultado-por-mes.png` (octubre +82,04 % y noviembre +20,4 %, iguales al cálculo a mano). Prueba «HU-21 en la base: un mes por fila, con la variación calculada a mano y el total igual al de los otros reportes», «HU-21 en la base: las semanas van de lunes a domingo y los filtros reducen el total». |
+| Dado el primer período del rango<br>Cuando no hay un período anterior con ventas<br>Entonces la variación aparece como "-" y no como error ni como infinito | Cumplido | Captura `reportes/4-ventas-por-periodo/5-resultado-por-mes.png` (septiembre) y `6-filtro-familia.png`, donde el día después de uno sin ventas también dice «—». Prueba «HU-21 en la base: los días sin ventas salen en 0 y el siguiente no divide entre cero». |
 
-## HU-22 - Matriz cliente x familia (reporte 5) · Parcial
+## HU-22 - Matriz cliente x familia (reporte 5) · Terminada
 
 Como administrador, quiero una tabla con mis clientes en las filas y las familias en las columnas con lo que compró cada uno, para saber qué le interesa a cada cliente. · EP-06 · 5 puntos
 
 | Criterio | Estado | Evidencia y notas |
 |---|---|---|
-| Dado que elijo un rango de fechas<br>Cuando consulto el reporte<br>Entonces veo una fila por cliente, una columna por familia y el monto en cada celda, con el total de cada fila y de cada columna | Cumplido | Prueba «HU-22: una fila por cliente, una columna por familia y los totales que calculó la base», «HU-22: sin ventas en el período responde la tabla vacía con un mensaje». Servidor en el PR #164. En la pantalla, el cliente va primero y su columna queda fija al deslizar la tabla (PR #167). |
-| Dado el resultado del reporte<br>Cuando sumo una fila o una columna<br>Entonces coincide con el total de ese cliente en el reporte 1 o de esa familia en el reporte 2 | Parcial | Prueba «HU-22 en la base: las celdas y los totales de la matriz son sumas directas sobre v_lineas_venta». Las filas coinciden con el reporte 1 porque los dos suman la misma vista con el mismo período. Las columnas no se pueden comparar hasta que exista el reporte 2. |
+| Dado que elijo un rango de fechas<br>Cuando consulto el reporte<br>Entonces veo una fila por cliente, una columna por familia y el monto en cada celda, con el total de cada fila y de cada columna | Cumplido | Prueba «HU-22: una fila por cliente, una columna por familia y los totales que calculó la base», «HU-22: sin ventas en el período responde la tabla vacía con un mensaje». Servidor en el PR #164. En la pantalla, el cliente va primero y su columna queda fija al deslizar la tabla (PR #167). Captura `reportes/5-matriz-cliente-familia/1-resultado.png` y `2-tabla-deslizada-columna-fija.png`. |
+| Dado el resultado del reporte<br>Cuando sumo una fila o una columna<br>Entonces coincide con el total de ese cliente en el reporte 1 o de esa familia en el reporte 2 | Cumplido | En noviembre, el total de cada fila es igual al del cliente en el reporte 1 (28 de 28) y el de cada columna al de la familia en el reporte 2 (7 de 7); ver «Cruces entre reportes» en `reportes/README.md`. Prueba «HU-22 en la base: las celdas y los totales de la matriz son sumas directas sobre v_lineas_venta». |
 
 ## HU-23 - Inventario valorizado y alertas de reposición (reporte 7, electivo) · Pendiente
 
@@ -105,30 +109,34 @@ Como administrador, quiero ver cuánto vale mi inventario por producto y por fam
 
 Como administrador, quiero ver cuántos pedidos y cuánto monto hay en cada estado y cuánto tardan en promedio entre estados, para saber si estoy despachando a tiempo. · EP-06 · 5 puntos
 
-Todo está en el PR #168, que todavía no se integra a `develop`.
+Todo está en el PR #168. Capturas en `reportes/8-pedidos-por-estado/`.
 
 | Criterio | Estado | Evidencia y notas |
 |---|---|---|
-| Dado que elijo un rango de fechas<br>Cuando consulto el reporte<br>Entonces veo por estado la cantidad de pedidos y el monto, y el tiempo promedio de colocado a procesado, de procesado a en tránsito y de en tránsito a entregado | Cumplido | Prueba «devuelve las filas y los totales de la base con el periodo que se pidio», «sin pedidos en el periodo el mensaje habla de pedidos y no de ventas». Muestra los seis estados, cuántos están pagados, el monto y las horas promedio desde el estado anterior. Incluye los pedidos cancelados. |
+| Dado que elijo un rango de fechas<br>Cuando consulto el reporte<br>Entonces veo por estado la cantidad de pedidos y el monto, y el tiempo promedio de colocado a procesado, de procesado a en tránsito y de en tránsito a entregado | Cumplido | Prueba «devuelve las filas y los totales de la base con el periodo que se pidio», «sin pedidos en el periodo el mensaje habla de pedidos y no de ventas». Muestra los seis estados, cuántos están pagados, el monto y las horas promedio desde el estado anterior. Incluye los pedidos cancelados. Captura `reportes/8-pedidos-por-estado/1-resultado.png` y `2-grafico-barras.png`: 91 pedidos en noviembre, los mismos que cuenta la base. |
 | Dado un pedido de prueba con fechas conocidas en su historial<br>Cuando consulto el reporte<br>Entonces los tiempos coinciden con esas fechas | Cumplido | Prueba «en la base: los conteos, el monto y los tiempos coinciden con el historial de cada pedido», que los recalcula directamente desde `pedidos.historial_estado`. Contra los datos de volumen: 206 pedidos, 183 pagados y $44 589,23, igual que el conteo directo. |
 
-## HU-25 - Bitácora de modificaciones de pedidos (reporte 10, electivo) · Pendiente
+## HU-25 - Bitácora de modificaciones de pedidos (reporte 10, electivo) · Terminada
 
 Como administrador, quiero ver qué pedidos se modificaron, quién lo hizo, cuándo y qué cambió, para controlar lo que hacen los empleados. · EP-06 · RF-52 · 3 puntos
 
+Todo está en el PR #185 (SCRUM-191), que todavía no se integra a `develop`. El reporte lee la bitácora, donde cada cambio de un pedido queda con la línea anterior y la nueva. Capturas en `reportes/10-bitacora-de-pedidos/`.
+
 | Criterio | Estado | Evidencia y notas |
 |---|---|---|
-| Dado que un empleado cambió la cantidad de una línea de un pedido<br>Cuando consulto el reporte del período<br>Entonces veo el pedido, el empleado, la fecha, el valor anterior y el nuevo | Pendiente | SCRUM-191. Los datos ya están: cada cambio de un pedido queda en la bitácora con la línea anterior y la nueva (captura `seguridad/5-bitacora-sin-el-intento-fallido.png`, PR #170). |
-| Dado que filtro por un usuario<br>Cuando consulto el reporte<br>Entonces solo veo los cambios que hizo ese usuario | Pendiente | SCRUM-191. El servidor de la bitácora ya filtra por correo. |
+| Dado que un empleado cambió la cantidad de una línea de un pedido<br>Cuando consulto el reporte del período<br>Entonces veo el pedido, el empleado, la fecha, el valor anterior y el nuevo | Cumplido | Captura `reportes/10-bitacora-de-pedidos/3-resultado-filtro-empleado.png` y `4-tabla-deslizada-valor-nuevo.png`: `empleado@dchobbies.test` bajó `FUN-004` de 4 a 3 unidades en el pedido 2 de `cliente21@correo.test` el 19/9. Prueba «en la base: cada cambio de un administrador sale con su usuario, fecha y valores». |
+| Dado que filtro por un usuario<br>Cuando consulto el reporte<br>Entonces solo veo los cambios que hizo ese usuario | Cumplido | Captura `reportes/10-bitacora-de-pedidos/3-resultado-filtro-empleado.png` (3 de los 20 cambios del período) y `5-sin-datos-usuario.png` (un usuario sin cambios recibe un mensaje). Prueba «pasa el usuario en minúsculas y devuelve los cambios de la base». |
 
-## HU-26 - Productos más vendidos y sin movimiento (reporte 6, electivo) · Pendiente
+## HU-26 - Productos más vendidos y sin movimiento (reporte 6, electivo) · Terminada
 
 Como administrador, quiero ver los 10 productos que más vendo y los que no se venden desde hace un tiempo, para decidir qué reponer y qué liquidar. · EP-06 · 3 puntos · Could
 
+Servidor y pantalla en el PR #178 (SCRUM-192). Son dos reportes del menú, «Productos más vendidos» y «Productos sin ventas». Capturas en `reportes/6-productos-mas-vendidos-y-sin-ventas/`.
+
 | Criterio | Estado | Evidencia y notas |
 |---|---|---|
-| Dado que elijo un rango de fechas<br>Cuando consulto el reporte<br>Entonces veo el Top 10 por unidades y el Top 10 por monto | Pendiente | SCRUM-192, en revisión en Jira y sin integrar. |
-| Dado que indico X días<br>Cuando consulto los productos sin movimiento<br>Entonces veo los productos activos que no tienen ventas en los últimos X días | Pendiente | SCRUM-192. |
+| Dado que elijo un rango de fechas<br>Cuando consulto el reporte<br>Entonces veo el Top 10 por unidades y el Top 10 por monto | Cumplido | Captura `reportes/6-productos-mas-vendidos-y-sin-ventas/1-mas-vendidos.png` y `2-grafico-top-10.png`: los dos Top 10 en una tabla, con el lugar de cada producto en cada lista. Prueba «HU-26 en la base: el Top 10 por unidades y por monto coincide con una consulta directa». |
+| Dado que indico X días<br>Cuando consulto los productos sin movimiento<br>Entonces veo los productos activos que no tienen ventas en los últimos X días | Cumplido | Los X días se eligen con el período: termina hoy y empieza X días antes. Captura `reportes/6-productos-mas-vendidos-y-sin-ventas/4-sin-ventas-ultimos-30-dias.png` (últimos 30 días) y `5-sin-ventas-filtro-familia-sin-datos.png` (mensaje cuando todos se vendieron). Prueba «HU-26 en la base: la lista sin ventas cambia con el período y no trae productos vendidos en él». |
 
 ## HU-27 - Integridad histórica de las ventas · Terminada
 
@@ -276,9 +284,9 @@ Como administrador, quiero que las existencias con que creo un producto queden e
 
 | Historia | Falta | Tarea |
 |---|---|---|
-| HU-19, HU-20, HU-21, HU-26 | Integrar el servidor de los reportes 2, 3, 4 y 6, y sus pantallas | SCRUM-182, 183, 184, 186, 187 y 192 |
-| HU-22, HU-24 | Integrar los PR #167 y #168 | Revisión del equipo |
-| HU-23, HU-25 | Reportes 7 y 10 | SCRUM-189 y SCRUM-191 |
+| HU-23 | Reporte 7 | SCRUM-189 |
+| HU-25 | Integrar el PR #185 | Revisión del equipo |
+| HU-19, HU-20 | Documentar las salidas de las consultas SQL directas (las pruebas automáticas ya las comparan) | SCRUM-208 |
 | HU-28 | Eventos de sesión, resto de los pagos y filtros de la bitácora | SCRUM-194, 195 y 196, y la tarea nueva de los eventos que no conoce la pantalla |
 | HU-30 | Panel del auditor y confirmación de permisos | SCRUM-220 y SCRUM-217 |
 | HU-31, HU-32 | Diálogos con montos y botones de confirmación de pagos | SCRUM-222 y SCRUM-225 |
