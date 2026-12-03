@@ -91,10 +91,8 @@ Los datos de prueba tienen 30 clientes y unos 200 pedidos de septiembre a noviem
 
 | Qué falta | Por qué | Tarea |
 |---|---|---|
-| Reportes 2, 3, 4 y 6 | Están en revisión en Jira pero no en `develop` | SCRUM-182 a SCRUM-184, SCRUM-192 |
 | Reporte 10 | Por hacer (el reporte 7 ya está hecho, ver la sección 4.7) | SCRUM-191 |
 | Exportar a CSV y Excel | En curso | SCRUM-177 |
-| Eventos de sesión en la bitácora, incluida la contraseña fallida de un usuario válido | No está en `develop`; la prueba de seguridad lo marca como el único caso que falla | SCRUM-194 |
 | Pantallas de HU-31 y HU-32 | El servidor ya está | SCRUM-222, SCRUM-225 |
 | Datos fiscales y tarifas reales | El cliente todavía no los pasa | SCRUM-172, SCRUM-200 |
 | PB-03, PB-04 y PB-33 | Verificación, formulario de contacto y existencias iniciales | SCRUM-202, SCRUM-201, SCRUM-199 |
@@ -170,7 +168,13 @@ Base reconstruida con `npm run db:reset`, con los datos de volumen de la secció
 
 ### 4.3 Prueba de seguridad
 
-Detalle y capturas en `evidencias/seguridad/`. 60 de 61 casos bien: un cliente recibe 403 en el menú de reportes, en cada reporte y en la bitácora; el auditor recibe 403 en las 45 rutas del panel que no son bitácora ni reportes, y las 45 quedan en la bitácora; el bloqueo llega al quinto intento. Falla un caso: la contraseña incorrecta de un usuario válido no queda en la bitácora (SCRUM-194).
+Detalle y capturas en `evidencias/seguridad/`. El 29/11 pasaron 60 de 61 casos:
+
+- un cliente recibe 403 en el menú de reportes, en cada reporte y en la bitácora;
+- el auditor recibe 403 en las 45 rutas del panel que no son bitácora ni reportes, y las 45 quedan en la bitácora;
+- el bloqueo llega al quinto intento.
+
+Falló un caso: la contraseña incorrecta de un usuario válido no quedaba en la bitácora. Con SCRUM-194 (PR #179) se repitió el 2/12 y pasaron **79 de 79**: ese intento queda con el correo de la cuenta y el motivo «contraseña incorrecta», sin la contraseña. Las capturas de la bitácora con las sesiones, los cobros y el catálogo están en `evidencias/bitacora/`.
 
 ### 4.4 Prueba de regresión
 

@@ -1,6 +1,6 @@
 # Product Backlog actualizado sprint 3
 
-**Fecha:** 19 de noviembre de 2026 · **Actualizado:** 29 de noviembre de 2026 (estado de cada elemento al congelamiento del Sprint 3, sección 3; antes, el 27/11, requerimiento extra del 26/11: perfil de auditor y auditoría de contraseñas fallidas; retroalimentación de la demo del Sprint 2 del 10/11: montos al editar un pedido pagado y confirmación de pagos)
+**Fecha:** 19 de noviembre de 2026 · **Actualizado:** 2 de diciembre de 2026 (HU-19, HU-20, HU-21, HU-22, HU-26 y HU-28, que entraron después del congelamiento); 29 de noviembre de 2026 (estado de cada elemento al congelamiento del Sprint 3, sección 3; antes, el 27/11, requerimiento extra del 26/11: perfil de auditor y auditoría de contraseñas fallidas; retroalimentación de la demo del Sprint 2 del 10/11: montos al editar un pedido pagado y confirmación de pagos)
 
 **Cliente:** Daniel Cabezas
 
@@ -252,16 +252,16 @@ Prioridad MoSCoW entre paréntesis. Est. = puntos de historia.
 | **Sprint 3: reportes, integridad y auditoría (estado al 29/11)** | | | | | |
 | HU-15 | Reportes de ventas, inventario y pedidos por cliente | Alta (M) | 8 | S3 | Dividida en HU-18 a HU-26 (una historia por reporte). Sus puntos no se suman aparte. |
 | HU-18 | Reporte 1: ventas por cliente | Alta (M) | 5 | S3 | **Nueva.** Terminada (PR #162 y #166). |
-| HU-19 | Reporte 2: ventas por familia de productos | Alta (M) | 3 | S3 | **Nueva.** Pendiente: el servidor (SCRUM-182) no está en `develop`. |
-| HU-20 | Reporte 3: margen por familia y por producto | Alta (M) | 8 | S3 | **Nueva.** Pendiente (SCRUM-183). La base ya guarda el costo y los márgenes de cada venta. |
-| HU-21 | Reporte 4: ventas por período | Alta (M) | 5 | S3 | **Nueva.** Pendiente: falta el servidor (SCRUM-184); la pantalla ya agrupa por día, semana o mes. |
-| HU-22 | Reporte 5: matriz cliente x familia | Alta (M) | 5 | S3 | **Nueva.** Parcial: la matriz funciona (PR #164 y #167); falta compararla con el reporte 2. |
+| HU-19 | Reporte 2: ventas por familia de productos | Alta (M) | 3 | S3 | **Nueva.** Terminada: servidor en el PR #175 (SCRUM-182) y pantalla con el pastel de participación; capturas en `evidencias/reportes/2-ventas-por-familia/`. |
+| HU-20 | Reporte 3: margen por familia y por producto | Alta (M) | 8 | S3 | **Nueva.** Terminada: servidor en el PR #176 (SCRUM-183), con el costo y el margen guardados en cada venta; capturas en `evidencias/reportes/3-margen-por-familia/`. |
+| HU-21 | Reporte 4: ventas por período | Alta (M) | 5 | S3 | **Nueva.** Terminada: servidor en el PR #177 (SCRUM-184), por día, semana o mes y filtrable por canal; capturas en `evidencias/reportes/4-ventas-por-periodo/`. |
+| HU-22 | Reporte 5: matriz cliente x familia | Alta (M) | 5 | S3 | **Nueva.** Terminada: la matriz funciona (PR #164 y #167) y su total coincide con el de los reportes 1, 2 y 4 (pruebas contra la base de los reportes). |
 | HU-23 | Reporte 7: inventario valorizado y alertas de reposición | Alta (M) | 5 | S3 | **Nueva**, electiva. Pendiente (SCRUM-189, en curso). La existencia mínima por producto ya está. |
 | HU-24 | Reporte 8: pedidos por estado | Alta (M) | 5 | S3 | **Nueva**, electiva. Terminada (PR #168). |
 | HU-25 | Reporte 10: bitácora de modificaciones de pedidos | Alta (M) | 3 | S3 | **Nueva**, electiva. Pendiente (SCRUM-191). |
-| HU-26 | Reporte 6: productos más vendidos y sin movimiento | Baja (C) | 3 | S3 | **Nueva**, electiva (Could). Pendiente: SCRUM-192 está en revisión, pero no en `develop`. |
+| HU-26 | Reporte 6: productos más vendidos y sin movimiento | Baja (C) | 3 | S3 | **Nueva**, electiva (Could). Terminada: PR #178 (SCRUM-192), con «Productos más vendidos» y «Productos sin ventas» en el menú; capturas en `evidencias/reportes/6-productos-mas-vendidos-y-sin-ventas/`. |
 | HU-27 | Integridad histórica de las ventas | Alta (M) | 8 | S3 | **Nueva.** Terminada: disparadores de la migración 024 y pruebas SQL de integridad. |
-| HU-28 | Logs de auditoría | Alta (M) | 5 | S3 | **Nueva.** Parcial: guarda los cambios del panel, los accesos denegados y la revisión de pagos; faltan los eventos de sesión (incluida la contraseña fallida de un usuario válido), el resto de los pagos y los filtros (SCRUM-194 a SCRUM-196). |
+| HU-28 | Logs de auditoría | Alta (M) | 5 | S3 | **Nueva.** Terminada: sesiones, intentos fallidos (incluida la contraseña incorrecta de un usuario válido) y bloqueos (PR #179), cobros, facturas y cambios del catálogo (PR #180) y filtros por categoría, usuario y fechas (PR #186); capturas en `evidencias/bitacora/`. |
 | HU-30 | Perfil de auditor | Alta (M) | 5 | S3 | **Nueva** (requerimiento extra del 26/11). Parcial: base, servidor y panel del auditor listos, con 403 en todo lo que cambia datos; capturas en `evidencias/auditor/` (SCRUM-220). Falta confirmar los permisos con el cliente (SCRUM-217). |
 | HU-31 | Montos claros al editar un pedido pagado | Media (S) | 3 | S3 | **Nueva** (demo del Sprint 2, 10/11). Parcial: el servidor calcula los montos sin guardar (PR #157); faltan los diálogos (SCRUM-222). |
 | HU-32 | Confirmar los pagos con SINPE Móvil, efectivo y contra entrega | Media (S) | 5 | S3 | **Nueva** (demo del Sprint 2, 10/11). Parcial: base y servidor listos (PR #159 y #160); falta el cliente web (SCRUM-225). |

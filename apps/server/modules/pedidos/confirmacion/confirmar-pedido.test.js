@@ -361,6 +361,21 @@ test("con crédito parcial se cobra solo la diferencia con el otro medio", async
   assert.equal(pedido.total, 274.7);
 });
 
+test("HU-28: con crédito parcial quedan en la bitácora los dos cobros, el del crédito y el de la tarjeta", async () => {
+  const { servicio, publicados } = crearEscenario({ saldo: 100 });
+
+  await servicio.confirmar(ANA, { ...checkout, usarCredito: true });
+
+  const cobros = publicados.filter(({ evento }) => evento === "pago_registrado").map(({ datos }) => datos.valorNuevo);
+  assert.deepEqual(
+    cobros.map(({ metodoPago, monto, estado }) => [metodoPago, monto, estado]),
+    [
+      ["credito", 100, "aprobado"],
+      ["tarjeta", 174.7, "aprobado"],
+    ]
+  );
+});
+
 test("si el crédito no alcanza y no hay medio de pago se pide uno, y un rechazo devuelve el crédito", async () => {
   const sinMedio = crearEscenario({ saldo: 100 });
   await assert.rejects(
