@@ -47,7 +47,7 @@ function Cart() {
             )}
 
             {loading ? (
-                <p className='cart-section cart-status' role='status'>Cargando tu carrito…</p>
+                <p className='cart-section cart-status' role='status'>Cargando su carrito…</p>
             ) : consulta.error ? (
                 <div className='cart-section cart-status cart-status-error' role='alert'>
                     <p>{consulta.error}</p>
@@ -75,9 +75,9 @@ function EmptyCart({ visitor }) {
     return (
         <div className='cart-section cart-status'>
             <ShoppingCart size={40} aria-hidden='true' />
-            <p className='cart-status-title'>Tu carrito está vacío.</p>
+            <p className='cart-status-title'>Su carrito está vacío.</p>
             {visitor && (
-                <p>Si ya tenías productos guardados, <Link to={LOGIN_PATH}>inicia sesión</Link> para verlos.</p>
+                <p>Si ya tenía productos guardados, <Link to={LOGIN_PATH}>inicie sesión</Link> para verlos.</p>
             )}
             <Link to={catalogPath()} className='cart-status-button'>Ver el catálogo</Link>
         </div>

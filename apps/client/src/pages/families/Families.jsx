@@ -15,21 +15,21 @@ import ModalPresence from '../../components/modal-presence/ModalPresence.jsx'
 // Texto del diálogo de confirmación de cada acción
 const dialogByAction = {
     desactivar: (family) => ({
-        title: 'Desactivar familia',
+        title: `Desactivar la familia ${family.name}`,
         message: `Sus ${productCountText(family.productCount)} dejan de verse en la tienda hasta que la reactive. No se borra nada.`,
-        confirmLabel: 'Desactivar',
+        confirmLabel: 'Desactivar familia',
         busyLabel: 'Desactivando…',
     }),
     reactivar: (family) => ({
-        title: 'Reactivar familia',
+        title: `Reactivar la familia ${family.name}`,
         message: `Sus ${productCountText(family.productCount)} vuelven a verse en la tienda si tienen existencias o admiten contrapedido.`,
-        confirmLabel: 'Reactivar',
+        confirmLabel: 'Reactivar familia',
         busyLabel: 'Reactivando…',
     }),
     eliminar: (family) => ({
-        title: 'Eliminar familia',
-        message: `Se borra la familia ${family.name}. Solo se puede si no tiene productos; si tiene, desactívela.`,
-        confirmLabel: 'Eliminar',
+        title: `Eliminar la familia ${family.name}`,
+        message: 'Se borra y no se puede recuperar. Solo se puede si no tiene productos; si tiene, desactívela.',
+        confirmLabel: 'Eliminar familia',
         busyLabel: 'Eliminando…',
     }),
 }

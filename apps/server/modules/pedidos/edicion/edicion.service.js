@@ -207,7 +207,7 @@ export class EdicionDePedidosService {
           if (!contrapedido && unidades > Number(disponibles)) {
             throw new SinExistencias(
               [{ sku, solicitadas: unidades, disponibles: Number(disponibles) }],
-              `No hay suficientes existencias de ${sku}: faltan ${unidades} y hay ${disponibles}.`
+              `No hay suficientes existencias de ${sku}: ${unidades === 1 ? "se necesita 1" : `se necesitan ${unidades}`} y hay ${disponibles}.`
             );
           }
           const salen = Math.min(unidades, Number(disponibles));

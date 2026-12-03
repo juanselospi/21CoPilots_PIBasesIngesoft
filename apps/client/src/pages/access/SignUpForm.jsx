@@ -122,7 +122,7 @@ function SignUpForm({ backTo, onLogIn }) {
         <form ref={formularioRef} className='access-form access-form-wide' onSubmit={handleSubmit} noValidate>
             <div className='access-heading'>
                 <h1>Crear cuenta</h1>
-                <p>Empiezas en nivel 1. Con cada compra subes de nivel y obtienes descuentos.</p>
+                <p>Empieza en el nivel 1. Con cada compra sube de nivel y obtiene descuentos.</p>
             </div>
 
             {/* Dos columnas en escritorio y una en celular (Access.css). Los requisitos van
@@ -194,10 +194,10 @@ function SignUpForm({ backTo, onLogIn }) {
                 <details id={termsId} className='access-terms-text'>
                     <summary>Ver términos y condiciones</summary>
                     <p>
-                        Texto provisional. Al crear la cuenta aceptas que DC Hobbies guarde tu nombre, correo,
-                        teléfono, dirección y cédula para procesar tus pedidos, hacer las entregas y emitir la
-                        factura. Tus datos no se comparten con terceros y puedes pedir que se corrijan cuando
-                        quieras, según la Ley 8968 de protección de datos personales.
+                        Texto provisional. Al crear la cuenta acepta que DC Hobbies guarde su nombre, correo,
+                        teléfono, dirección y cédula para procesar sus pedidos, hacer las entregas y emitir la
+                        factura. Sus datos no se comparten con terceros y puede pedir que se corrijan cuando
+                        quiera, según la Ley 8968 de protección de datos personales.
                     </p>
                 </details>
             </div>
@@ -211,9 +211,9 @@ function SignUpForm({ backTo, onLogIn }) {
 
             <div className='access-footer'>
                 <p>
-                    ¿Ya tienes cuenta?{' '}
+                    ¿Ya tiene cuenta?{' '}
                     <button type='button' className='access-link' onClick={onLogIn}>
-                        Inicia sesión<ChevronRight size={16} />
+                        Iniciar sesión<ChevronRight size={16} />
                     </button>
                 </p>
             </div>

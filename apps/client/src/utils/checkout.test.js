@@ -60,7 +60,7 @@ test('pago: revisa el formato de la tarjeta', () => {
     assert.deepEqual(errores({ numeroTarjeta: '4111-1111-1111-0000' }), {})
     assert.equal(errores({ numeroTarjeta: '41111' }).numeroTarjeta, 'Las tarjetas Visa llevan 16 dígitos.')
     assert.equal(errores({ vencimiento: '13/29' }).vencimiento, 'Ingrese el mes y el año, por ejemplo 08/29.')
-    assert.equal(errores({ vencimiento: '10/26' }).vencimiento, 'Esta tarjeta ya venció.')
+    assert.equal(errores({ vencimiento: '10/26' }).vencimiento, 'Esta tarjeta ya venció. Use otra tarjeta u otro medio de pago.')
     assert.equal(errores({ cvv: '12' }).cvv, 'Ingrese los 3 dígitos de atrás de la tarjeta.')
 })
 

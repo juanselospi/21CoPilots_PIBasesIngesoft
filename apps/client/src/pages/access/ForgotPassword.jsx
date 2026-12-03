@@ -48,9 +48,9 @@ function ForgotPassword() {
         return (
             <div className='access-form access-result' role='status'>
                 <span className='access-result-icon' aria-hidden='true'><Check size={28} /></span>
-                <h1>Revisa tu correo</h1>
+                <h1>Revise su correo</h1>
                 <p>
-                    Si el correo está registrado, te llegará un enlace para crear una nueva contraseña.
+                    Si el correo está registrado, le llegará un enlace para crear una nueva contraseña.
                     El enlace es de un solo uso y vence.
                 </p>
                 <Link to='/acceso' className='access-secondary'>Volver a iniciar sesión</Link>
@@ -64,7 +64,7 @@ function ForgotPassword() {
 
             <div className='access-heading'>
                 <h1>Restablecer contraseña</h1>
-                <p>Te enviaremos un enlace de un solo uso para crear una nueva contraseña.</p>
+                <p>Le enviaremos un enlace de un solo uso para crear una nueva contraseña.</p>
             </div>
 
             {error && <p className='access-error' role='alert'>{error}</p>}

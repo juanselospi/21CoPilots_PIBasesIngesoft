@@ -51,7 +51,7 @@ function ClientData({ email }) {
     const account = updated ?? cuenta.datos
 
     if (cuenta.cargando) {
-        return <p className='my-account-card my-account-status' role='status'>Cargando tus datos…</p>
+        return <p className='my-account-card my-account-status' role='status'>Cargando sus datos…</p>
     }
 
     if (cuenta.error) {
@@ -81,7 +81,7 @@ function ClientData({ email }) {
                 <Package size={22} aria-hidden='true' />
                 <span>
                     <strong>Mis pedidos</strong>
-                    <span>Revisa el estado de tus compras</span>
+                    <span>Revise el estado de sus compras</span>
                 </span>
                 <ChevronRight size={20} aria-hidden='true' />
             </Link>
@@ -174,7 +174,7 @@ function PasswordSection({ email }) {
                 {open ? <ChevronUp size={20} aria-hidden='true' /> : <ChevronDown size={20} aria-hidden='true' />}
             </button>
 
-            {saved && <p className='my-account-saved' role='status'>Tu contraseña se actualizó.</p>}
+            {saved && <p className='my-account-saved' role='status'>Su contraseña se actualizó.</p>}
 
             {open && (
                 <form id={formId} ref={formularioRef} className='my-account-form' onSubmit={handleSubmit} noValidate>
@@ -217,7 +217,7 @@ function PasswordSection({ email }) {
 
                     {/* Es el mismo flujo de /acceso, el correo de la cuenta ya va lleno */}
                     <Link to='/recuperar-contrasena' state={{ correo: email }} className='my-account-link'>
-                        ¿Olvidaste tu contraseña actual?
+                        ¿Olvidó su contraseña actual?
                     </Link>
 
                     <div className='my-account-actions'>

@@ -27,7 +27,7 @@ function OrderConfirmation() {
             <div className='checkout-section checkout-confirmation'>
                 <div className='checkout-confirmation-heading'>
                     <CircleCheck size={48} aria-hidden='true' />
-                    <h1>¡Gracias por tu compra!</h1>
+                    <h1>¡Gracias por su compra!</h1>
                     <p className='checkout-confirmation-number'>Pedido n.º {pedido.numCarrito}</p>
                 </div>
 
@@ -84,7 +84,7 @@ function OrderConfirmation() {
                     </div>
                     {pedido.creditoUsado > 0 && (
                         <div>
-                            <dt>Pagado con tu crédito a favor</dt>
+                            <dt>Pagado con su crédito a favor</dt>
                             <dd>{priceFormat.format(pedido.creditoUsado)}</dd>
                         </div>
                     )}
@@ -111,7 +111,7 @@ function InvoiceNote({ pedido, state }) {
     }
 
     return pedido.pago.resultado === APROBADO
-        ? <p className='checkout-emulated'>Tu pago se aprobó, pero la factura no se pudo emitir todavía.</p>
+        ? <p className='checkout-emulated'>Su pago se aprobó, pero la factura todavía no se pudo emitir. Si no aparece en Mis pedidos, escríbanos.</p>
         : null
 }
 

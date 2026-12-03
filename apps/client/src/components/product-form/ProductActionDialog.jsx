@@ -7,17 +7,20 @@ const textByAction = {
     desactivar: {
         title: 'Desactivar producto',
         message: 'Deja de verse en la tienda, pero conserva sus ventas y movimientos. Se puede reactivar después.',
-        confirm: 'Desactivar',
+        confirm: 'Desactivar producto',
+        busy: 'Desactivando…',
     },
     reactivar: {
         title: 'Reactivar producto',
         message: 'Vuelve a verse en la tienda si tiene existencias o admite contrapedido.',
-        confirm: 'Reactivar',
+        confirm: 'Reactivar producto',
+        busy: 'Reactivando…',
     },
     eliminar: {
         title: 'Eliminar producto',
         message: 'Desaparece del panel, de la tienda y de los carritos, y no se puede recuperar. Sus ventas y movimientos se conservan. No se puede eliminar si está en un pedido sin finalizar.',
-        confirm: 'Eliminar',
+        confirm: 'Eliminar producto',
+        busy: 'Eliminando…',
         danger: true,
     },
 }
@@ -29,7 +32,7 @@ function ProductActionDialog({ action, product, onClose, onConfirm }) {
     const [saving, setSaving] = useState(false)
     const [error, setError] = useState(null)
     const [offerDeactivate, setOfferDeactivate] = useState(false)
-    const { title, message, confirm, danger } = textByAction[action]
+    const { title, message, confirm, busy, danger } = textByAction[action]
 
     // No se cierra mientras guarda
     const close = () => {
@@ -100,7 +103,7 @@ function ProductActionDialog({ action, product, onClose, onConfirm }) {
                             disabled={saving}
                             onClick={() => run(action)}
                         >
-                            {saving ? 'Guardando…' : confirm}
+                            {saving ? busy : confirm}
                         </button>
                     )}
                 </footer>

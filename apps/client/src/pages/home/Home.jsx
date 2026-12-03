@@ -10,7 +10,7 @@ import { catalogPath, productPath } from '../../routes.js'
 const infoItems = [
     { title: 'Entregas en el GAM', description: 'Mensajero, Uber Flash, Correos de CR', Icon: Truck },
     { title: 'Varias formas de pago', description: 'Por adelantado o contra entrega', Icon: CreditCard },
-    { title: 'Escríbenos', description: 'Consultas al correo del negocio', Icon: Mail },
+    { title: 'Escríbanos', description: 'Consultas al correo del negocio', Icon: Mail },
 ]
 
 // Las categorias vienen del servidor, asi que el icono se busca por una parte del nombre

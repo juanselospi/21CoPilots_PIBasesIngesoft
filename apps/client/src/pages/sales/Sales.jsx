@@ -201,7 +201,7 @@ function Sales() {
                     <input
                         type='search'
                         className='products-search'
-                        placeholder='Buscar por código o nombre...'
+                        placeholder='Buscar por código o nombre…'
                         aria-label='Buscar productos por código o nombre'
                         value={search}
                         onChange={(event) => setSearch(event.target.value)}

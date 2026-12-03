@@ -23,7 +23,7 @@ const CART_PATH = '/carrito'
 const REJECTED_PAYMENT = 'PAGO_RECHAZADO'
 // Con estos el pedido no se puede crear como esta el carrito, asi que se devuelve a revisarlo
 const CART_ERRORS = ['SIN_EXISTENCIAS', 'REGLA_DE_NEGOCIO_VIOLADA']
-const OUT_OF_STOCK_NOTICE = 'Hay productos fuera de stock en tu carrito. Quítalos para finalizar la compra.'
+const OUT_OF_STOCK_NOTICE = 'Hay productos sin existencias en su carrito. Quítelos para finalizar la compra.'
 
 const STEPS = ['Entrega', 'Pago', 'Resumen']
 const DELIVERY_STEP = 1
@@ -57,8 +57,8 @@ function SignInStep() {
     return (
         <main className='checkout'>
             <div className='checkout-section checkout-status'>
-                <p className='checkout-status-title'>Inicia sesión para finalizar tu compra</p>
-                <p>Necesitamos tu cuenta para la entrega y la factura.</p>
+                <p className='checkout-status-title'>Inicie sesión para finalizar su compra</p>
+                <p>Necesitamos su cuenta para la entrega y la factura.</p>
                 <div className='checkout-actions'>
                     <Link to={`/acceso?pestana=crear-cuenta&volver=${back}`} className='checkout-secondary'>Crear cuenta</Link>
                     <Link to={`/acceso?volver=${back}`} className='checkout-primary'>Iniciar sesión</Link>
@@ -81,7 +81,7 @@ function CheckoutLoader({ email }) {
         return { account, deliveries }
     }, [email])
 
-    if (consulta.cargando) return <CheckoutStatus>Preparando tu compra…</CheckoutStatus>
+    if (consulta.cargando) return <CheckoutStatus>Preparando su compra…</CheckoutStatus>
 
     if (consulta.error) {
         return (
@@ -259,7 +259,7 @@ function PaymentRejected({ message, onRetry }) {
         <main className='checkout'>
             <div className='checkout-section checkout-status checkout-rejected' role='alert'>
                 <CircleX size={48} aria-hidden='true' />
-                <h1 className='checkout-status-title'>Tu pago fue rechazado</h1>
+                <h1 className='checkout-status-title'>Su pago fue rechazado</h1>
                 <p>{message}</p>
                 <div className='checkout-actions'>
                     <Link to={CART_PATH} className='checkout-secondary'>Volver al carrito</Link>

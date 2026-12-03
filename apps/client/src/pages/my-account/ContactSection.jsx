@@ -106,7 +106,7 @@ function ContactSection({ account, onSaved }) {
                 {open ? <ChevronUp size={20} aria-hidden='true' /> : <ChevronDown size={20} aria-hidden='true' />}
             </button>
 
-            {saved && <p className='my-account-saved' role='status'>Tus datos de contacto se actualizaron.</p>}
+            {saved && <p className='my-account-saved' role='status'>Sus datos de contacto se actualizaron.</p>}
 
             {!open && (
                 <dl className='my-account-data'>

@@ -65,7 +65,7 @@ function AdminBar({ user, onLogOut }) {
                 </button>
                 <Link to='/' className='admin-bar-link'><Store size={20} />Ver tienda</Link>
                 <span className='admin-bar-separator' aria-hidden='true' />
-                <UserMenu user={user} onLogOut={onLogOut} logOutMessage='Vas a salir del panel de administración.' />
+                <UserMenu user={user} onLogOut={onLogOut} logOutMessage='Va a salir del panel de administración.' />
             </div>
 
             <ModalPresence>

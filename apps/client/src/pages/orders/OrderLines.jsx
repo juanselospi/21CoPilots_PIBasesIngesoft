@@ -145,7 +145,7 @@ function OrderLines({ order, busy, onEdit }) {
                     <LineChangeDialog
                         title={`¿Quitar ${removing.nombre}?`}
                         message={`${removing.cantidad === 1 ? 'La unidad vuelve' : `Las ${removing.cantidad} unidades vuelven`} al inventario.`}
-                        confirmLabel='Quitar'
+                        confirmLabel='Quitar del pedido'
                         busyLabel='Quitando…'
                         previewKey={[removing.sku]}
                         preview={(signal) => quitarLineaDelPedido(correo, numCarrito, removing.sku, { vistaPrevia: true, signal })}
@@ -162,7 +162,7 @@ function OrderLines({ order, busy, onEdit }) {
                         description='El producto entra al pedido con el precio de hoy.'
                         lines={order.lineas}
                         askQuantity
-                        confirmLabel='Agregar'
+                        confirmLabel='Agregar al pedido'
                         busyLabel='Agregando…'
                         preview={({ sku, cantidad }, signal) =>
                             agregarLineaAlPedido(correo, numCarrito, { sku, cantidad }, { vistaPrevia: true, signal })}
@@ -179,7 +179,7 @@ function OrderLines({ order, busy, onEdit }) {
                         description={`Se pagó ${priceFormat.format(precioPagado(replacing))} por unidad, con impuesto: solo aparecen productos de ese precio o menos. La línea conserva el precio pagado y ${replacing.cantidad === 1 ? 'su unidad' : `sus ${replacing.cantidad} unidades`}; no se cobra ni se devuelve la diferencia.`}
                         lines={order.lineas}
                         maxPrice={precioPagado(replacing)}
-                        confirmLabel='Reemplazar'
+                        confirmLabel='Reemplazar producto'
                         busyLabel='Reemplazando…'
                         preview={({ sku }, signal) =>
                             reemplazarLineaDelPedido(correo, numCarrito, replacing.sku, sku, { vistaPrevia: true, signal })}

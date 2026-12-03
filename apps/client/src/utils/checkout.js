@@ -71,7 +71,7 @@ export function reglasDePago(metodoPago, hoy = new Date(), { creditoCubreTodo = 
             obligatorio: true,
             patron: /^(0[1-9]|1[0-2])\/\d{2}$/,
             mensajePatron: 'Ingrese el mes y el año, por ejemplo 08/29.',
-            comprobar: (valor) => (tarjetaVencida(valor, hoy) ? 'Esta tarjeta ya venció.' : null),
+            comprobar: (valor) => (tarjetaVencida(valor, hoy) ? 'Esta tarjeta ya venció. Use otra tarjeta u otro medio de pago.' : null),
         },
         cvv: {
             obligatorio: true,

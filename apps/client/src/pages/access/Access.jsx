@@ -137,7 +137,7 @@ function LogInForm({ backTo, onSignUp }) {
         <form ref={formularioRef} className='access-form' onSubmit={handleSubmit} noValidate>
             <div className='access-heading'>
                 <h1>Bienvenido de vuelta</h1>
-                <p>Inicia sesión para dar seguimiento a tus pedidos.</p>
+                <p>Inicie sesión para dar seguimiento a sus pedidos.</p>
             </div>
 
             {notice && !error && !waitMinutes && <p className='access-notice' role='status'>{notice}</p>}
@@ -163,7 +163,7 @@ function LogInForm({ backTo, onSignUp }) {
                     <label htmlFor='access-password'>Contraseña</label>
                     {/* Si ya escribio el correo se lo pasamos para que no lo tenga que escribir otra vez */}
                     <Link to='/recuperar-contrasena' state={{ correo: correo.trim() }} className='access-link'>
-                        ¿Olvidaste tu contraseña?
+                        ¿Olvidó su contraseña?
                     </Link>
                 </div>
                 <div className='access-password'>
@@ -200,7 +200,7 @@ function LogInForm({ backTo, onSignUp }) {
                         Crear cuenta<ChevronRight size={16} />
                     </button>
                 </p>
-                <p className='access-note'>Tu carrito se conserva al iniciar sesión.</p>
+                <p className='access-note'>Su carrito se conserva al iniciar sesión.</p>
             </div>
         </form>
     )

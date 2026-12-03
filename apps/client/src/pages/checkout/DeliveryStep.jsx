@@ -34,7 +34,7 @@ function DeliveryStep({ deliveries, values, selected, onSelect, serverError, onC
 
     return (
         <form ref={formularioRef} className='checkout-form' onSubmit={handleSubmit} noValidate>
-            <StepTitle>¿Cómo quieres recibir tu pedido?</StepTitle>
+            <StepTitle>¿Cómo quiere recibir su pedido?</StepTitle>
 
             <fieldset
                 className='checkout-options'
@@ -74,12 +74,12 @@ function DeliveryStep({ deliveries, values, selected, onSelect, serverError, onC
                         onChange={(event) => cambiarCampo('direccion', event.target.value)}
                     />
                     {errores.direccion && <p id={idError('direccion')} className='checkout-field-error'>{errores.direccion}</p>}
-                    <p id={hintId} className='checkout-hint'>Si la cambias aquí solo aplica a este pedido, la de Mi cuenta queda igual.</p>
+                    <p id={hintId} className='checkout-hint'>Si la cambia aquí, solo aplica a este pedido; la de Mi cuenta queda igual.</p>
                 </div>
             )}
 
             {selected && !selected.exigeDireccion && (
-                <p className='checkout-hint'>Coordinamos contigo la entrega, no hace falta una dirección.</p>
+                <p className='checkout-hint'>Coordinamos la entrega con usted; no hace falta una dirección.</p>
             )}
 
             <div className='checkout-actions checkout-actions-end'>

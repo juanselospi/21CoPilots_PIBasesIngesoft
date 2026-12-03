@@ -15,9 +15,9 @@ export function leerFiltro(valor) {
 }
 
 export function textoSinPedidos(filtro) {
-    if (filtro === 'en_transito') return 'No tienes pedidos en camino.'
-    if (filtro === 'finalizado') return 'Todavía no tienes pedidos entregados.'
-    return 'Todavía no tienes pedidos.'
+    if (filtro === 'en_transito') return 'No tiene pedidos en camino.'
+    if (filtro === 'finalizado') return 'Todavía no tiene pedidos entregados.'
+    return 'Todavía no tiene pedidos.'
 }
 
 // Los estados por los que paso el pedido, del primero al ultimo, con el nombre que se ve en pantalla

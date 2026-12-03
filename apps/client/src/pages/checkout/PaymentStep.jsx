@@ -10,7 +10,7 @@ import StepTitle from './StepTitle.jsx'
 const CARD = 'tarjeta'
 const SINPE = 'sinpe_movil'
 const descriptions = {
-    contra_entrega: 'Pagas cuando recibes el pedido. La factura se emite cuando se pague.',
+    contra_entrega: 'Paga cuando recibe el pedido. La factura se emite cuando se pague.',
 }
 
 // Paso 2: el medio de pago. La tarjeta es emulada, sus datos solo sirven para probar
@@ -69,7 +69,7 @@ function PaymentStep({ values, saldoCredito = 0, total, serverError, onBack, onC
 
     return (
         <form ref={formularioRef} className='checkout-form' onSubmit={handleSubmit} noValidate>
-            <StepTitle>¿Cómo quieres pagar?</StepTitle>
+            <StepTitle>¿Cómo quiere pagar?</StepTitle>
 
             {saldoCredito > 0 && (
                 <label className='checkout-option'>
@@ -87,8 +87,8 @@ function PaymentStep({ values, saldoCredito = 0, total, serverError, onBack, onC
             {creditUsed > 0 && (
                 <p className='checkout-hint'>
                     {creditCoversAll
-                        ? `Tu crédito cubre todo el pedido: se usan ${priceFormat.format(creditUsed)}.`
-                        : `Se usan ${priceFormat.format(creditUsed)} de tu crédito. Los ${priceFormat.format(remaining)} que faltan los pagas con:`}
+                        ? `Su crédito cubre todo el pedido: se usan ${priceFormat.format(creditUsed)}.`
+                        : `Se usan ${priceFormat.format(creditUsed)} de su crédito. Los ${priceFormat.format(remaining)} que faltan los paga con:`}
                 </p>
             )}
 
@@ -122,8 +122,8 @@ function PaymentStep({ values, saldoCredito = 0, total, serverError, onBack, onC
                     {method === SINPE && (
                         <>
                             <p className='checkout-hint'>
-                                Haz el SINPE Móvil por {priceFormat.format(remaining)} y escribe el número de comprobante que te da tu banco.
-                                Tu pago queda por confirmar hasta que la tienda lo revise; después se emite la factura.
+                                Haga el SINPE Móvil por {priceFormat.format(remaining)} y escriba el número de comprobante que le da su banco.
+                                Su pago queda por confirmar hasta que la tienda lo revise; después se emite la factura.
                             </p>
                             {paymentField('numComprobante', 'Número de comprobante', {
                                 inputMode: 'text',
@@ -135,7 +135,7 @@ function PaymentStep({ values, saldoCredito = 0, total, serverError, onBack, onC
 
                     {method === CARD && (
                         <>
-                            <p className='checkout-emulated'>Pago emulado: no se hace ningún cobro. No uses los datos de una tarjeta real.</p>
+                            <p className='checkout-emulated'>Pago emulado: no se hace ningún cobro. No use los datos de una tarjeta real.</p>
 
                             {paymentField('numeroTarjeta', 'Número de tarjeta', {
                                 placeholder: '0000 0000 0000 0000',

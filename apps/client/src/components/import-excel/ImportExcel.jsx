@@ -197,7 +197,7 @@ function ImportSummary({ result, reportUrl }) {
             </dl>
 
             {rechazadas.length === 0 ? (
-                <p className='import-excel-ok'>Todas las filas se importaron correctamente.</p>
+                <p className='import-excel-ok'>Se importaron todas las filas.</p>
             ) : (
                 <>
                     <p>

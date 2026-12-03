@@ -97,7 +97,7 @@ function CartLine({ linea }) {
                 {/* "En existencia" no se muestra, solo lo que el cliente tiene que saber */}
                 {availability !== 'in-stock' && <AvailabilityChip availability={availability} />}
                 {backorder && <p className='cart-line-note'>{backorder}</p>}
-                {outOfStock && <p className='cart-line-note'>Quítalo del carrito para finalizar la compra.</p>}
+                {outOfStock && <p className='cart-line-note'>Quítelo del carrito para finalizar la compra.</p>}
             </div>
 
             <div className='cart-line-controls'>

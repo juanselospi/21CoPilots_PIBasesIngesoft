@@ -14,9 +14,9 @@ test('un filtro que no existe o que no viene se toma como todos', () => {
 })
 
 test('sin pedidos el mensaje depende del filtro', () => {
-    assert.equal(textoSinPedidos(''), 'Todavía no tienes pedidos.')
-    assert.equal(textoSinPedidos('en_transito'), 'No tienes pedidos en camino.')
-    assert.equal(textoSinPedidos('finalizado'), 'Todavía no tienes pedidos entregados.')
+    assert.equal(textoSinPedidos(''), 'Todavía no tiene pedidos.')
+    assert.equal(textoSinPedidos('en_transito'), 'No tiene pedidos en camino.')
+    assert.equal(textoSinPedidos('finalizado'), 'Todavía no tiene pedidos entregados.')
 })
 
 test('la linea de tiempo va del primer estado al ultimo y finalizado se lee entregado', () => {

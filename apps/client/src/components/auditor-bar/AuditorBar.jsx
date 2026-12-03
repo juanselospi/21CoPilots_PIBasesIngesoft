@@ -25,7 +25,7 @@ function AuditorBar({ user, onLogOut }) {
                 <span className='chip chip-info'><Eye size={16} aria-hidden='true' />Solo lectura</span>
                 <Link to='/' className='admin-bar-link'><Store size={20} />Ver tienda</Link>
                 <span className='admin-bar-separator' aria-hidden='true' />
-                <UserMenu user={user} onLogOut={onLogOut} logOutMessage='Vas a salir del panel de auditoría.' />
+                <UserMenu user={user} onLogOut={onLogOut} logOutMessage='Va a salir del panel de auditoría.' />
             </div>
         </header>
     )

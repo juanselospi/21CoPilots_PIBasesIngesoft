@@ -21,7 +21,7 @@ function ReviewStep({
 
     return (
         <div className='checkout-form'>
-            <StepTitle>Revisa tu pedido</StepTitle>
+            <StepTitle>Revise su pedido</StepTitle>
 
             {error && <p className='checkout-error' role='alert'>{error}</p>}
             {consulta.error && (
@@ -58,7 +58,7 @@ function ReviewStep({
                     </p>
                 )}
                 {!creditCoversAll && payment.metodoPago === SINPE && (
-                    <p className='checkout-hint'>Tu pago queda por confirmar hasta que la tienda revise el comprobante.</p>
+                    <p className='checkout-hint'>Su pago queda por confirmar hasta que la tienda revise el comprobante.</p>
                 )}
             </ReviewBlock>
 
