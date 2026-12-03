@@ -9,7 +9,7 @@ import ConfirmDialog from '../../components/confirm-dialog/ConfirmDialog.jsx'
 import Notice from '../../components/notice/Notice.jsx'
 import { priceFormat } from '../../components/product-card/productFormat.js'
 import { dateTimeFormat } from '../merchandise/merchandiseFormat.js'
-import { cambiarEstadoPedido, obtenerPedidoAdmin } from '../../api/pedidos.js'
+import { cambiarEstadoPedido, confirmarPago, obtenerPedidoAdmin, rechazarPago } from '../../api/pedidos.js'
 import { avisarCambioDeInventario } from '../../hooks/useAlertasDeInventario.js'
 import { useCambiosDelPedido, usePedidoAdmin } from '../../hooks/usePedidosAdmin.js'
 import {
@@ -17,11 +17,13 @@ import {
 } from '../../utils/pedidosAdmin.js'
 import { OrderStatusChip, PaymentStatusChip } from './OrderChips.jsx'
 import OrderLines from './OrderLines.jsx'
+import { OrderPayments, PaymentReviewDialog } from './OrderPayments.jsx'
 import ModalPresence from '../../components/modal-presence/ModalPresence.jsx'
 
 const formatDate = (fecha) => dateTimeFormat.format(new Date(fecha))
 
-// Detalle de un pedido del panel (HU-17): sus datos, los botones según el estado y los dos historiales.
+// Detalle de un pedido del panel (HU-17): sus datos, los botones según el estado, los pagos con los
+// botones para confirmarlos o rechazarlos (HU-32) y los dos historiales.
 function OrderDetail() {
     const { correo, numCarrito } = useParams()
     const detalle = usePedidoAdmin(correo, numCarrito)
@@ -32,6 +34,8 @@ function OrderDetail() {
     const [confirmingCancel, setConfirmingCancel] = useState(false)
     // La acción que espera confirmación porque al pedido le falta cobrar algo, con ese monto
     const [confirmingBalance, setConfirmingBalance] = useState(null)
+    // El pago que se va a confirmar o rechazar: { pago, accion, etiqueta }
+    const [reviewing, setReviewing] = useState(null)
     const [notice, setNotice] = useState(null)
 
     const order = updated ?? detalle.datos
@@ -81,6 +85,32 @@ function OrderDetail() {
         setConfirmingBalance(null)
     }
 
+    // HU-32: el servidor responde el pedido como quedó; si ya no falta nada por cobrar, con su factura.
+    // Si falla (otra persona ya lo revisó), el diálogo muestra el motivo y el pedido se vuelve a leer
+    const reviewPayment = async (reason) => {
+        const { pago, accion, etiqueta } = reviewing
+        let next
+        try {
+            next = accion === 'rechazar'
+                ? await rechazarPago(correo, numCarrito, pago.numReferencia, reason)
+                : await confirmarPago(correo, numCarrito, pago.numReferencia)
+        } catch (error) {
+            obtenerPedidoAdmin(correo, numCarrito).then(setUpdated, () => {})
+            throw error
+        }
+        const newInvoice = next.factura && !order.factura ? ` Se emitió la factura n.º ${next.factura.numFactura}.` : ''
+        setUpdated(next)
+        setReviewing(null)
+        setNotice({
+            key: Date.now(),
+            type: 'success',
+            text: accion === 'rechazar'
+                ? 'Pago rechazado. El cliente ve el motivo en su pedido.'
+                : `${etiqueta === 'Confirmar pago' ? 'Pago confirmado' : etiqueta}.${newInvoice}`,
+        })
+        cambios.recargar()
+    }
+
     // Cambia las líneas y devuelve los montos del cambio; si falla, el diálogo que lo pidió muestra el error
     const editLines = async (request) => {
         setBusy(true)
@@ -122,7 +152,14 @@ function OrderDetail() {
                     </button>
                 </div>
             ) : (
-                <OrderContent order={order} cambios={cambios} busy={busy} onAction={runAction} onEdit={editLines} />
+                <OrderContent
+                    order={order}
+                    cambios={cambios}
+                    busy={busy}
+                    onAction={runAction}
+                    onEdit={editLines}
+                    onReviewPayment={setReviewing}
+                />
             )}
 
             <ModalPresence>
@@ -136,6 +173,12 @@ function OrderDetail() {
                         onConfirm={confirmCancel}
                         onCancel={() => setConfirmingCancel(false)}
                     />
+                )}
+            </ModalPresence>
+
+            <ModalPresence>
+                {reviewing && (
+                    <PaymentReviewDialog review={reviewing} onConfirm={reviewPayment} onCancel={() => setReviewing(null)} />
                 )}
             </ModalPresence>
 
@@ -156,7 +199,7 @@ function OrderDetail() {
     )
 }
 
-function OrderContent({ order, cambios, busy, onAction, onEdit }) {
+function OrderContent({ order, cambios, busy, onAction, onEdit, onReviewPayment }) {
     const actions = accionesDelPedido(order.estado, order.estadosSiguientes)
     const changes = cambios.datos?.datos ?? []
     const changesTotal = cambios.datos?.meta.total ?? 0
@@ -258,6 +301,8 @@ function OrderContent({ order, cambios, busy, onAction, onEdit }) {
                 </dl>
                 {order.factura && <p className='orders-secondary'>Factura n.º {order.factura.numFactura}</p>}
             </section>
+
+            <OrderPayments order={order} busy={busy} onReview={onReviewPayment} />
 
             <div className='order-grid'>
                 <section className='order-card'>

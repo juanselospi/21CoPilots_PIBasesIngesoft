@@ -12,6 +12,7 @@ import { dateTimeFormat } from '../merchandise/merchandiseFormat.js'
 import { usePedidosAdmin } from '../../hooks/usePedidosAdmin.js'
 import { adminOrderPath, backState } from '../../routes.js'
 import { CANALES, ESTADOS, conCambios, leerConsulta, problemaDeBusqueda, resumenDeProductos } from '../../utils/pedidosAdmin.js'
+import { FILTROS_DE_PAGO } from '../../utils/pagos.js'
 import { OrderStatusChip, PaymentStatusChip } from './OrderChips.jsx'
 
 // Espera para buscar hasta que el usuario deje de escribir
@@ -28,7 +29,7 @@ function Orders() {
     const location = useLocation()
     const navigate = useNavigate()
     const [searchParams, setSearchParams] = useSearchParams()
-    const { q, estado, canal, pagina } = leerConsulta(searchParams)
+    const { q, estado, canal, pago, pagina } = leerConsulta(searchParams)
     const [search, setSearch] = useState(q)
 
     const change = (cambios) => setSearchParams((current) => conCambios(current, cambios), { replace: true })
@@ -43,7 +44,7 @@ function Orders() {
         return () => clearTimeout(timer)
     }, [search, q, setSearchParams])
 
-    const listado = usePedidosAdmin({ q, estado, canal, limite: PAGE_SIZE, pagina })
+    const listado = usePedidosAdmin({ q, estado, canal, pago, limite: PAGE_SIZE, pagina })
     const orders = listado.datos?.datos ?? []
     const total = listado.datos?.meta.total ?? 0
     const pageCount = Math.ceil(total / PAGE_SIZE)
@@ -54,7 +55,7 @@ function Orders() {
         setSearchParams({}, { replace: true })
     }
 
-    // Quita solo la búsqueda; los filtros de estado y canal se quedan
+    // Quita solo la búsqueda; los filtros de estado, canal y pago se quedan
     const clearSearch = () => {
         setSearch('')
         change({ q: '' })
@@ -64,7 +65,7 @@ function Orders() {
         navigate(adminOrderPath(order.correoCliente, order.numCarrito), { state: backState(location) })
 
     const searchProblem = problemaDeBusqueda(q)
-    const filtered = Boolean(estado || canal)
+    const filtered = Boolean(estado || canal || pago)
 
     return (
         <main className='products'>
@@ -96,8 +97,16 @@ function Orders() {
                     onChange={(value) => change({ canal: value })}
                     options={toOptions('Todos los canales', CANALES)}
                 />
+                {/* HU-32: «Pago por confirmar» junta los SINPE, efectivo y contra entrega que falta revisar */}
+                <Select
+                    className='products-sort'
+                    aria-label='Filtrar por pago'
+                    value={pago}
+                    onChange={(value) => change({ pago: value })}
+                    options={toOptions('Todos los pagos', FILTROS_DE_PAGO)}
+                />
                 {filtered && (
-                    <button type='button' className='products-clear-filters' onClick={() => change({ estado: '', canal: '' })}>
+                    <button type='button' className='products-clear-filters' onClick={() => change({ estado: '', canal: '', pago: '' })}>
                         Limpiar filtros
                     </button>
                 )}
@@ -195,7 +204,7 @@ function Orders() {
                                         </td>
                                         <td className='orders-nowrap'>{CANALES[order.canal] ?? order.canal}</td>
                                         <td className='product-table-number'>{priceFormat.format(order.total)}</td>
-                                        <td><PaymentStatusChip estadoPago={order.estadoPago} porCobrar={order.diferenciaPorCobrar} /></td>
+                                        <td><PaymentStatusChip estadoPago={order.estadoPago} metodoPago={order.metodoPago} porCobrar={order.diferenciaPorCobrar} /></td>
                                         <td><OrderStatusChip estado={order.estado} /></td>
                                     </tr>
                                 ))}

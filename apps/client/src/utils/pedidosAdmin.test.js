@@ -204,9 +204,12 @@ test('las ediciones distinguen cantidad, reemplazo, agregar y quitar', () => {
 
 test('la consulta ignora lo que no reconoce en la URL', () => {
     const leer = (texto) => leerConsulta(new URLSearchParams(texto))
-    assert.deepEqual(leer('q=%20ana%20&estado=colocado&canal=web&pagina=2'), { q: 'ana', estado: 'colocado', canal: 'web', pagina: 2 })
-    assert.deepEqual(leer('estado=perdido&canal=fax&pagina=-1'), { q: '', estado: '', canal: '', pagina: 0 })
-    assert.deepEqual(leer('estado=toString&pagina=abc'), { q: '', estado: '', canal: '', pagina: 0 })
+    assert.deepEqual(
+        leer('q=%20ana%20&estado=colocado&canal=web&pago=pendiente&pagina=2'),
+        { q: 'ana', estado: 'colocado', canal: 'web', pago: 'pendiente', pagina: 2 },
+    )
+    assert.deepEqual(leer('estado=perdido&canal=fax&pago=regalado&pagina=-1'), { q: '', estado: '', canal: '', pago: '', pagina: 0 })
+    assert.deepEqual(leer('estado=toString&pago=toString&pagina=abc'), { q: '', estado: '', canal: '', pago: '', pagina: 0 })
 })
 
 test('cambiar un filtro vuelve a la primera página; cambiar de página conserva los filtros', () => {

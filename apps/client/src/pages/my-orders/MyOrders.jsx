@@ -1,7 +1,7 @@
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { ChevronRight, Package } from 'lucide-react'
 import './MyOrders.css'
-import { OrderStatusChip } from '../orders/OrderChips.jsx'
+import { OrderStatusChip, PaymentStatusChip } from '../orders/OrderChips.jsx'
 import { priceFormat } from '../../components/product-card/productFormat.js'
 import { listarMisPedidos } from '../../api/pedidos.js'
 import { useRecursoRemoto } from '../../hooks/useRecursoRemoto.js'
@@ -75,7 +75,11 @@ function MyOrders() {
                                     <strong>Pedido n.º {pedido.numCarrito}</strong>
                                     <span>{dateFormat.format(new Date(pedido.fecha))}</span>
                                 </span>
-                                <OrderStatusChip estado={pedido.estado} />
+                                {/* El pago va aparte del estado: un SINPE puede seguir por confirmar (HU-32) */}
+                                <span className='my-orders-row-chips'>
+                                    <OrderStatusChip estado={pedido.estado} />
+                                    {pedido.estadoPago && <PaymentStatusChip estadoPago={pedido.estadoPago} metodoPago={pedido.metodoPago} />}
+                                </span>
                                 <span className='my-orders-row-total'>{priceFormat.format(pedido.total)}</span>
                                 <ChevronRight size={20} aria-hidden='true' />
                             </Link>

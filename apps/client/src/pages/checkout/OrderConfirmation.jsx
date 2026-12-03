@@ -6,15 +6,10 @@ import { useCarrito } from '../../hooks/useCarrito.js'
 import { useRecursoRemoto } from '../../hooks/useRecursoRemoto.js'
 import { MY_ORDERS_PATH, backState, catalogPath, invoicePath } from '../../routes.js'
 import { nombreDelMetodo } from '../../utils/checkout.js'
-
-const CASH_ON_DELIVERY = 'contra_entrega'
-const APPROVED = 'aprobado'
+import { APROBADO, PENDIENTE, avisoDeFacturaPendiente } from '../../utils/pagos.js'
+import { PaymentStatusChip } from '../orders/OrderChips.jsx'
 
 const orderStates = { colocado: 'Colocado' }
-const paymentStates = {
-    aprobado: { label: 'Aprobado', className: 'chip chip-ok' },
-    pendiente: { label: 'Pendiente de cobro', className: 'chip chip-aviso' },
-}
 
 // Pantalla despues de comprar. El pedido llega en el estado de la navegacion,
 // por eso sobrevive a recargar pero sin el no hay nada que mostrar
@@ -26,8 +21,6 @@ function OrderConfirmation() {
     useRecursoRemoto((signal) => actualizar(signal), [])
 
     if (!pedido) return <Navigate to='/' replace />
-
-    const paymentState = paymentStates[pedido.pago.resultado] ?? { label: pedido.pago.resultado, className: 'chip' }
 
     return (
         <main className='checkout'>
@@ -45,7 +38,7 @@ function OrderConfirmation() {
                     </div>
                     <div>
                         <dt>Pago</dt>
-                        <dd><span className={paymentState.className}>{paymentState.label}</span></dd>
+                        <dd><PaymentStatusChip estadoPago={pedido.pago.resultado} metodoPago={pedido.metodoPago} /></dd>
                     </div>
                     <div>
                         <dt>Medio de pago</dt>
@@ -106,17 +99,18 @@ function OrderConfirmation() {
     )
 }
 
-// Contra entrega no tiene factura hasta que se pague. Si se pago y aun asi no vino, la facturacion no estaba disponible
+// Contra entrega no tiene factura hasta que se pague, ni SINPE hasta que la tienda lo confirme (HU-32).
+// Si se pagó y aun así no vino, la facturación no estaba disponible
 function InvoiceNote({ pedido, state }) {
     if (pedido.factura) {
         return <Link to={invoicePath(pedido.numCarrito)} state={state} className='checkout-primary'>Ver la factura</Link>
     }
 
-    if (pedido.metodoPago === CASH_ON_DELIVERY) {
-        return <p className='checkout-hint'>La factura se emite cuando se pague el pedido.</p>
+    if (pedido.pago.resultado === PENDIENTE) {
+        return <p className='checkout-hint'>{avisoDeFacturaPendiente(pedido.metodoPago)}</p>
     }
 
-    return pedido.pago.resultado === APPROVED
+    return pedido.pago.resultado === APROBADO
         ? <p className='checkout-emulated'>Tu pago se aprobó, pero la factura no se pudo emitir todavía.</p>
         : null
 }

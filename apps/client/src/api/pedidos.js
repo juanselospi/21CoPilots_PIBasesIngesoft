@@ -11,13 +11,14 @@ export function listarModalidades({ signal } = {}) {
 /**
  * Convierte el carrito en un pedido y lo cobra, todo o nada.
  * Con `usarCredito` primero se usa el saldo a favor; si alcanza, `metodoPago` puede ir en null.
+ * Con SINPE Móvil va `numComprobante` y el pago queda pendiente hasta que la tienda lo confirma.
  * Si el pago se rechaza responde 402 y el carrito queda igual, también el saldo.
  * Si ya no alcanzan las existencias responde 409 con el código SIN_EXISTENCIAS.
  */
-export function confirmarPedido({ modalidadEntrega, direccion, metodoPago, datosTarjeta, usarCredito = false }) {
+export function confirmarPedido({ modalidadEntrega, direccion, metodoPago, datosTarjeta, numComprobante = null, usarCredito = false }) {
     return pedir('/api/pedidos', {
         metodo: 'POST',
-        cuerpo: { modalidadEntrega, direccion, metodoPago, datosTarjeta, usarCredito },
+        cuerpo: { modalidadEntrega, direccion, metodoPago, datosTarjeta, numComprobante, usarCredito },
     })
 }
 
@@ -47,9 +48,10 @@ export function obtenerMiPedido(numCarrito, { signal } = {}) {
 const rutaDelPedido = (correo, numCarrito) =>
     `/api/pedidos/admin/${encodeURIComponent(correo)}/${encodeURIComponent(numCarrito)}`
 
-// Pedidos del panel; responde { datos, meta } con el total para paginar
-export function listarPedidosAdmin({ q, estado, canal, limite, pagina } = {}, { signal } = {}) {
-    return pedir('/api/pedidos/admin', { parametros: { q, estado, canal, limite, pagina }, signal, conMeta: true })
+// Pedidos del panel; responde { datos, meta } con el total para paginar.
+// `pago` filtra por el estado de sus pagos: con «pendiente» salen los que tienen un pago por confirmar
+export function listarPedidosAdmin({ q, estado, canal, pago, limite, pagina } = {}, { signal } = {}) {
+    return pedir('/api/pedidos/admin', { parametros: { q, estado, canal, pago, limite, pagina }, signal, conMeta: true })
 }
 
 export function obtenerPedidoAdmin(correo, numCarrito, { signal } = {}) {
@@ -59,6 +61,20 @@ export function obtenerPedidoAdmin(correo, numCarrito, { signal } = {}) {
 // Responde el pedido como quedó. Si el estado ya no permite ese cambio, el servidor lo rechaza.
 export function cambiarEstadoPedido(correo, numCarrito, estado) {
     return pedir(`${rutaDelPedido(correo, numCarrito)}/estado`, { metodo: 'POST', cuerpo: { estado } })
+}
+
+// HU-32: un pago pendiente se confirma (también «Pago recibido») o se rechaza con un motivo que ve el cliente.
+// Los dos responden el pedido como quedó; si con esto ya no falta nada por cobrar, trae la factura.
+// Si el pago ya se revisó o el pedido está cancelado, el servidor responde 409 con el motivo.
+const rutaDelPago = (correo, numCarrito, numReferencia) =>
+    `${rutaDelPedido(correo, numCarrito)}/pagos/${encodeURIComponent(numReferencia)}`
+
+export function confirmarPago(correo, numCarrito, numReferencia) {
+    return pedir(`${rutaDelPago(correo, numCarrito, numReferencia)}/confirmacion`, { metodo: 'POST' })
+}
+
+export function rechazarPago(correo, numCarrito, numReferencia, motivo) {
+    return pedir(`${rutaDelPago(correo, numCarrito, numReferencia)}/rechazo`, { metodo: 'POST', cuerpo: { motivo } })
 }
 
 // Registra una venta del local o de otro canal, todo junto o nada, y responde el pedido como quedó.

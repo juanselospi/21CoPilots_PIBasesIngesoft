@@ -6,15 +6,27 @@ export const METODOS_DE_PAGO = [
     { metodo: 'contra_entrega', nombre: 'Contra entrega' },
 ]
 
-// El credito no se escoge como los demas: se marca aparte y cubre todo o una parte
+// El credito no se escoge como los demas: se marca aparte y cubre todo o una parte.
+// Efectivo y datáfono son de las ventas que registra el panel
 const nombreDeMetodo = {
     ...Object.fromEntries(METODOS_DE_PAGO.map(({ metodo, nombre }) => [metodo, nombre])),
     credito: 'Crédito a favor',
+    efectivo: 'Efectivo',
+    datafono: 'Datáfono',
 }
 export const nombreDelMetodo = (metodo) => nombreDeMetodo[metodo] ?? metodo
 
 export const ENTREGA_VACIA = { modalidadEntrega: '', direccion: '' }
-export const PAGO_VACIO = { metodoPago: '', numeroTarjeta: '', vencimiento: '', cvv: '', usarCredito: false }
+export const PAGO_VACIO = { metodoPago: '', numeroTarjeta: '', vencimiento: '', cvv: '', numComprobante: '', usarCredito: false }
+
+// SINPE Móvil queda por confirmar hasta que la tienda encuentra el comprobante en su cuenta.
+// Misma regla que el servidor (reglas-de-comprobante.js)
+export const LARGO_MAXIMO_DEL_COMPROBANTE = 50
+export const reglaDelComprobante = {
+    obligatorio: true,
+    patron: /^[A-Za-z0-9-]{4,50}$/,
+    mensajePatron: 'El comprobante tiene que tener de 4 a 50 letras, números o guiones.',
+}
 
 const redondear = (monto) => Math.round((monto + Number.EPSILON) * 100) / 100
 
@@ -46,6 +58,7 @@ export function tarjetaVencida(vencimiento, hoy = new Date()) {
 export function reglasDePago(metodoPago, hoy = new Date(), { creditoCubreTodo = false } = {}) {
     if (creditoCubreTodo) return {}
     const reglas = { metodoPago: { obligatorio: true } }
+    if (metodoPago === 'sinpe_movil') return { ...reglas, numComprobante: reglaDelComprobante }
     if (metodoPago !== 'tarjeta') return reglas
 
     return {
@@ -144,6 +157,7 @@ export function cuerpoDeConfirmacion(entrega, pago, modalidad, { creditoCubreTod
         direccion: modalidad?.exigeDireccion ? entrega.direccion.trim() : null,
         metodoPago,
         datosTarjeta: metodoPago === 'tarjeta' ? { numero: soloDigitos(pago.numeroTarjeta) } : null,
+        numComprobante: metodoPago === 'sinpe_movil' ? pago.numComprobante.trim() : null,
         usarCredito: Boolean(pago.usarCredito),
     }
 }
@@ -163,6 +177,6 @@ const PASO_PAGO = 2
 // A que paso hay que volver para corregir lo que rechazo el servidor, null si no es de ningun paso
 export function pasoDeLosCampos(campos = []) {
     if (campos.some((campo) => campo === 'modalidadEntrega' || campo === 'direccion')) return PASO_ENTREGA
-    if (campos.some((campo) => ['metodoPago', 'datosTarjeta', 'usarCredito'].includes(campo))) return PASO_PAGO
+    if (campos.some((campo) => ['metodoPago', 'datosTarjeta', 'numComprobante', 'usarCredito'].includes(campo))) return PASO_PAGO
     return null
 }

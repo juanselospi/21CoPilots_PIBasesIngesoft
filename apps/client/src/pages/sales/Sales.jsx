@@ -19,8 +19,9 @@ import { avisarCambioDeInventario } from '../../hooks/useAlertasDeInventario.js'
 import { useListadoAdministrativo } from '../../hooks/useListadoAdministrativo.js'
 import { useRecursoRemoto } from '../../hooks/useRecursoRemoto.js'
 import { LIMITE_DIRECCION } from '../../utils/datosDeContacto.js'
+import { LARGO_MAXIMO_DEL_COMPROBANTE } from '../../utils/checkout.js'
 import {
-    CANALES_DE_VENTA, METODOS_DE_PAGO_DE_VENTA, VENTA_VACIA, agregarALaVenta, avisoDeExistenciasBajas,
+    CANALES_DE_VENTA, METODOS_DE_PAGO_DE_VENTA, SINPE, VENTA_VACIA, agregarALaVenta, avisoDeExistenciasBajas,
     camposDelFormulario, cuerpoDeLaVenta, mensajeDeVenta, reglasDeVenta, subtotalDeLinea, totalDeLaVenta,
 } from '../../utils/ventas.js'
 import { ConfirmSaleDialog, SaleDetailDialog } from './SaleDialogs.jsx'
@@ -58,9 +59,10 @@ function Sales() {
     const [showFilters, setShowFilters] = useState(false)
     const [lines, setLines] = useState([])
     const [linesError, setLinesError] = useState(null)
-    // Las reglas dependen de estos dos, por eso van aparte y no salen de los valores del formulario
+    // Las reglas dependen de estos tres, por eso van aparte y no salen de los valores del formulario
     const [withoutAccount, setWithoutAccount] = useState(false)
     const [delivery, setDelivery] = useState('')
+    const [method, setMethod] = useState('')
     const [customer, setCustomer] = useState(null)
     const [confirming, setConfirming] = useState(false)
     const [soldOrder, setSoldOrder] = useState(null)
@@ -84,7 +86,11 @@ function Sales() {
     const productTotal = listado.datos?.meta.total ?? 0
 
     const selectedDelivery = modalidades.datos?.find(({ modalidad }) => modalidad === delivery)
-    const options = { sinCuenta: withoutAccount, exigeDireccion: Boolean(selectedDelivery?.exigeDireccion) }
+    const options = {
+        sinCuenta: withoutAccount,
+        exigeDireccion: Boolean(selectedDelivery?.exigeDireccion),
+        conSinpe: method === SINPE,
+    }
 
     const {
         valores: values, errores: errors, formularioRef, cambiarCampo, validar, erroresServidor, reiniciar, atributosCampo, idError,
@@ -123,6 +129,11 @@ function Sales() {
         setDelivery(modalidad)
     }
 
+    const selectMethod = (metodo) => {
+        cambiarCampo('metodoPago', metodo)
+        setMethod(metodo)
+    }
+
     const handleSubmit = (event) => {
         event.preventDefault()
         // Primero lo de las líneas: así salen todos los errores a la vez
@@ -154,7 +165,12 @@ function Sales() {
             return
         }
 
-        setNotice({ key: Date.now(), text: mensajeDeVenta(lines) })
+        // HU-32: el efectivo y SINPE quedan por confirmar; se hace en el detalle del pedido
+        const pendingPayment = order.pagos[0]?.estadoPago === 'pendiente'
+        setNotice({
+            key: Date.now(),
+            text: `${mensajeDeVenta(lines)}${pendingPayment ? ' El pago queda por confirmar en el detalle del pedido.' : ''}`,
+        })
         setLowStock(null)
         warnLowStock(lines)
         setSoldOrder(order)
@@ -162,6 +178,7 @@ function Sales() {
         setLines([])
         setCustomer(null)
         setDelivery('')
+        setMethod('')
         reiniciar(VENTA_VACIA)
         listado.recargar()
         avisarCambioDeInventario()
@@ -408,12 +425,29 @@ function Sales() {
                             <Select
                                 {...atributosCampo('metodoPago')}
                                 value={values.metodoPago}
-                                onChange={(value) => cambiarCampo('metodoPago', value)}
+                                onChange={selectMethod}
                                 options={[{ value: '', label: 'Seleccione un método' }, ...METODOS_DE_PAGO_DE_VENTA]}
                             />
                         </div>
                         {fieldError('metodoPago')}
                     </label>
+
+                    {method === SINPE && (
+                        <label className='product-form-field'>
+                            <span>Número de comprobante</span>
+                            <div className='product-form-input'>
+                                <input
+                                    type='text'
+                                    autoComplete='off'
+                                    maxLength={LARGO_MAXIMO_DEL_COMPROBANTE}
+                                    {...atributosCampo('numComprobante')}
+                                    value={values.numComprobante}
+                                    onChange={(event) => cambiarCampo('numComprobante', event.target.value)}
+                                />
+                            </div>
+                            {fieldError('numComprobante')}
+                        </label>
+                    )}
 
                     <dl className='order-totals sales-totals'>
                         <dt>Envío</dt>

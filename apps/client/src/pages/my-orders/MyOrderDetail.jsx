@@ -11,10 +11,10 @@ import { useRecursoRemoto } from '../../hooks/useRecursoRemoto.js'
 import { MY_ORDERS_PATH, backState, invoicePath } from '../../routes.js'
 import { nombreDelMetodo } from '../../utils/checkout.js'
 import { lineaDeTiempo } from '../../utils/misPedidos.js'
+import { APROBADO, RECHAZADO, avisoSinFactura } from '../../utils/pagos.js'
 import { MODALIDADES } from '../../utils/pedidosAdmin.js'
 
 const dateFormat = new Intl.DateTimeFormat('es-CR', { dateStyle: 'long', timeStyle: 'short' })
-const PENDING = 'pendiente'
 
 // Detalle de un pedido del cliente: seguimiento, entrega, lineas, pagos y el enlace a la factura.
 // Lo unico que el cliente puede hacer es avisar que le llego un pedido en camino, cancelar lo hace el administrador.
@@ -151,8 +151,15 @@ function OrderInfo({ pedido: inicial }) {
                                 <span>
                                     <strong>{nombreDelMetodo(pago.metodoPago)}</strong>
                                     <span>{dateFormat.format(new Date(pago.fecha))}</span>
+                                    {pago.numComprobante && <span>Comprobante {pago.numComprobante}</span>}
+                                    {pago.estadoPago === APROBADO && pago.fechaRevision && (
+                                        <span>Confirmado el {dateFormat.format(new Date(pago.fechaRevision))}</span>
+                                    )}
+                                    {pago.estadoPago === RECHAZADO && pago.motivoRechazo && (
+                                        <span className='my-orders-payment-reason'>Motivo: {pago.motivoRechazo}</span>
+                                    )}
                                 </span>
-                                <PaymentStatusChip estadoPago={pago.estadoPago} />
+                                <PaymentStatusChip estadoPago={pago.estadoPago} metodoPago={pago.metodoPago} />
                                 <span className='my-orders-row-total'>{priceFormat.format(pago.monto)}</span>
                             </li>
                         ))}
@@ -185,7 +192,8 @@ function OrderInfo({ pedido: inicial }) {
     )
 }
 
-// Contra entrega no tiene factura hasta que se pague, por eso a veces solo sale el aviso
+// Contra entrega no tiene factura hasta que se pague, ni SINPE hasta que la tienda lo confirme (HU-32),
+// por eso a veces solo sale el aviso
 function InvoiceLink({ pedido }) {
     const location = useLocation()
 
@@ -197,12 +205,7 @@ function InvoiceLink({ pedido }) {
         )
     }
 
-    const pendingPayment = pedido.pagos.some(({ estadoPago }) => estadoPago === PENDING)
-    return (
-        <p className='my-orders-note'>
-            {pendingPayment ? 'La factura se emite cuando se pague el pedido.' : 'Este pedido no tiene factura.'}
-        </p>
-    )
+    return <p className='my-orders-note'>{avisoSinFactura(pedido.pagos)}</p>
 }
 
 export default MyOrderDetail
