@@ -80,6 +80,19 @@ test('el valor del pedido es el precio con impuesto por unidad, como lo cobra el
     assert.deepEqual(saldoDelPedido({ ...conImpuesto, pagos: [pago(0.1), pago(0.2)] }).pagado, 0.3)
 })
 
+test('un centavo por unidad de redondeo no queda por cobrar en un pedido pagado', () => {
+    // El checkout cobró 65.07 (precio final del catálogo) y aquí 57.59 con 13 % da 65.08
+    const unaUnidad = { estado: 'colocado', lineas: [{ precioUnitario: 57.59, tasaImpuesto: 13, cantidad: 1 }], costoEntrega: 0, pagos: [pago(65.07)] }
+    assert.equal(saldoDelPedido(unaUnidad).porCobrar, 0)
+    assert.equal(diferenciaPorCobrar(unaUnidad), 0)
+    // Con 3 unidades se aceptan hasta 3 centavos, pero no 4
+    const tres = { ...unaUnidad, lineas: [{ precioUnitario: 57.59, tasaImpuesto: 13, cantidad: 3 }] }
+    assert.equal(saldoDelPedido({ ...tres, pagos: [pago(195.21)] }).porCobrar, 0)
+    assert.equal(saldoDelPedido({ ...tres, pagos: [pago(195.20)] }).porCobrar, 0.04)
+    // Sin nada pagado no hay tolerancia: todo el total queda por cobrar
+    assert.equal(saldoDelPedido({ ...unaUnidad, pagos: [] }).porCobrar, 65.08)
+})
+
 test('la diferencia por cobrar solo cuenta en un pedido que ya tiene algo pagado', () => {
     // Pagó 100 y después se agregaron 25 que no se cobraron
     assert.equal(diferenciaPorCobrar(pedido({ valor: 125, pagos: [pago(100)] })), 25)

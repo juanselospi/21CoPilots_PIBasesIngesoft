@@ -89,11 +89,18 @@ export function saldoDelPedido({ estado, lineas, costoEntrega, pagos, creditoOto
     const pagado = redondear(pagos
         .filter(({ estadoPago }) => estadoPago === 'aprobado')
         .reduce((suma, { monto }) => suma + Number(monto), 0))
-    const porCobrar = estado === 'cancelado'
+    const falta = estado === 'cancelado'
         ? 0
         : Math.max(0, redondear(valorDelPedido(lineas, costoEntrega) - (pagado - creditoOtorgado)))
+    const porCobrar = pagado > 0 && falta <= toleranciaDeRedondeo(lineas) ? 0 : falta
     return { pagado, creditoOtorgado, porCobrar }
 }
+
+// El checkout cobra el precio final del catálogo y aquí se recalcula con el precio sin impuesto y la
+// tasa: con algunos productos difieren por un centavo por unidad. Hasta esa diferencia no es dinero
+// que el cliente deba; un producto agregado de verdad cuesta mucho más. Se quita cuando la línea
+// guarde el precio cobrado (SCRUM-230).
+const toleranciaDeRedondeo = (lineas) => redondear(lineas.reduce((suma, { cantidad }) => suma + cantidad, 0) * 0.01)
 
 // Lo que falta cobrar de un pedido que ya se pagó, porque después se le agregaron productos o unidades.
 // Un pedido sin ningún pago aprobado no cuenta: ahí todo el total queda por cobrar y es lo normal
