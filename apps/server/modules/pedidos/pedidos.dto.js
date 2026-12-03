@@ -163,6 +163,8 @@ export const aPedidoEnListado = (pedido) => ({
   unidades: pedido.unidades,
   // El del último pago; null si el pedido todavía no tiene ninguno
   estadoPago: pedido.estadoPago ?? null,
+  // HU-31: lo que falta cobrar de un pedido ya pagado al que después se le agregó algo; 0 si nada
+  diferenciaPorCobrar: pedido.diferenciaPorCobrar ?? 0,
 });
 
 /** RF-46: el pedido completo, con lo que el cliente no ve. */

@@ -195,7 +195,7 @@ function Orders() {
                                         </td>
                                         <td className='orders-nowrap'>{CANALES[order.canal] ?? order.canal}</td>
                                         <td className='product-table-number'>{priceFormat.format(order.total)}</td>
-                                        <td><PaymentStatusChip estadoPago={order.estadoPago} /></td>
+                                        <td><PaymentStatusChip estadoPago={order.estadoPago} porCobrar={order.diferenciaPorCobrar} /></td>
                                         <td><OrderStatusChip estado={order.estado} /></td>
                                     </tr>
                                 ))}
