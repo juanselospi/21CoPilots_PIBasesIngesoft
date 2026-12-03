@@ -94,6 +94,11 @@ export class CatalogoRepository {
     this.#pool = pool;
   }
 
+  // Crear un producto y su ingreso inicial va en una sola transacción
+  enTransaccion(trabajo) {
+    return enTransaccion(this.#pool, trabajo);
+  }
+
   async listar({ categoria = null, termino = null } = {}) {
     const { rows } = await this.#pool.query(
       `SELECT ${COLUMNAS_DE_PRODUCTO},
@@ -159,14 +164,16 @@ export class CatalogoRepository {
   }
 
   /**
-   * Registra un producto nuevo desde el panel
+   * Registra un producto nuevo desde el panel, sin existencias: las
+   * iniciales entran después como un ingreso del historial (PB-33).
+   * @returns el SKU, o null si ya existe
    */
-  async crear(producto) {
-    const { rows } = await this.#pool.query(
+  async crear(cliente, producto) {
+    const { rows } = await cliente.query(
       `INSERT INTO catalogo.producto
               (sku, nombre, descripcion, categoria, proveedor, imagen,
                item, importacion, margen_ganancia, contrapedido, stock)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 0)
        ON CONFLICT (sku) DO NOTHING
        RETURNING sku`,
       [
@@ -180,7 +187,6 @@ export class CatalogoRepository {
         producto.porcentajeImportacion,
         producto.margenGanancia,
         producto.admiteContrapedido,
-        producto.existencias,
       ]
     );
 

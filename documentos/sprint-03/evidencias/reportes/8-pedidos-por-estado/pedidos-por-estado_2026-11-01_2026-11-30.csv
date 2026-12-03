@@ -1,0 +1,13 @@
+﻿Pedidos por estado
+Período: del 1 nov 2026 al 30 nov 2026
+Montos en dólares (USD)
+Generado el 02/12/2026 19:01
+
+Estado,Cantidad de pedidos,Pedidos pagados,Monto total,Horas promedio desde el estado anterior
+Colocado,1,0,91.33,
+Procesado,2,2,532.89,10.6
+En tránsito,3,3,648.94,19.7
+Entregado,75,75,15966.91,49.6
+En disputa,1,1,474.72,
+Cancelado,9,0,1614.78,
+Total general,91,81,19329.57,

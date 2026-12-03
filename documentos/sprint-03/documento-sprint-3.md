@@ -95,7 +95,6 @@ Los datos de prueba tienen 30 clientes y unos 200 pedidos de septiembre a noviem
 | Reporte 10 | Por hacer (el reporte 7 ya está hecho, ver la sección 4.7) | SCRUM-191 |
 | Exportar a CSV y Excel | En curso | SCRUM-177 |
 | Eventos de sesión en la bitácora, incluida la contraseña fallida de un usuario válido | No está en `develop`; la prueba de seguridad lo marca como el único caso que falla | SCRUM-194 |
-| Panel del auditor | Falta la pantalla; el servidor ya está | SCRUM-220 |
 | Pantallas de HU-31 y HU-32 | El servidor ya está | SCRUM-222, SCRUM-225 |
 | Datos fiscales y tarifas reales | El cliente todavía no los pasa | SCRUM-172, SCRUM-200 |
 | PB-03, PB-04 y PB-33 | Verificación, formulario de contacto y existencias iniciales | SCRUM-202, SCRUM-201, SCRUM-199 |

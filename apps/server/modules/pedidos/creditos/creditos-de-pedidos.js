@@ -41,4 +41,23 @@ export class CreditosDePedidos {
   }
 }
 
+/**
+ * Lo que falta cobrar de un pedido que ya tiene algo pagado, porque después se le agregaron
+ * productos o unidades. Es la misma cuenta de la vista previa: lo pagado que no se devolvió como
+ * crédito cubre parte del valor de las líneas y el resto falta cobrarlo. Un pedido sin nada pagado
+ * (contra entrega, SINPE por confirmar) o cancelado no tiene diferencia.
+ *
+ * Hasta un centavo por unidad no cuenta: el checkout cobra el precio final del catálogo y aquí se
+ * recalcula con el precio sin impuesto y la tasa, y con algunos productos difieren por un centavo.
+ * Es la misma tolerancia del panel (saldoDelPedido); se quita cuando la línea guarde el precio
+ * cobrado (SCRUM-230).
+ * @param valor lo que valen las líneas con el precio que se pagó, más el envío
+ * @param unidades cuántas unidades tiene el pedido
+ */
+export function diferenciaPorCobrar({ estado, valor, pagado, acreditado, unidades = 0 }) {
+  if (estado === "cancelado" || !(pagado > 0)) return 0;
+  const falta = Math.max(0, redondear(valor - (pagado - acreditado)));
+  return falta <= redondear(unidades * 0.01) ? 0 : falta;
+}
+
 const redondear = (monto) => Math.round((monto + Number.EPSILON) * 100) / 100;

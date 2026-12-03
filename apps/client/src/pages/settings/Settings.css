@@ -22,7 +22,8 @@
   font-size: var(--texto-subtitulo);
 }
 
-.settings-section-header p {
+.settings-section-header p,
+.settings-lead {
   margin: 4px 0 0;
   color: var(--color-texto-suave);
   font-size: var(--texto-pequeno);
@@ -89,4 +90,18 @@
 
 .settings-values span {
   color: var(--color-texto-suave);
+}
+
+/* El filtro de usuario es un formulario propio para aplicarse con Enter */
+.settings-user-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.settings-filter-error {
+  max-width: 260px;
+  color: var(--estado-error-texto);
+  font-size: var(--texto-etiqueta);
+  font-weight: 600;
 }

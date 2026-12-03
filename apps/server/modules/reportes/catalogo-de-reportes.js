@@ -100,6 +100,18 @@ export const REPORTES = Object.freeze([
         ? `No hay pedidos hechos el ${comoFecha(desde)}.`
         : `No hay pedidos hechos entre el ${comoFecha(desde)} y el ${comoFecha(hasta)}.`,
   },
+  {
+    // HU-25 (reporte 10): sale de la bitácora, no de las ventas
+    clave: "bitacora-de-pedidos",
+    titulo: "Bitácora de modificaciones de pedidos",
+    filtros: [FILTROS.usuario],
+    consultar: (repositorio, filtros) => repositorio.bitacoraDePedidos(filtros),
+    mensajeSinDatos: ({ desde, hasta, usuario }) => {
+      const quien = usuario ? `${usuario} no modificó` : "Ningún administrador modificó";
+      const periodo = desde === hasta ? `el ${comoFecha(desde)}` : `entre el ${comoFecha(desde)} y el ${comoFecha(hasta)}`;
+      return `${quien} pedidos ${periodo}.`;
+    },
+  },
 ]);
 
 // "2026-11-01" -> "01/11/2026", igual que el mensaje general del servicio

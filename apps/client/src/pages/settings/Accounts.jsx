@@ -3,9 +3,9 @@ import { CircleCheck, Crown, EyeOff, Plus, Power, PowerOff } from 'lucide-react'
 import '../../components/product-table/ProductTable.css'
 import ConfirmDialog from '../../components/confirm-dialog/ConfirmDialog.jsx'
 import Notice from '../../components/notice/Notice.jsx'
-import { cambiarActivoEmpleado, crearEmpleado } from '../../api/empleados.js'
-import { useEmpleados } from '../../hooks/useEmpleados.js'
-import EmployeeForm from './EmployeeForm.jsx'
+import { useRecursoRemoto } from '../../hooks/useRecursoRemoto.js'
+import { useSesion } from '../../hooks/useSesion.js'
+import AccountForm from './AccountForm.jsx'
 import ModalPresence from '../../components/modal-presence/ModalPresence.jsx'
 
 // Texto del diálogo de confirmación de cada acción
@@ -29,10 +29,12 @@ const noticeByAction = {
     reactivar: ({ nombre }) => `Se reactivó la cuenta de ${nombre}.`,
 }
 
-// Sección «Empleados» de Configuración (HU-02): consulta, crea, desactiva y reactiva cuentas.
-function Employees() {
-    const empleados = useEmpleados()
-    const accounts = empleados.datos ?? []
+// Secciones «Empleados» (HU-02) y «Auditores» (HU-30) de Configuración: consulta, crea, desactiva
+// y reactiva cuentas. `kind` es EMPLOYEES o AUDITORS de accountKinds.js.
+function Accounts({ kind }) {
+    const { usuario } = useSesion()
+    const cuentas = useRecursoRemoto((signal) => kind.listar({ signal }), [kind])
+    const accounts = cuentas.datos ?? []
     const [creating, setCreating] = useState(false)
     // Acción esperando confirmación: { action, account }
     const [pending, setPending] = useState(null)
@@ -43,16 +45,19 @@ function Employees() {
     // Solo lo quita si sigue siendo el mismo: uno viejo no cierra a uno nuevo
     const closeNotice = (id) => setNotice((current) => (current?.id === id ? null : current))
 
-    // Quien creó la cuenta siempre es otra cuenta de esta lista; se muestra por su nombre
-    const nameOf = (correo) => accounts.find((account) => account.correo === correo)?.nombre ?? correo
+    // Quien creó la cuenta se muestra por su nombre: un empleado está en la misma lista; un auditor
+    // lo creó el propietario, que es quien ve esta pantalla
+    const nameOf = (correo) =>
+        accounts.find((account) => account.correo === correo)?.nombre
+        ?? (correo === usuario?.correo ? usuario.nombre : correo)
 
     // Crea la cuenta, cierra el modal y recarga la tabla. Le devuelve al modal el error si el servidor la rechazó.
     const handleCreate = async (values) => {
         try {
-            const creada = await crearEmpleado(values)
+            const creada = await kind.crear(values)
             setCreating(false)
-            showNotice(`Se creó la cuenta de ${creada.nombre}. Ya puede entrar al panel con su correo y su contraseña.`)
-            empleados.recargar()
+            showNotice(kind.created(creada.nombre))
+            cuentas.recargar()
             return {}
         } catch (error) {
             return { error: error.message, fields: error.detalles?.campos ?? [] }
@@ -62,10 +67,10 @@ function Employees() {
     // Si falla, el diálogo muestra el mensaje del servidor
     const runAction = async () => {
         const { action, account } = pending
-        await cambiarActivoEmpleado(account.correo, action === 'reactivar')
+        await kind.cambiarActivo(account.correo, action === 'reactivar')
         setPending(null)
         showNotice(noticeByAction[action](account))
-        empleados.recargar()
+        cuentas.recargar()
     }
 
     const openForm = () => {
@@ -82,11 +87,11 @@ function Employees() {
         <section className='settings-section'>
             <div className='settings-section-header'>
                 <div>
-                    <h2>Empleados</h2>
-                    <p>Entran al panel igual que el propietario, salvo crear cuentas y configurar el negocio.</p>
+                    <h2>{kind.title}</h2>
+                    <p>{kind.description}</p>
                 </div>
                 <button type='button' className='products-button products-button-primary' onClick={openForm}>
-                    <Plus size={20} />Agregar empleado
+                    <Plus size={20} />{kind.addLabel}
                 </button>
             </div>
 
@@ -96,15 +101,20 @@ function Employees() {
                 </Notice>
             )}
 
-            {empleados.cargando ? (
-                <p className='products-status' role='status'>Cargando empleados…</p>
-            ) : empleados.error ? (
+            {cuentas.cargando ? (
+                <p className='products-status' role='status'>{kind.loading}</p>
+            ) : cuentas.error ? (
                 <div className='products-status products-status-error' role='alert'>
-                    <p>{empleados.error}</p>
-                    <button type='button' className='products-status-button' onClick={empleados.recargar}>
+                    <p>{cuentas.error}</p>
+                    <button type='button' className='products-status-button' onClick={cuentas.recargar}>
                         Reintentar
                     </button>
                 </div>
+            ) : accounts.length === 0 && kind.empty ? (
+                <section className='products-empty'>
+                    <h2>{kind.empty.title}</h2>
+                    <p>{kind.empty.text}</p>
+                </section>
             ) : (
                 <div className='product-table-wrapper'>
                     <table className='product-table'>
@@ -169,7 +179,7 @@ function Employees() {
             )}
 
             <ModalPresence>
-                {creating && <EmployeeForm onClose={() => setCreating(false)} onSave={handleCreate} />}
+                {creating && <AccountForm title={kind.addLabel} onClose={() => setCreating(false)} onSave={handleCreate} />}
             </ModalPresence>
 
             <ModalPresence>
@@ -185,4 +195,4 @@ function Employees() {
     )
 }
 
-export default Employees
+export default Accounts

@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-    accionesDelPedido, conCambios, creditoNuevo, describirCambio, estaPagado, leerConsulta, motivoSinEdicion,
-    precioPagado, problemaDeBusqueda, precioParaComparar, productosElegibles, resumenDeProductos, topeDeBusqueda,
+    accionesDelPedido, conCambios, describirCambio, diferenciaAlAvanzar, diferenciaPorCobrar, estaPagado, filasDeMontos, leerConsulta, motivoSinEdicion,
+    precioPagado, problemaDeBusqueda, precioParaComparar, productosElegibles, resumenDeMontos, resumenDeProductos,
+    saldoDelPedido, topeDeBusqueda,
 } from './pedidosAdmin.js'
+import { priceFormat } from '../components/product-card/productFormat.js'
 
 const producto = (sku, margen, extra = {}) => ({
     sku,
@@ -46,9 +48,97 @@ test('cada estado sin edición dice su motivo', () => {
     assert.match(motivoSinEdicion('otro'), /no permite/)
 })
 
-test('el crédito nuevo es lo que aumentó con el cambio', () => {
-    assert.equal(creditoNuevo({ creditoOtorgado: 10.1 }, { creditoOtorgado: 30.3 }), 20.2)
-    assert.equal(creditoNuevo({ creditoOtorgado: 5 }, { creditoOtorgado: 5 }), 0)
+const pago = (monto, estadoPago = 'aprobado') => ({ monto, estadoPago })
+// Una línea sin impuesto, para que el valor del pedido sea fácil de leer
+const lineas = (valor) => [{ precioUnitario: valor, tasaImpuesto: 0, cantidad: 1 }]
+const pedido = ({ valor, ...extra }) => ({ estado: 'colocado', lineas: lineas(valor), costoEntrega: 0, creditoOtorgado: 0, ...extra })
+
+test('el saldo del pedido cuenta solo los pagos aprobados', () => {
+    const conPagos = pedido({ valor: 80, pagos: [pago(50), pago(30, 'rechazado'), pago(20, 'pendiente')] })
+    assert.deepEqual(saldoDelPedido(conPagos), { pagado: 50, creditoOtorgado: 0, porCobrar: 30 })
+})
+
+test('lo devuelto como crédito ya no cubre el valor del pedido', () => {
+    // Pagó 100, se quitó algo por 40 (crédito 40) y se agregó algo por 25 que no se cobró
+    const editado = pedido({ valor: 85, estado: 'procesado', pagos: [pago(100)], creditoOtorgado: 40 })
+    assert.deepEqual(saldoDelPedido(editado), { pagado: 100, creditoOtorgado: 40, porCobrar: 25 })
+})
+
+test('un pedido pagado de más o cancelado no tiene nada por cobrar', () => {
+    assert.equal(saldoDelPedido(pedido({ valor: 60, pagos: [pago(100)] })).porCobrar, 0)
+    assert.equal(saldoDelPedido(pedido({ valor: 60, estado: 'cancelado', pagos: [] })).porCobrar, 0)
+    assert.deepEqual(
+        saldoDelPedido({ estado: 'colocado', lineas: lineas(60), costoEntrega: 0, pagos: [] }),
+        { pagado: 0, creditoOtorgado: 0, porCobrar: 60 },
+    )
+})
+
+test('el valor del pedido es el precio con impuesto por unidad, como lo cobra el servidor', () => {
+    // 3 × 70.79 con 13 %: 79.99 por unidad, 239.97 en total; el impuesto sobre el subtotal daría 239.98
+    const conImpuesto = { estado: 'colocado', lineas: [{ precioUnitario: 70.79, tasaImpuesto: 13, cantidad: 3 }], costoEntrega: 4, pagos: [] }
+    assert.equal(saldoDelPedido(conImpuesto).porCobrar, 243.97)
+    assert.deepEqual(saldoDelPedido({ ...conImpuesto, pagos: [pago(0.1), pago(0.2)] }).pagado, 0.3)
+})
+
+test('un centavo por unidad de redondeo no queda por cobrar en un pedido pagado', () => {
+    // El checkout cobró 65.07 (precio final del catálogo) y aquí 57.59 con 13 % da 65.08
+    const unaUnidad = { estado: 'colocado', lineas: [{ precioUnitario: 57.59, tasaImpuesto: 13, cantidad: 1 }], costoEntrega: 0, pagos: [pago(65.07)] }
+    assert.equal(saldoDelPedido(unaUnidad).porCobrar, 0)
+    assert.equal(diferenciaPorCobrar(unaUnidad), 0)
+    // Con 3 unidades se aceptan hasta 3 centavos, pero no 4
+    const tres = { ...unaUnidad, lineas: [{ precioUnitario: 57.59, tasaImpuesto: 13, cantidad: 3 }] }
+    assert.equal(saldoDelPedido({ ...tres, pagos: [pago(195.21)] }).porCobrar, 0)
+    assert.equal(saldoDelPedido({ ...tres, pagos: [pago(195.20)] }).porCobrar, 0.04)
+    // Sin nada pagado no hay tolerancia: todo el total queda por cobrar
+    assert.equal(saldoDelPedido({ ...unaUnidad, pagos: [] }).porCobrar, 65.08)
+})
+
+test('la diferencia por cobrar solo cuenta en un pedido que ya tiene algo pagado', () => {
+    // Pagó 100 y después se agregaron 25 que no se cobraron
+    assert.equal(diferenciaPorCobrar(pedido({ valor: 125, pagos: [pago(100)] })), 25)
+    // Contra entrega o SINPE por confirmar: todo el total queda por cobrar y es lo normal
+    assert.equal(diferenciaPorCobrar(pedido({ valor: 125, pagos: [] })), 0)
+    assert.equal(diferenciaPorCobrar(pedido({ valor: 125, pagos: [pago(125, 'pendiente')] })), 0)
+    assert.equal(diferenciaPorCobrar(pedido({ valor: 100, pagos: [pago(100)] })), 0)
+})
+
+test('al avanzar hacia la entrega se avisa la diferencia; al cancelar o disputar no', () => {
+    const debe = pedido({ valor: 125, pagos: [pago(100)] })
+    for (const estado of ['procesado', 'en_transito', 'finalizado']) assert.equal(diferenciaAlAvanzar(debe, estado), 25)
+    for (const estado of ['cancelado', 'en_disputa']) assert.equal(diferenciaAlAvanzar(debe, estado), 0)
+})
+
+const montos = (extra) => ({ pagado: 100, totalActual: 100, totalNuevo: 60, credito: 40, creditoOtorgado: 40, porCobrar: 0, ...extra })
+const etiquetasDeMontos = (valores) => filasDeMontos(valores).map(({ etiqueta }) => etiqueta)
+
+test('con algo pagado el diálogo muestra el crédito aunque sea cero', () => {
+    // HU-31: quitar una línea agregada después y no cobrada no da crédito
+    const filas = filasDeMontos(montos({ totalNuevo: 100, credito: 0, porCobrar: 0 }))
+    assert.deepEqual(filas.map(({ etiqueta }) => etiqueta), ['Pagado', 'Total actual', 'Total nuevo', 'Crédito a favor del cliente', 'Por cobrar'])
+    assert.equal(filas.find(({ etiqueta }) => etiqueta.startsWith('Crédito')).monto, 0)
+})
+
+test('sin nada pagado el diálogo solo muestra los totales, sin hablar de crédito', () => {
+    assert.deepEqual(
+        etiquetasDeMontos(montos({ pagado: 0, credito: 0, creditoOtorgado: 0, porCobrar: 60 })),
+        ['Total actual', 'Total nuevo'],
+    )
+})
+
+test('el aviso de éxito repite los montos del cambio', () => {
+    const $ = (monto) => priceFormat.format(monto)
+    assert.equal(
+        resumenDeMontos(montos()),
+        `El total pasó de ${$(100)} a ${$(60)}: pagado ${$(100)}, crédito a favor del cliente ${$(40)} y por cobrar ${$(0)}.`,
+    )
+    assert.equal(
+        resumenDeMontos(montos({ totalNuevo: 100, credito: 0, porCobrar: 0 })),
+        `El total sigue en ${$(100)}: pagado ${$(100)}, crédito a favor del cliente ${$(0)} y por cobrar ${$(0)}.`,
+    )
+    assert.equal(
+        resumenDeMontos(montos({ pagado: 0, totalActual: 40, totalNuevo: 55, credito: 0, porCobrar: 55 })),
+        `El total pasó de ${$(40)} a ${$(55)}.`,
+    )
 })
 
 test('un pedido está pagado si tiene algún pago aprobado', () => {
