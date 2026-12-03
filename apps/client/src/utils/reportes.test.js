@@ -230,6 +230,14 @@ test('el inventario valorizado se abre por producto y sus columnas salen con su 
     // Por familia: barras del valor, y la familia se puede abrir
     assert.equal(presentacionParaFilas(inventario, porFamilia), inventario)
     assert.equal(inventario.abrir.columna, 'familia')
+    // Los conteos salen sin decimales, también en el Excel
+    const columnasPorFamilia = columnasDelReporte(porFamilia, inventario)
+    for (const clave of ['productos', 'existencias', 'unidadesVendidas', 'bajoMinimo']) {
+        assert.equal(columnasPorFamilia.find((columna) => columna.clave === clave).formato, 'entero', clave)
+    }
+    const bajoMinimo = presentacionDe('productos-bajo-minimo')
+    const columnasBajoMinimo = columnasDelReporte([{ producto: 'Goku', sku: 'FUN-001', existencias: 1, existenciaMinima: 5, faltan: 4 }], bajoMinimo)
+    assert.equal(columnasBajoMinimo.find((columna) => columna.clave === 'faltan').formato, 'entero')
     const graficoPorFamilia = datosDelGrafico(porFamilia, columnasDelReporte(porFamilia, inventario), inventario.grafico)
     assert.deepEqual(graficoPorFamilia.etiquetas, ['Funko Pop'])
     assert.deepEqual(graficoPorFamilia.series[0].valores, [175.95])
