@@ -1,0 +1,37 @@
+﻿Ventas por cliente
+Período: del 1 nov 2026 al 30 nov 2026
+Montos en dólares (USD)
+Generado el 02/12/2026 19:01
+
+Nombre cliente,Correo cliente,Cantidad de pedidos,Monto total,Ticket promedio,Última compra
+Sergio Navarro,cliente18@correo.test,7,1642.99,234.71,2026-11-25 20:51
+Andrea Mora,cliente01@correo.test,4,1383.04,345.76,2026-11-23 10:22
+Walter Segura,cliente22@correo.test,3,1148.08,382.69,2026-11-28 12:45
+Fabián Solano,cliente06@correo.test,4,1147.76,286.94,2026-11-24 14:25
+Raquel Méndez,cliente17@correo.test,3,1040.12,346.71,2026-11-25 19:33
+Venta sin cuenta,venta.sin.cuenta@dchobbies.local,5,878.99,175.8,2026-11-21 16:26
+Diego Rojas,cliente04@correo.test,5,734.85,146.97,2026-11-26 13:43
+Olga Herrera,cliente15@correo.test,2,710.25,355.13,2026-11-12 12:21
+Adrián León,cliente26@correo.test,5,652.41,130.48,2026-11-23 18:09
+Tatiana Arias,cliente19@correo.test,3,645.03,215.01,2026-11-16 14:24
+Pablo Cordero,cliente16@correo.test,3,635.46,211.82,2026-11-28 20:03
+Carla Jiménez,cliente03@correo.test,4,611.83,152.96,2026-11-24 20:21
+Ulises Campos,cliente20@correo.test,4,484.34,121.09,2026-11-28 19:21
+Karla Salas,cliente11@correo.test,5,453.42,90.68,2026-11-27 15:02
+Ximena Fallas,cliente23@correo.test,3,442.61,147.54,2026-11-19 17:39
+Esteban Villalobos,cliente30@correo.test,2,416.17,208.09,2026-11-21 20:45
+Javier Brenes,cliente10@correo.test,2,414.27,207.14,2026-11-19 13:24
+Hugo Araya,cliente08@correo.test,2,346.64,173.32,2026-11-04 17:30
+Luis Calderón,cliente12@correo.test,2,311.82,155.91,2026-11-18 18:41
+Gabriela Chaves,cliente07@correo.test,2,310.08,155.04,2026-11-14 10:53
+Yuri Alfaro,cliente24@correo.test,3,278.25,92.75,2026-11-22 16:08
+Daniela Pacheco,cliente29@correo.test,2,267.68,133.84,2026-11-21 19:14
+Nicolás Porras,cliente14@correo.test,2,144.08,72.04,2026-11-26 18:38
+Bruno Vargas,cliente02@correo.test,1,126.75,126.75,2026-11-18 10:05
+Cliente de Prueba,cliente@correo.test,1,77.73,77.73,2026-11-01 18:30
+César Murillo,cliente28@correo.test,1,61.71,61.71,2026-11-19 13:46
+Elena Castro,cliente05@correo.test,1,56.09,56.09,2026-11-06 16:11
+Valeria Montero,cliente21@correo.test,1,30.02,30.02,2026-11-18 09:46
+Total general,,82,15452.47,188.44,
+
+Clientes,28
