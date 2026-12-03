@@ -24,7 +24,8 @@ export function OrderStatusChip({ estado }) {
     return <span className={className}><Icon size={16} aria-hidden='true' />{ESTADOS[estado] ?? estado}</span>
 }
 
-// `porCobrar` es lo que falta cobrar de un pedido ya pagado (diferenciaPorCobrar). Con el último pago
+// `porCobrar` es lo que falta cobrar de un pedido ya pagado: en el detalle sale de diferenciaPorCobrar
+// y en el listado lo manda el servidor (`diferenciaPorCobrar`), con la misma cuenta. Con el último pago
 // aprobado y una diferencia sin cobrar, el chip no dice «Pagado»: no hay pago que confirmar, hay que
 // pedirle el dinero al cliente. Si el último pago está pendiente, manda ese: confirmarlo cubre la diferencia.
 export function PaymentStatusChip({ estadoPago, porCobrar = 0 }) {
