@@ -8,9 +8,9 @@ import PasswordRules from '../../components/password-rules/PasswordRules.jsx'
 import { useFormulario } from '../../hooks/useFormulario.js'
 import { reglasContrasena } from '../../utils/politicaContrasena.js'
 
-const emptyEmployee = { nombre: '', correo: '', contrasena: '', confirmarContrasena: '' }
+const emptyAccount = { nombre: '', correo: '', contrasena: '', confirmarContrasena: '' }
 
-const employeeFields = {
+const accountFields = {
     nombre: { obligatorio: true },
     correo: { obligatorio: true, tipo: 'correo' },
     contrasena: { obligatorio: true, ...reglasContrasena },
@@ -21,13 +21,13 @@ const employeeFields = {
 const MAX_NAME_LENGTH = 150
 const MAX_EMAIL_LENGTH = 255
 
-// Modal para crear la cuenta de un empleado. No llama a la API:
+// Modal para crear la cuenta de un empleado o de un auditor; `title` dice cuál. No llama a la API:
 // usa onSave(values), que devuelve {} si se creó o { error, fields } si el servidor la rechazó.
-function EmployeeForm({ onClose, onSave }) {
+function AccountForm({ title, onClose, onSave }) {
     const {
         valores: values, errores: errors, formularioRef, cambiarCampo, validar,
         erroresServidor, atributosCampo, idError,
-    } = useFormulario(emptyEmployee, employeeFields)
+    } = useFormulario(emptyAccount, accountFields)
     const [saving, setSaving] = useState(false)
     const [saveError, setSaveError] = useState(null)
     const rulesId = useId()
@@ -79,13 +79,13 @@ function EmployeeForm({ onClose, onSave }) {
                 className='product-form-modal'
                 role='dialog'
                 aria-modal='true'
-                aria-labelledby='employee-form-title'
+                aria-labelledby='account-form-title'
                 onClick={(event) => event.stopPropagation()}
                 onSubmit={handleSubmit}
             >
                 <header className='product-form-header'>
                     <div>
-                        <h2 id='employee-form-title'>Agregar empleado</h2>
+                        <h2 id='account-form-title'>{title}</h2>
                         <p>Entregue la contraseña a la persona; después puede cambiarla desde Mi cuenta.</p>
                     </div>
                     <button type='button' className='product-form-close' aria-label='Cerrar' disabled={saving} onClick={close}>
@@ -94,9 +94,9 @@ function EmployeeForm({ onClose, onSave }) {
                 </header>
 
                 <div className='access-field'>
-                    <label htmlFor='employee-name'>Nombre completo</label>
+                    <label htmlFor='account-name'>Nombre completo</label>
                     <input
-                        id='employee-name'
+                        id='account-name'
                         type='text'
                         autoComplete='off'
                         maxLength={MAX_NAME_LENGTH}
@@ -110,9 +110,9 @@ function EmployeeForm({ onClose, onSave }) {
                 </div>
 
                 <div className='access-field'>
-                    <label htmlFor='employee-email'>Correo electrónico</label>
+                    <label htmlFor='account-email'>Correo electrónico</label>
                     <input
-                        id='employee-email'
+                        id='account-email'
                         type='email'
                         autoComplete='off'
                         maxLength={MAX_EMAIL_LENGTH}
@@ -165,4 +165,4 @@ function EmployeeForm({ onClose, onSave }) {
     )
 }
 
-export default EmployeeForm
+export default AccountForm

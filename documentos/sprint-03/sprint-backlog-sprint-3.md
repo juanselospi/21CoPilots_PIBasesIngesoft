@@ -32,11 +32,11 @@ Los puntos completos son los de las historias terminadas según `historias-de-us
 | E6 (SCRUM-165) | HU-02, HU-12, HU-06, PB-03, PB-04 y PB-33 | 29 | 10 | 8 | 4 | Parcial: HU-02 y HU-06 terminadas |
 | E7 (SCRUM-166) | HU-29 Historial del cliente | 5 | 5 | 2 | 2 | Terminada |
 | E8 (SCRUM-167) | Cierre del Sprint 3 | - | - | 12 | 6 | En curso |
-| E9 (SCRUM-168) | HU-30 Perfil de auditor | 5 | 0 | 4 | 2 | Parcial: el servidor está, falta el panel |
+| E9 (SCRUM-168) | HU-30 Perfil de auditor | 5 | 0 | 4 | 3 | Parcial: servidor y panel listos, falta la confirmación del cliente (SCRUM-217) |
 | E10 (SCRUM-169) | HU-31 y HU-32 | 8 | 0 | 5 | 3 | Parcial: el servidor está, faltan las pantallas |
-| | **Total** | **102** | **33** | **59** | **32** | |
+| | **Total** | **102** | **33** | **59** | **33** | |
 
-Por integrante, de lo que está terminado: Juan 13 de 14, Joaquín 9 de 15, Jeferson 8 de 16 y Agustín 2 de 14. Lo que sigue en revisión, en curso o por hacer se puede terminar hasta la entrega del 3/12; si entra, hay que actualizar su fila, el resumen de arriba y `historias-de-usuario.md`.
+Por integrante, de lo que está terminado: Juan 13 de 14, Joaquín 9 de 15, Jeferson 8 de 16 y Agustín 3 de 14. Lo que sigue en revisión, en curso o por hacer se puede terminar hasta la entrega del 3/12; si entra, hay que actualizar su fila, el resumen de arriba y `historias-de-usuario.md`.
 
 ## 1. Resumen por historia
 
@@ -197,7 +197,7 @@ Requerimiento extra del 26/11. El auditor es un tercer perfil de solo lectura: r
 | SCRUM-217 | [Docs] Confirmar con el cliente qué puede ver el auditor y quién crea su cuenta; actualizar `matriz-permisos.md` con la columna del auditor y anotar la decisión en `cambios-siguiente-sprint.md` | Joaquín Rodríguez | Must | 27 nov | - | En curso |
 | SCRUM-218 | [BD] Migración 027: especialización `admin.auditor` (correo, activo, quién la creó), con prueba SQL de que una cuenta de auditor no puede registrar movimientos de inventario ni tener carrito | Joaquín Rodríguez | Must | 28 nov | SCRUM-193, SCRUM-217 | Terminada |
 | SCRUM-219 | [BE] Rol `auditor` en la sesión y en `exigirRol`; la bitácora y los reportes aceptan administrador o auditor, y todo lo que cambia datos sigue siendo solo del administrador; el propietario crea, lista y desactiva cuentas de auditor; pruebas de 401 y 403 por ruta | Jeferson Marín | Must | 29 nov | SCRUM-218 | Terminada |
-| SCRUM-220 | [FE] Panel del auditor de solo lectura (bitácora y reportes, sin botones de acciones) y su ruta protegida; en Configuración, el propietario crea la cuenta del auditor | Agustín Soto | Must | 30 nov | SCRUM-219, SCRUM-196 | Por hacer |
+| SCRUM-220 | [FE] Panel del auditor de solo lectura (bitácora y reportes, sin botones de acciones) y su ruta protegida; en Configuración, el propietario crea la cuenta del auditor | Agustín Soto | Must | 30 nov | SCRUM-219, SCRUM-196 | Terminada |
 
 ### E10 (SCRUM-169) - HU-31 y HU-32 Retroalimentación de la demo del Sprint 2
 
