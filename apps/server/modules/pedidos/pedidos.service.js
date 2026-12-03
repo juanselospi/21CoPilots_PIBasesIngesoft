@@ -31,6 +31,7 @@ import { validarConsultaDeMisPedidos } from "./mis-pedidos/validar-consulta-de-m
 import { validarRechazoDePago } from "./administracion/validar-rechazo-de-pago.js";
 import { admiteEdicion, ESTADOS, estadoAnterior, siguientesEstados, transicionar } from "./estados/maquina-de-estados.js";
 import { idDelPedido, motivoDelPedido } from "./referencia-del-pedido.js";
+import { diferenciaPorCobrar } from "./creditos/creditos-de-pedidos.js";
 
 const MAXIMO_DE_MIS_PEDIDOS = 100;
 
@@ -472,7 +473,7 @@ export class PedidosService {
   async listarParaAdministracion(consulta) {
     const filtros = validarConsultaDePedidos(consulta);
     const { pedidos, total } = await this.#repositorio.listarParaAdministracion(filtros);
-    return { pedidos: pedidos.map(conMontos), total, pagina: filtros.pagina, limite: filtros.limite };
+    return { pedidos: pedidos.map(conDiferenciaPorCobrar), total, pagina: filtros.pagina, limite: filtros.limite };
   }
 
   /**
@@ -726,6 +727,18 @@ function conMontos(pedido) {
   const subtotal = redondear(pedido.subtotal);
   const impuesto = redondear(pedido.impuesto);
   return { ...pedido, subtotal, impuesto, total: totalConEntrega({ subtotal, impuesto, costoEntrega: pedido.costoEntrega }) };
+}
+
+// En el listado del panel, lo que falta cobrar de un pedido ya pagado, con la misma cuenta que el detalle
+function conDiferenciaPorCobrar(pedido) {
+  const { valorLineas = 0, pagado = 0, creditoOtorgado = 0, ...resto } = pedido;
+  const valor = redondear(valorLineas + pedido.costoEntrega);
+  return {
+    ...conMontos(resto),
+    diferenciaPorCobrar: diferenciaPorCobrar({
+      estado: pedido.estado, valor, pagado, acreditado: creditoOtorgado, unidades: pedido.unidades,
+    }),
+  };
 }
 
 const redondear = (monto) => Math.round((monto + Number.EPSILON) * 100) / 100;
