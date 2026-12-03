@@ -80,10 +80,56 @@ export function productosElegibles(productos, lineas, precioMaximo = null) {
 // El tope para pedirle al servidor: un centavo de más, y lo exacto lo decide productosElegibles
 export const topeDeBusqueda = (precioMaximo) => (precioMaximo + 0.01).toFixed(2)
 
-// El crédito que dejó un cambio: lo acumulado después menos lo de antes
-export const creditoNuevo = (antes, despues) => redondear(despues.creditoOtorgado - antes.creditoOtorgado)
-
 export const estaPagado = (pedido) => pedido.pagos.some(({ estadoPago }) => estadoPago === 'aprobado')
+
+// Lo que el detalle muestra siempre debajo del total (HU-31). Es la misma cuenta que hace el servidor
+// en la vista previa: lo pagado que no se devolvió como crédito ya cubre parte del valor del pedido y el
+// resto falta cobrarlo. Un pedido cancelado ya no se cobra.
+export function saldoDelPedido({ estado, lineas, costoEntrega, pagos, creditoOtorgado = 0 }) {
+    const pagado = redondear(pagos
+        .filter(({ estadoPago }) => estadoPago === 'aprobado')
+        .reduce((suma, { monto }) => suma + Number(monto), 0))
+    const porCobrar = estado === 'cancelado'
+        ? 0
+        : Math.max(0, redondear(valorDelPedido(lineas, costoEntrega) - (pagado - creditoOtorgado)))
+    return { pagado, creditoOtorgado, porCobrar }
+}
+
+// Lo que vale el pedido como se cobra: el precio con impuesto de cada unidad por la cantidad, más el envío.
+// Puede diferir por un centavo del «Total», que calcula el impuesto sobre el subtotal; el servidor usa
+// esta cuenta para los créditos, así que con ella los montos del detalle y de los diálogos coinciden.
+const valorDelPedido = (lineas, costoEntrega) =>
+    redondear(lineas.reduce((suma, linea) => suma + redondear(precioPagado(linea) * linea.cantidad), 0) + costoEntrega)
+
+// Los montos de la vista previa de un cambio, en el orden en que se leen en el diálogo (HU-31).
+// Si no se ha pagado nada, solo importan los totales: no se habla de pagado, crédito ni por cobrar.
+export function filasDeMontos({ pagado, totalActual, totalNuevo, credito, porCobrar }) {
+    const totales = [
+        { etiqueta: 'Total actual', monto: totalActual },
+        { etiqueta: 'Total nuevo', monto: totalNuevo, destacado: true },
+    ]
+    if (!(pagado > 0)) return totales
+    return [
+        { etiqueta: 'Pagado', monto: pagado },
+        ...totales,
+        { etiqueta: 'Crédito a favor del cliente', monto: credito, destacado: true },
+        { etiqueta: 'Por cobrar', monto: porCobrar, destacado: true },
+    ]
+}
+
+// «El total pasó de $50.00 a $30.00: pagado $50.00, crédito a favor del cliente $20.00 y por cobrar $0.00.»
+export function resumenDeMontos(montos) {
+    const { totalActual, totalNuevo } = montos
+    const total = totalActual === totalNuevo
+        ? `El total sigue en ${priceFormat.format(totalNuevo)}`
+        : `El total pasó de ${priceFormat.format(totalActual)} a ${priceFormat.format(totalNuevo)}`
+    const partes = filasDeMontos(montos)
+        .filter(({ etiqueta }) => !etiqueta.startsWith('Total'))
+        .map(({ etiqueta, monto }) => `${etiqueta.toLowerCase()} ${priceFormat.format(monto)}`)
+    return partes.length > 0 ? `${total}: ${enumerar(partes)}.` : `${total}.`
+}
+
+const enumerar = (partes) => (partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}` : partes[0])
 
 // «2 × Halcón, 1 × Set de cartas y 3 más»
 export function resumenDeProductos(productos, visibles = 2) {

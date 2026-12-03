@@ -12,7 +12,9 @@ import { dateTimeFormat } from '../merchandise/merchandiseFormat.js'
 import { cambiarEstadoPedido, obtenerPedidoAdmin } from '../../api/pedidos.js'
 import { avisarCambioDeInventario } from '../../hooks/useAlertasDeInventario.js'
 import { useCambiosDelPedido, usePedidoAdmin } from '../../hooks/usePedidosAdmin.js'
-import { CANALES, ESTADOS, MODALIDADES, accionesDelPedido, describirCambio } from '../../utils/pedidosAdmin.js'
+import {
+    CANALES, ESTADOS, MODALIDADES, accionesDelPedido, describirCambio, saldoDelPedido,
+} from '../../utils/pedidosAdmin.js'
 import { OrderStatusChip, PaymentStatusChip } from './OrderChips.jsx'
 import OrderLines from './OrderLines.jsx'
 import ModalPresence from '../../components/modal-presence/ModalPresence.jsx'
@@ -65,15 +67,15 @@ function OrderDetail() {
         setConfirmingCancel(false)
     }
 
-    // Cambia las líneas y devuelve el pedido como quedó; si falla, quien lo pidió muestra el error junto a su control
+    // Cambia las líneas y devuelve los montos del cambio; si falla, el diálogo que lo pidió muestra el error
     const editLines = async (request) => {
         setBusy(true)
         try {
-            const next = await request()
-            setUpdated(next)
+            const { pedido, montos } = await request()
+            setUpdated(pedido)
             cambios.recargar()
             avisarCambioDeInventario()
-            return next
+            return montos
         } catch (error) {
             // Otra persona pudo haberlo cambiado. Se lee sin recargar la pantalla, para no perder ese mensaje
             obtenerPedidoAdmin(correo, numCarrito).then(setUpdated, () => {})
@@ -130,6 +132,7 @@ function OrderContent({ order, cambios, busy, onAction, onEdit }) {
     const actions = accionesDelPedido(order.estado, order.estadosSiguientes)
     const changes = cambios.datos?.datos ?? []
     const changesTotal = cambios.datos?.meta.total ?? 0
+    const balance = saldoDelPedido(order)
 
     return (
         <>
@@ -217,12 +220,13 @@ function OrderContent({ order, cambios, busy, onAction, onEdit }) {
                     <dd>{priceFormat.format(order.costoEntrega)}</dd>
                     <dt className='order-total'>Total</dt>
                     <dd className='order-total'>{priceFormat.format(order.total)}</dd>
-                    {order.creditoOtorgado > 0 && (
-                        <>
-                            <dt>Crédito a favor del cliente</dt>
-                            <dd>{priceFormat.format(order.creditoOtorgado)}</dd>
-                        </>
-                    )}
+                    {/* HU-31: siempre a la vista, también en cero */}
+                    <dt>Pagado</dt>
+                    <dd>{priceFormat.format(balance.pagado)}</dd>
+                    <dt>Crédito otorgado</dt>
+                    <dd>{priceFormat.format(balance.creditoOtorgado)}</dd>
+                    <dt>Por cobrar</dt>
+                    <dd>{priceFormat.format(balance.porCobrar)}</dd>
                 </dl>
                 {order.factura && <p className='orders-secondary'>Factura n.º {order.factura.numFactura}</p>}
             </section>

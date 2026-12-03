@@ -7,15 +7,21 @@ import { priceFormat } from '../../components/product-card/productFormat.js'
 import {
     agregarLineaAlPedido, cambiarCantidadDeLinea, quitarLineaDelPedido, reemplazarLineaDelPedido,
 } from '../../api/pedidos.js'
+import { useMontosDelCambio } from '../../hooks/usePedidosAdmin.js'
 import { aCantidad } from '../../utils/carrito.js'
-import { creditoNuevo, estaPagado, motivoSinEdicion, precioPagado } from '../../utils/pedidosAdmin.js'
+import { estaPagado, motivoSinEdicion, precioPagado, resumenDeMontos } from '../../utils/pedidosAdmin.js'
+import OrderChangeAmounts from './OrderChangeAmounts.jsx'
 import OrderProductPicker from './OrderProductPicker.jsx'
 import ModalPresence from '../../components/modal-presence/ModalPresence.jsx'
 
+const unidades = (cantidad) => (cantidad === 1 ? '1 unidad' : `${cantidad} unidades`)
+
 // Productos del pedido y su edición (HU-17). Si el estado no la permite, los controles quedan
-// bloqueados con el motivo. `onEdit` hace el cambio y devuelve el pedido como quedó.
+// bloqueados con el motivo. Cada cambio pasa por un diálogo que muestra antes los montos (HU-31).
+// `onEdit` hace el cambio y devuelve sus montos ya guardados.
 function OrderLines({ order, busy, onEdit }) {
     const [notice, setNotice] = useState(null)
+    const [changing, setChanging] = useState(null)
     const [removing, setRemoving] = useState(null)
     const [replacing, setReplacing] = useState(null)
     const [adding, setAdding] = useState(false)
@@ -25,18 +31,18 @@ function OrderLines({ order, busy, onEdit }) {
     const paid = estaPagado(order)
     const blockedBy = editable ? undefined : motivoSinEdicion(order.estado)
 
+    // El aviso repite los montos que se vieron en el diálogo, ya con lo que quedó guardado
     const edit = async (request, message) => {
         setNotice(null)
-        const next = await onEdit(request)
-        const credit = creditoNuevo(order, next)
-        setNotice({
-            key: Date.now(),
-            text: credit > 0 ? `${message} Quedó un crédito a favor del cliente de ${priceFormat.format(credit)}.` : message,
-        })
+        const montos = await onEdit(request)
+        setNotice({ key: Date.now(), text: montos ? `${message} ${resumenDeMontos(montos)}` : message })
     }
 
-    const changeQuantity = ({ sku, nombre }, cantidad) =>
-        edit(() => cambiarCantidadDeLinea(correo, numCarrito, sku, cantidad), `Cantidad de ${nombre} actualizada a ${cantidad}.`)
+    const confirmChange = async () => {
+        const { line: { sku, nombre }, cantidad } = changing
+        await edit(() => cambiarCantidadDeLinea(correo, numCarrito, sku, cantidad), `Cantidad de ${nombre} actualizada a ${cantidad}.`)
+        setChanging(null)
+    }
 
     const confirmRemove = async () => {
         const { sku, nombre } = removing
@@ -78,7 +84,7 @@ function OrderLines({ order, busy, onEdit }) {
             )}
             {editable && paid && (
                 <p className='orders-secondary'>
-                    Pedido pagado: lo que se quite queda como crédito a favor del cliente y lo que se agregue no se cobra desde aquí.
+                    Pedido pagado: antes de confirmar cada cambio se muestra el crédito exacto que queda a favor del cliente o lo que falta cobrar.
                 </p>
             )}
             {notice && (
@@ -106,7 +112,7 @@ function OrderLines({ order, busy, onEdit }) {
                                 busy={busy}
                                 blockedBy={blockedBy}
                                 reasonId={editable ? undefined : reasonId}
-                                onSave={changeQuantity}
+                                onSave={(cantidad) => setChanging({ line, cantidad })}
                                 onRemove={setRemoving}
                                 onReplace={setReplacing}
                             />
@@ -116,15 +122,33 @@ function OrderLines({ order, busy, onEdit }) {
             </div>
 
             <ModalPresence>
+                {changing && (
+                    <LineChangeDialog
+                        title={`¿Cambiar la cantidad de ${changing.line.nombre}?`}
+                        message={`De ${unidades(changing.line.cantidad)} a ${unidades(changing.cantidad)}. ${
+                            changing.cantidad > changing.line.cantidad
+                                ? 'Las unidades de más salen del inventario.'
+                                : 'Las unidades de menos vuelven al inventario.'
+                        }`}
+                        confirmLabel='Cambiar cantidad'
+                        busyLabel='Guardando…'
+                        previewKey={[changing.line.sku, changing.cantidad]}
+                        preview={(signal) => cambiarCantidadDeLinea(correo, numCarrito, changing.line.sku, changing.cantidad, { vistaPrevia: true, signal })}
+                        onConfirm={confirmChange}
+                        onCancel={() => setChanging(null)}
+                    />
+                )}
+            </ModalPresence>
+
+            <ModalPresence>
                 {removing && (
-                    <ConfirmDialog
+                    <LineChangeDialog
                         title={`¿Quitar ${removing.nombre}?`}
-                        message={`${removing.cantidad === 1 ? 'La unidad vuelve' : `Las ${removing.cantidad} unidades vuelven`} al inventario${
-                            paid ? ' y lo cobrado queda como crédito a favor del cliente' : ''
-                        }.`}
+                        message={`${removing.cantidad === 1 ? 'La unidad vuelve' : `Las ${removing.cantidad} unidades vuelven`} al inventario.`}
                         confirmLabel='Quitar'
                         busyLabel='Quitando…'
-                        cancelLabel='Volver'
+                        previewKey={[removing.sku]}
+                        preview={(signal) => quitarLineaDelPedido(correo, numCarrito, removing.sku, { vistaPrevia: true, signal })}
                         onConfirm={confirmRemove}
                         onCancel={() => setRemoving(null)}
                     />
@@ -140,6 +164,8 @@ function OrderLines({ order, busy, onEdit }) {
                         askQuantity
                         confirmLabel='Agregar'
                         busyLabel='Agregando…'
+                        preview={({ sku, cantidad }, signal) =>
+                            agregarLineaAlPedido(correo, numCarrito, { sku, cantidad }, { vistaPrevia: true, signal })}
                         onConfirm={confirmAdd}
                         onCancel={() => setAdding(false)}
                     />
@@ -155,6 +181,8 @@ function OrderLines({ order, busy, onEdit }) {
                         maxPrice={precioPagado(replacing)}
                         confirmLabel='Reemplazar'
                         busyLabel='Reemplazando…'
+                        preview={({ sku }, signal) =>
+                            reemplazarLineaDelPedido(correo, numCarrito, replacing.sku, sku, { vistaPrevia: true, signal })}
                         onConfirm={confirmReplace}
                         onCancel={() => setReplacing(null)}
                     />
@@ -164,106 +192,88 @@ function OrderLines({ order, busy, onEdit }) {
     )
 }
 
+// Confirmación de cambiar la cantidad o quitar una línea, con los montos del cambio. No deja confirmar
+// mientras se calculan ni si el servidor ya dijo que el cambio no se puede hacer.
+function LineChangeDialog({ preview, previewKey, ...dialog }) {
+    const amounts = useMontosDelCambio(preview, previewKey)
+    return (
+        <ConfirmDialog {...dialog} cancelLabel='Volver' confirmDisabled={amounts.cargando || Boolean(amounts.error)}>
+            <OrderChangeAmounts preview={amounts} />
+        </ConfirmDialog>
+    )
+}
+
 // Una línea con sus controles. La cantidad se guarda con un botón y no al tocar el selector: en un
-// pedido pagado, bajarla deja un crédito que volver a subirla no deshace.
+// pedido pagado, bajarla deja un crédito que volver a subirla no deshace. «Guardar» abre la confirmación
+// con los montos, y si el cambio falla el error se queda en ese diálogo.
 function OrderLine({ line, busy, blockedBy, reasonId, onSave, onRemove, onReplace }) {
     const [draft, setDraft] = useState(String(line.cantidad))
-    const [saving, setSaving] = useState(false)
-    const [error, setError] = useState(null)
-    const errorId = useId()
 
     const blocked = Boolean(blockedBy)
     const quantity = aCantidad(draft)
     const changed = quantity !== line.cantidad
 
-    const changeDraft = (value) => {
-        setDraft(value)
-        setError(null)
-    }
-
-    const save = async () => {
-        setSaving(true)
-        setError(null)
-        try {
-            await onSave(line, quantity)
-        } catch (saveError) {
-            setError(saveError.message)
-        } finally {
-            setSaving(false)
-        }
-    }
-
     return (
-        <>
-            <tr>
-                <td className='product-table-sku codigo'>{line.sku}</td>
-                <td>{line.nombre}</td>
-                <td className='product-table-number order-line-quantity'>
-                    <QuantityStepper
-                        // Bloqueada muestra lo guardado, no lo que se estaba por cambiar
-                        value={blocked ? String(line.cantidad) : draft}
-                        onType={changeDraft}
-                        onStep={(next) => changeDraft(String(next))}
-                        onDone={() => setDraft(String(quantity))}
-                        disabled={blocked}
-                        busy={busy}
-                        inputAttributes={{
-                            'aria-label': `Cantidad de ${line.nombre}`,
-                            'aria-invalid': error ? true : undefined,
-                            'aria-describedby': error ? errorId : reasonId,
-                        }}
-                    />
-                </td>
-                <td className='product-table-number'>{priceFormat.format(line.precioUnitario)}</td>
-                <td className='product-table-number'>{priceFormat.format(line.subtotal)}</td>
-                <td className='product-table-number'>
-                    <div className='order-line-actions'>
-                        {changed && !blocked ? (
-                            <>
-                                <button type='button' className='products-button products-button-primary' disabled={busy} onClick={save}>
-                                    {saving ? 'Guardando…' : 'Guardar'}
-                                </button>
-                                <button type='button' className='products-button' disabled={busy} onClick={() => changeDraft(String(line.cantidad))}>
-                                    Descartar
-                                </button>
-                            </>
-                        ) : (
-                            <>
-                                <button
-                                    type='button'
-                                    className='products-button'
-                                    disabled={blocked || busy}
-                                    title={blockedBy}
-                                    aria-label={`Reemplazar ${line.nombre}`}
-                                    aria-describedby={reasonId}
-                                    onClick={() => onReplace(line)}
-                                >
-                                    Reemplazar
-                                </button>
-                                <button
-                                    type='button'
-                                    className='products-button order-button-cancel'
-                                    disabled={blocked || busy}
-                                    title={blockedBy}
-                                    aria-label={`Quitar ${line.nombre}`}
-                                    aria-describedby={reasonId}
-                                    onClick={() => onRemove(line)}
-                                >
-                                    Quitar
-                                </button>
-                            </>
-                        )}
-                    </div>
-                </td>
-            </tr>
-            {error && (
-                <tr className='order-line-error-row'>
-                    <td colSpan={6}>
-                        <p id={errorId} className='order-line-error' role='alert'>{error}</p>
-                    </td>
-                </tr>
-            )}
-        </>
+        <tr>
+            <td className='product-table-sku codigo'>{line.sku}</td>
+            <td>{line.nombre}</td>
+            <td className='product-table-number order-line-quantity'>
+                <QuantityStepper
+                    // Bloqueada muestra lo guardado, no lo que se estaba por cambiar
+                    value={blocked ? String(line.cantidad) : draft}
+                    onType={setDraft}
+                    onStep={(next) => setDraft(String(next))}
+                    onDone={() => setDraft(String(quantity))}
+                    disabled={blocked}
+                    busy={busy}
+                    inputAttributes={{
+                        'aria-label': `Cantidad de ${line.nombre}`,
+                        'aria-describedby': reasonId,
+                    }}
+                />
+            </td>
+            <td className='product-table-number'>{priceFormat.format(line.precioUnitario)}</td>
+            <td className='product-table-number'>{priceFormat.format(line.subtotal)}</td>
+            <td className='product-table-number'>
+                <div className='order-line-actions'>
+                    {changed && !blocked ? (
+                        <>
+                            <button type='button' className='products-button products-button-primary' disabled={busy} onClick={() => onSave(quantity)}>
+                                Guardar
+                            </button>
+                            <button type='button' className='products-button' disabled={busy} onClick={() => setDraft(String(line.cantidad))}>
+                                Descartar
+                            </button>
+                        </>
+                    ) : (
+                        <>
+                            <button
+                                type='button'
+                                className='products-button'
+                                disabled={blocked || busy}
+                                title={blockedBy}
+                                aria-label={`Reemplazar ${line.nombre}`}
+                                aria-describedby={reasonId}
+                                onClick={() => onReplace(line)}
+                            >
+                                Reemplazar
+                            </button>
+                            <button
+                                type='button'
+                                className='products-button order-button-cancel'
+                                disabled={blocked || busy}
+                                title={blockedBy}
+                                aria-label={`Quitar ${line.nombre}`}
+                                aria-describedby={reasonId}
+                                onClick={() => onRemove(line)}
+                            >
+                                Quitar
+                            </button>
+                        </>
+                    )}
+                </div>
+            </td>
+        </tr>
     )
 }
 
