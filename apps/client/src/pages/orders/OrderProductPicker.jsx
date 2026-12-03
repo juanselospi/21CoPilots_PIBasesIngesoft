@@ -3,10 +3,12 @@ import '../../components/confirm-dialog/ConfirmDialog.css'
 import QuantityStepper from '../../components/quantity-stepper/QuantityStepper.jsx'
 import { priceFormat } from '../../components/product-card/productFormat.js'
 import { useListadoAdministrativo } from '../../hooks/useListadoAdministrativo.js'
+import { useMontosDelCambio } from '../../hooks/usePedidosAdmin.js'
 import { aCantidad } from '../../utils/carrito.js'
 import { precioParaComparar, productosElegibles, topeDeBusqueda } from '../../utils/pedidosAdmin.js'
+import OrderChangeAmounts from './OrderChangeAmounts.jsx'
 
-// Espera para buscar hasta que el usuario deje de escribir
+// Espera para buscar, o para calcular los montos, hasta que el usuario deje de escribir
 const SEARCH_DELAY_MS = 300
 const PAGE_SIZE = 24
 
@@ -15,11 +17,16 @@ const stockText = ({ existencias }) => (existencias > 0 ? `${existencias} en exi
 // Diálogo para elegir un producto y agregarlo o reemplazar otro; busca por código o nombre.
 // `maxPrice` limita los resultados al precio pagado y `askQuantity` pide cuántas unidades.
 // `onConfirm` recibe { sku, nombre, cantidad }; si el servidor lo rechaza, su mensaje se queda aquí.
-function OrderProductPicker({ title, description, lines, maxPrice = null, askQuantity = false, confirmLabel, busyLabel, onConfirm, onCancel }) {
+// `preview({ sku, cantidad }, signal)` pide los montos del cambio con lo elegido (HU-31): se muestran
+// antes de confirmar y no se deja confirmar hasta tenerlos.
+function OrderProductPicker({
+    title, description, lines, maxPrice = null, askQuantity = false, confirmLabel, busyLabel, preview, onConfirm, onCancel,
+}) {
     const [search, setSearch] = useState('')
     const [q, setQ] = useState('')
     const [selected, setSelected] = useState(null)
     const [quantity, setQuantity] = useState('1')
+    const [previewQuantity, setPreviewQuantity] = useState(1)
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState(null)
     const titleId = useId()
@@ -29,6 +36,11 @@ function OrderProductPicker({ title, description, lines, maxPrice = null, askQua
         const timer = setTimeout(() => setQ(search.trim()), SEARCH_DELAY_MS)
         return () => clearTimeout(timer)
     }, [search])
+
+    useEffect(() => {
+        const timer = setTimeout(() => setPreviewQuantity(aCantidad(quantity)), SEARCH_DELAY_MS)
+        return () => clearTimeout(timer)
+    }, [quantity])
 
     useEffect(() => {
         const cancelOnEscape = (event) => {
@@ -45,6 +57,14 @@ function OrderProductPicker({ title, description, lines, maxPrice = null, askQua
     })
     const products = productosElegibles(listado.datos?.datos ?? [], lines, maxPrice)
     const total = listado.datos?.meta.total ?? 0
+
+    // Sin producto elegido no hay cambio que calcular
+    const amounts = useMontosDelCambio(
+        (signal) => (selected ? preview({ sku: selected.sku, cantidad: previewQuantity }, signal) : Promise.resolve(null)),
+        [selected?.sku ?? null, askQuantity ? previewQuantity : null],
+    )
+    // Mientras se escribe la cantidad los montos en pantalla todavía son de la anterior
+    const amountsReady = !amounts.cargando && !amounts.error && (!askQuantity || previewQuantity === aCantidad(quantity))
 
     const confirm = async () => {
         setBusy(true)
@@ -137,13 +157,15 @@ function OrderProductPicker({ title, description, lines, maxPrice = null, askQua
                     </div>
                 )}
 
+                {selected && <OrderChangeAmounts preview={amounts} />}
+
                 {error && <p className='confirm-dialog-error' role='alert'>{error}</p>}
 
                 <div className='confirm-dialog-actions'>
                     <button type='button' className='confirm-dialog-cancel' onClick={onCancel} disabled={busy}>
                         Volver
                     </button>
-                    <button type='button' className='products-button-primary' onClick={confirm} disabled={busy || !selected}>
+                    <button type='button' className='products-button-primary' onClick={confirm} disabled={busy || !selected || !amountsReady}>
                         {busy ? busyLabel : confirmLabel}
                     </button>
                 </div>

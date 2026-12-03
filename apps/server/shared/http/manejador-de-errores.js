@@ -18,6 +18,8 @@ const CODIGO_HTTP_POR_ERROR = {
   DATO_DUPLICADO: 409,
   TOKEN_INVALIDO: 400,
   DEMASIADOS_INTENTOS: 429,
+  DEMASIADOS_MENSAJES: 429,
+  CORREO_NO_ENVIADO: 503,
 };
 
 /**
@@ -39,20 +41,18 @@ export function manejadorDeErrores(error, _peticion, respuesta, _siguiente) {
     return;
   }
 
-  const estado = CODIGO_HTTP_POR_ERROR[error?.codigo] ?? 500;
+  // Un error de dominio conocido dice qué pasó aunque sea un 503, como un correo que no salió
+  const conocido = CODIGO_HTTP_POR_ERROR[error?.codigo] !== undefined;
 
-  if (estado >= 500) {
+  if (!conocido) {
     console.error("Error no controlado:", error);
+    respuesta.status(500).json({
+      error: { codigo: "ERROR_INTERNO", mensaje: "Ocurrió un error inesperado. Intente de nuevo.", detalles: null },
+    });
+    return;
   }
 
-  respuesta.status(estado).json({
-    error: {
-      codigo: estado >= 500 ? "ERROR_INTERNO" : error.codigo,
-      mensaje:
-        estado >= 500
-          ? "Ocurrió un error inesperado. Intente de nuevo."
-          : error.message,
-      detalles: estado >= 500 ? null : error.detalles ?? null,
-    },
+  respuesta.status(CODIGO_HTTP_POR_ERROR[error.codigo]).json({
+    error: { codigo: error.codigo, mensaje: error.message, detalles: error.detalles ?? null },
   });
 }

@@ -69,6 +69,24 @@ export class DemasiadosIntentos extends ErrorDeDominio {
   }
 }
 
+/** El formulario de contacto llegó a su límite de mensajes; se puede volver a escribir más tarde. */
+export class DemasiadosMensajes extends ErrorDeDominio {
+  constructor(segundos) {
+    const minutos = Math.ceil(segundos / 60);
+    super(
+      `Ya recibimos varios mensajes. Espere ${minutos} ${minutos === 1 ? "minuto" : "minutos"} antes de enviar otro.`,
+      { codigo: "DEMASIADOS_MENSAJES", detalles: { reintentarEnSegundos: segundos } }
+    );
+  }
+}
+
+/** El servidor de correo no aceptó el mensaje; no es culpa de quien lo envió. */
+export class CorreoNoEnviado extends ErrorDeDominio {
+  constructor() {
+    super("No pudimos enviar su mensaje. Intente de nuevo más tarde.", { codigo: "CORREO_NO_ENVIADO" });
+  }
+}
+
 /** Identificado, pero sin el rol necesario (RF-50, RNF-10). */
 export class NoAutorizado extends ErrorDeDominio {
   constructor(accion) {

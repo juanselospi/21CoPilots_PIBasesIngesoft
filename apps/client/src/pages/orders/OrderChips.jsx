@@ -1,4 +1,5 @@
-import { CircleCheck, CircleDot, CircleX, Clock, CreditCard, PackageCheck, TriangleAlert, Truck } from 'lucide-react'
+import { CircleCheck, CircleDot, CircleX, Clock, CreditCard, HandCoins, PackageCheck, TriangleAlert, Truck } from 'lucide-react'
+import { priceFormat } from '../../components/product-card/productFormat.js'
 import { ESTADOS } from '../../utils/pedidosAdmin.js'
 
 // Un chip siempre lleva palabra e icono, nunca solo el color
@@ -23,7 +24,18 @@ export function OrderStatusChip({ estado }) {
     return <span className={className}><Icon size={16} aria-hidden='true' />{ESTADOS[estado] ?? estado}</span>
 }
 
-export function PaymentStatusChip({ estadoPago }) {
+// `porCobrar` es lo que falta cobrar de un pedido ya pagado: en el detalle sale de diferenciaPorCobrar
+// y en el listado lo manda el servidor (`diferenciaPorCobrar`), con la misma cuenta. Con el último pago
+// aprobado y una diferencia sin cobrar, el chip no dice «Pagado»: no hay pago que confirmar, hay que
+// pedirle el dinero al cliente. Si el último pago está pendiente, manda ese: confirmarlo cubre la diferencia.
+export function PaymentStatusChip({ estadoPago, porCobrar = 0 }) {
+    if (estadoPago === 'aprobado' && porCobrar > 0) {
+        return (
+            <span className='chip chip-aviso'>
+                <HandCoins size={16} aria-hidden='true' />Falta cobrar {priceFormat.format(porCobrar)}
+            </span>
+        )
+    }
     const { label, className, Icon } = pagoChips[estadoPago] ?? sinPago
     return <span className={className}><Icon size={16} aria-hidden='true' />{label}</span>
 }

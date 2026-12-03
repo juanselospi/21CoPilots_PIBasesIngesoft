@@ -1,0 +1,13 @@
+﻿Bitácora de modificaciones de pedidos
+Período: del 1 sept 2026 al 2 dic 2026
+Usuario: empleado@dchobbies.test
+Generado el 02/12/2026 19:04
+
+Fecha,Número de pedido,Correo del cliente,Usuario,Correo del usuario,Cambio,Valor anterior,Valor nuevo
+2026-10-29 09:24,5,cliente16@correo.test,Empleado de Prueba,empleado@dchobbies.test,Pedido modificado,"Código: JUG-001 · Cantidad: 2 · Precio unitario: $86,25","Código: JUG-001 · Cantidad: 1 · Precio unitario: $86,25"
+2026-10-04 11:57,1,cliente24@correo.test,Empleado de Prueba,empleado@dchobbies.test,Pedido modificado,"Código: ANI-002 · Cantidad: 2 · Precio unitario: $74,52","Código: ANI-002 · Cantidad: 1 · Precio unitario: $74,52"
+2026-09-19 21:30,2,cliente21@correo.test,Empleado de Prueba,empleado@dchobbies.test,Pedido modificado,"Código: FUN-004 · Cantidad: 4 · Precio unitario: $14,49","Código: FUN-004 · Cantidad: 3 · Precio unitario: $14,49"
+
+Cambios,3
+Pedidos modificados,3
+Usuarios,1

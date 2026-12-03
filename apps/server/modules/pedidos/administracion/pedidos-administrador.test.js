@@ -9,6 +9,7 @@ import { crearRutasDePedidos } from "../pedidos.routes.js";
 import { crearExigirRol, ROLES } from "../../../shared/http/autorizacion-por-rol.js";
 import { manejadorDeErrores } from "../../../shared/http/manejador-de-errores.js";
 import { EntradaInvalida, RecursoNoEncontrado } from "../../../shared/errores/errores-de-dominio.js";
+import { diferenciaPorCobrar } from "../creditos/creditos-de-pedidos.js";
 
 const camposConProblemas = (consulta) => {
   try {
@@ -103,6 +104,42 @@ test("el listado redondea los montos de la vista y suma el envío al total", asy
   assert.equal(resultado.pedidos[0].total, 116.5);
 });
 
+test("HU-31: el listado dice cuánto falta cobrar de un pedido pagado al que se le agregó algo", async () => {
+  // Las líneas valen 125 y el envío 3.5; se pagaron 103.5 y no hubo crédito: faltan 25
+  const conDiferencia = { ...PEDIDO_EN_LISTADO, valorLineas: 125, pagado: 103.5, creditoOtorgado: 0 };
+  // Pagó 103.5 y se quitó algo por 40 (crédito 40): lo pagado cubre 63.5. Después se agregó algo
+  // por 15 sin cobrar: las líneas valen 75 y con el envío 78.5, faltan 15
+  const conCredito = { ...PEDIDO_EN_LISTADO, numCarrito: 3, valorLineas: 75, pagado: 103.5, creditoOtorgado: 40 };
+  const alDia = { ...PEDIDO_EN_LISTADO, numCarrito: 4, valorLineas: 100, pagado: 103.5, creditoOtorgado: 0 };
+  const servicio = new PedidosService({
+    repositorio: { listarParaAdministracion: async () => ({ pedidos: [conDiferencia, conCredito, alDia], total: 3 }) },
+  });
+
+  const { pedidos } = await servicio.listarParaAdministracion({});
+
+  assert.deepEqual(pedidos.map((pedido) => pedido.diferenciaPorCobrar), [25, 15, 0]);
+  // Los montos de la consulta no salen tal cual en el pedido del listado
+  assert.equal(pedidos[0].valorLineas, undefined);
+  assert.equal(pedidos[0].pagado, undefined);
+});
+
+test("HU-31: sin nada pagado o cancelado no hay diferencia por cobrar", () => {
+  // Contra entrega o SINPE por confirmar: todo el total queda por cobrar y es lo normal
+  assert.equal(diferenciaPorCobrar({ estado: "colocado", valor: 125, pagado: 0, acreditado: 0 }), 0);
+  assert.equal(diferenciaPorCobrar({ estado: "cancelado", valor: 125, pagado: 100, acreditado: 0 }), 0);
+  // Pagado de más (p. ej. después de quitar algo) no da diferencia negativa
+  assert.equal(diferenciaPorCobrar({ estado: "procesado", valor: 60, pagado: 100, acreditado: 0 }), 0);
+  assert.equal(diferenciaPorCobrar({ estado: "procesado", valor: 0.3, pagado: 0.1 + 0.1, acreditado: 0 }), 0.1);
+});
+
+test("HU-31: hasta un centavo por unidad de redondeo no queda por cobrar", () => {
+  // El checkout cobró 65.07 (precio final del catálogo) y aquí 57.59 con 13 % da 65.08
+  assert.equal(diferenciaPorCobrar({ estado: "colocado", valor: 65.08, pagado: 65.07, acreditado: 0, unidades: 1 }), 0);
+  // Con 3 unidades se aceptan hasta 3 centavos, pero no 4
+  assert.equal(diferenciaPorCobrar({ estado: "colocado", valor: 195.24, pagado: 195.21, acreditado: 0, unidades: 3 }), 0);
+  assert.equal(diferenciaPorCobrar({ estado: "colocado", valor: 195.24, pagado: 195.2, acreditado: 0, unidades: 3 }), 0.04);
+});
+
 test("el detalle junta cliente, líneas con el precio pagado, pagos, factura e historial", async () => {
   const servicio = new PedidosService({
     repositorio: {
@@ -187,6 +224,7 @@ test("el listado del panel es solo del administrador y responde con su total", a
   assert.deepEqual(cuerpo.datos[0].productos, [{ sku: "LEG-001", nombre: "Halcón", cantidad: 2 }]);
   assert.equal(cuerpo.datos[0].estado, "colocado");
   assert.equal(cuerpo.datos[0].estadoPago, "aprobado");
+  assert.equal(cuerpo.datos[0].diferenciaPorCobrar, 0);
   assert.equal(cuerpo.datos[0].moneda, "USD");
 });
 

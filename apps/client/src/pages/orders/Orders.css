@@ -165,25 +165,19 @@ td > .orders-secondary {
   gap: 8px;
 }
 
-/* El error va pegado a su línea: la fila de arriba no lleva línea de separación */
-.product-table tbody tr:has(+ .order-line-error-row) td {
-  border-bottom: none;
-}
-
-.product-table .order-line-error-row td {
-  padding-top: 0;
-}
-
-.product-table tbody .order-line-error-row:hover {
-  background: none;
-}
-
-.order-line-error {
-  padding: 8px 12px;
+/* Montos de un cambio en los diálogos (HU-31): lo que cambia para el cliente va más marcado */
+.order-change-amounts .order-totals {
+  grid-template-columns: minmax(0, 1fr) max-content;
+  justify-content: stretch;
+  padding: 12px 14px;
+  border: 1px solid var(--color-borde);
   border-radius: var(--radio-control);
-  background: var(--estado-error-fondo);
-  color: var(--estado-error-texto);
-  white-space: normal;
+  background: var(--color-fondo);
+}
+
+.order-change-amounts .order-totals .order-change-key {
+  color: var(--color-titulo);
+  font-weight: 700;
 }
 
 /* Buscador de productos para agregar o reemplazar */

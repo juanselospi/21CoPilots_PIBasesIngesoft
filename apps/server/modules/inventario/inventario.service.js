@@ -21,6 +21,9 @@ import { validarConsultaDeMovimientos } from "./validar-consulta-de-movimientos.
 // Así queda el movimiento cuando las existencias se corrigen en el modal "Editar producto"
 export const MOTIVO_DE_CORRECCION_DESDE_EL_PANEL = "Corrección desde el panel";
 
+// Así queda el ingreso de las unidades con las que se crea un producto (PB-33)
+export const MOTIVO_DE_EXISTENCIAS_INICIALES = "Existencias iniciales";
+
 /** Tipos de movimiento que admite inventario.producto_administra. */
 export const TIPOS_DE_MOVIMIENTO = Object.freeze({
   INGRESO: "ingreso",
@@ -94,6 +97,23 @@ export class InventarioService {
    */
   async fijarExistencias(sku, existencias, { responsable, motivo = MOTIVO_DE_CORRECCION_DESDE_EL_PANEL }) {
     return this.#ajustar(sku, (stock) => existencias - stock, { responsable, motivo });
+  }
+
+  /**
+   * PB-33: las unidades con las que nace un producto entran como un ingreso,
+   * con el costo del producto, dentro de la transacción que lo crea. Así el
+   * stock siempre es la suma de su historial. No publica nada: quien llama
+   * publica el movimiento después de confirmar.
+   */
+  async registrarExistenciasIniciales(cliente, { sku, cantidad, costoUnitario, responsable }) {
+    return this.#repositorio.registrarMovimiento(cliente, {
+      sku,
+      cantidad,
+      tipo: TIPOS_DE_MOVIMIENTO.INGRESO,
+      correoAdministrador: responsable,
+      costoUnitario,
+      motivo: MOTIVO_DE_EXISTENCIAS_INICIALES,
+    });
   }
 
   /**

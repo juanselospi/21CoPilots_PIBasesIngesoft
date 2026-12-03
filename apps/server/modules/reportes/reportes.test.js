@@ -51,7 +51,7 @@ test("el período es obligatorio y tiene que ser un rango válido", () => {
 
 test("cada reporte acepta solo sus filtros y los normaliza", () => {
   const filtros = validarConsultaDeReporte(
-    { ...PERIODO, familia: " Legos ", producto: "leg-001", cliente: "Ana@Correo.test", top: "5", agrupacion: "MES", canal: "WhatsApp" },
+    { ...PERIODO, familia: " Legos ", producto: "leg-001", cliente: "Ana@Correo.test", top: "5", agrupacion: "MES", canal: "WhatsApp", usuario: "Empleado@DCHobbies.test" },
     Object.values(FILTROS)
   );
 
@@ -60,6 +60,7 @@ test("cada reporte acepta solo sus filtros y los normaliza", () => {
     familia: "Legos",
     producto: "LEG-001",
     cliente: "ana@correo.test",
+    usuario: "empleado@dchobbies.test",
     top: 5,
     agrupacion: "mes",
     canal: "whatsapp",
@@ -71,6 +72,7 @@ test("cada reporte acepta solo sus filtros y los normaliza", () => {
     ["cliente", "top", "agrupacion"]
   );
   assert.deepEqual(camposConProblemas({ ...PERIODO, canal: "correo" }, [FILTROS.canal]), ["canal"]);
+  assert.deepEqual(camposConProblemas({ ...PERIODO, usuario: "empleado" }, [FILTROS.usuario]), ["usuario"]);
   // Sin agrupación se agrupa por día
   assert.equal(validarConsultaDeReporte(PERIODO, [FILTROS.agrupacion]).agrupacion, "dia");
 });

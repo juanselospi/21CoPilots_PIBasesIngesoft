@@ -245,6 +245,9 @@ export class PedidosRepository {
    * RF-46: los pedidos con su estado vigente, el de su último pago y un
    * resumen de productos, del más nuevo al más viejo. `busqueda` (ver
    * interpretarBusqueda) compara por partes el nombre del cliente y su correo.
+   * También trae lo que valen las líneas como se cobran (precio con impuesto por
+   * unidad, redondeado, por la cantidad), lo pagado y el crédito otorgado, para
+   * saber si falta cobrar una diferencia (HU-31).
    */
   async listarParaAdministracion({ estado, canal, pago = null, correo, busqueda = null, desde, hasta, limite, pagina }) {
     if (busqueda?.invalida) return { pedidos: [], total: 0 };
@@ -253,7 +256,14 @@ export class PedidosRepository {
       `SELECT v.correo_cliente, v.cliente, v.cedula, v.num_carrito, v.fecha_pedido_realizado,
               v.modalidad_entrega, v.subtotal, v.impuesto, v.costo_entrega, v.estado,
               p.canal, p.creado_por, p.nombre_destinatario,
-              productos.lineas, productos.unidades,
+              productos.lineas, productos.unidades, productos.valor_lineas,
+              (SELECT coalesce(sum(pa.monto), 0)
+                 FROM pagos.pago pa
+                WHERE pa.correo_cliente = v.correo_cliente AND pa.num_carrito = v.num_carrito
+                  AND pa.estado_pago = 'aprobado') AS pagado,
+              (SELECT coalesce(sum(cr.monto), 0)
+                 FROM clientes.credito cr
+                WHERE cr.correo_cliente = v.correo_cliente AND cr.num_carrito_pedido = v.num_carrito) AS credito_otorgado,
               (SELECT pa.estado_pago
                  FROM pagos.pago pa
                 WHERE pa.correo_cliente = v.correo_cliente AND pa.num_carrito = v.num_carrito
@@ -266,7 +276,9 @@ export class PedidosRepository {
         CROSS JOIN LATERAL (
               SELECT coalesce(json_agg(json_build_object('sku', a.sku, 'nombre', pr.nombre, 'cantidad', a.cantidad_solicitada)
                                        ORDER BY pr.nombre), '[]') AS lineas,
-                     coalesce(sum(a.cantidad_solicitada), 0) AS unidades
+                     coalesce(sum(a.cantidad_solicitada), 0) AS unidades,
+                     coalesce(sum(round(a.precio_unitario * (1 + a.tasa_impuesto_aplicada / 100), 2)
+                                  * a.cantidad_solicitada), 0) AS valor_lineas
                 FROM pedidos.agrega a
                 JOIN catalogo.producto pr ON pr.sku = a.sku
                WHERE a.correo_cliente = v.correo_cliente AND a.num_carrito = v.num_carrito
@@ -294,6 +306,9 @@ export class PedidosRepository {
         productos: fila.lineas,
         unidades: Number(fila.unidades),
         estadoPago: fila.estado_pago,
+        valorLineas: Number(fila.valor_lineas),
+        pagado: Number(fila.pagado),
+        creditoOtorgado: Number(fila.credito_otorgado),
       })),
       total: Number(rows[0]?.total ?? 0),
     };

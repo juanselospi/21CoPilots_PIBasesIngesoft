@@ -12,7 +12,15 @@ import { ImportacionPorAranceles } from "./precio/pasos/importacion-por-arancele
 import { MargenDeGanancia } from "./precio/pasos/margen-de-ganancia.js";
 import { ImpuestoDeVenta } from "./precio/pasos/impuesto-de-venta.js";
 
-export function crearModuloCatalogo({ pool, busDeEventos, exigirRol, umbralDeExistenciasBajas, fijarExistencias }) {
+export function crearModuloCatalogo({
+  pool,
+  busDeEventos,
+  exigirRol,
+  umbralDeExistenciasBajas,
+  fijarExistencias,
+  registrarExistenciasIniciales,
+  publicarMovimientos,
+}) {
   // El orden de estos pasos es la fórmula del precio
   const motorDePrecios = new MotorDePrecios([
     new ImportacionPorAranceles(),
@@ -27,6 +35,8 @@ export function crearModuloCatalogo({ pool, busDeEventos, exigirRol, umbralDeExi
     umbralDeExistenciasBajas,
     busDeEventos,
     fijarExistencias,
+    registrarExistenciasIniciales,
+    publicarMovimientos,
   });
   const familias = new FamiliasService({ repositorio, busDeEventos });
   const controlador = new CatalogoController({ servicio, familias });

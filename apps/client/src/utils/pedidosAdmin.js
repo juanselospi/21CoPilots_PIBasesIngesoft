@@ -80,10 +80,78 @@ export function productosElegibles(productos, lineas, precioMaximo = null) {
 // El tope para pedirle al servidor: un centavo de más, y lo exacto lo decide productosElegibles
 export const topeDeBusqueda = (precioMaximo) => (precioMaximo + 0.01).toFixed(2)
 
-// El crédito que dejó un cambio: lo acumulado después menos lo de antes
-export const creditoNuevo = (antes, despues) => redondear(despues.creditoOtorgado - antes.creditoOtorgado)
-
 export const estaPagado = (pedido) => pedido.pagos.some(({ estadoPago }) => estadoPago === 'aprobado')
+
+// Lo que el detalle muestra siempre debajo del total (HU-31). Es la misma cuenta que hace el servidor
+// en la vista previa: lo pagado que no se devolvió como crédito ya cubre parte del valor del pedido y el
+// resto falta cobrarlo. Un pedido cancelado ya no se cobra.
+export function saldoDelPedido({ estado, lineas, costoEntrega, pagos, creditoOtorgado = 0 }) {
+    const pagado = redondear(pagos
+        .filter(({ estadoPago }) => estadoPago === 'aprobado')
+        .reduce((suma, { monto }) => suma + Number(monto), 0))
+    const falta = estado === 'cancelado'
+        ? 0
+        : Math.max(0, redondear(valorDelPedido(lineas, costoEntrega) - (pagado - creditoOtorgado)))
+    const porCobrar = pagado > 0 && falta <= toleranciaDeRedondeo(lineas) ? 0 : falta
+    return { pagado, creditoOtorgado, porCobrar }
+}
+
+// El checkout cobra el precio final del catálogo y aquí se recalcula con el precio sin impuesto y la
+// tasa: con algunos productos difieren por un centavo por unidad. Hasta esa diferencia no es dinero
+// que el cliente deba; un producto agregado de verdad cuesta mucho más. Se quita cuando la línea
+// guarde el precio cobrado (SCRUM-230).
+const toleranciaDeRedondeo = (lineas) => redondear(lineas.reduce((suma, { cantidad }) => suma + cantidad, 0) * 0.01)
+
+// Lo que falta cobrar de un pedido que ya se pagó, porque después se le agregaron productos o unidades.
+// Un pedido sin ningún pago aprobado no cuenta: ahí todo el total queda por cobrar y es lo normal
+// (contra entrega, SINPE por confirmar).
+export function diferenciaPorCobrar(pedido) {
+    const { pagado, porCobrar } = saldoDelPedido(pedido)
+    return pagado > 0 ? porCobrar : 0
+}
+
+// Los estados con los que el pedido sigue hacia la entrega; ahí conviene avisar si falta cobrar algo
+const ESTADOS_DE_DESPACHO = new Set(['procesado', 'en_transito', 'finalizado'])
+
+// Si al pasar a `estado` hay que advertir que falta cobrar una diferencia, el monto; si no, 0.
+// Solo avisa: el sistema todavía no registra el cobro de una diferencia, así que no puede bloquear.
+export const diferenciaAlAvanzar = (pedido, estado) => (ESTADOS_DE_DESPACHO.has(estado) ? diferenciaPorCobrar(pedido) : 0)
+
+// Lo que vale el pedido como se cobra: el precio con impuesto de cada unidad por la cantidad, más el envío.
+// Puede diferir por un centavo del «Total», que calcula el impuesto sobre el subtotal; el servidor usa
+// esta cuenta para los créditos, así que con ella los montos del detalle y de los diálogos coinciden.
+const valorDelPedido = (lineas, costoEntrega) =>
+    redondear(lineas.reduce((suma, linea) => suma + redondear(precioPagado(linea) * linea.cantidad), 0) + costoEntrega)
+
+// Los montos de la vista previa de un cambio, en el orden en que se leen en el diálogo (HU-31).
+// Si no se ha pagado nada, solo importan los totales: no se habla de pagado, crédito ni por cobrar.
+export function filasDeMontos({ pagado, totalActual, totalNuevo, credito, porCobrar }) {
+    const totales = [
+        { etiqueta: 'Total actual', monto: totalActual },
+        { etiqueta: 'Total nuevo', monto: totalNuevo, destacado: true },
+    ]
+    if (!(pagado > 0)) return totales
+    return [
+        { etiqueta: 'Pagado', monto: pagado },
+        ...totales,
+        { etiqueta: 'Crédito a favor del cliente', monto: credito, destacado: true },
+        { etiqueta: 'Por cobrar', monto: porCobrar, destacado: true },
+    ]
+}
+
+// «El total pasó de $50.00 a $30.00: pagado $50.00, crédito a favor del cliente $20.00 y por cobrar $0.00.»
+export function resumenDeMontos(montos) {
+    const { totalActual, totalNuevo } = montos
+    const total = totalActual === totalNuevo
+        ? `El total sigue en ${priceFormat.format(totalNuevo)}`
+        : `El total pasó de ${priceFormat.format(totalActual)} a ${priceFormat.format(totalNuevo)}`
+    const partes = filasDeMontos(montos)
+        .filter(({ etiqueta }) => !etiqueta.startsWith('Total'))
+        .map(({ etiqueta, monto }) => `${etiqueta.toLowerCase()} ${priceFormat.format(monto)}`)
+    return partes.length > 0 ? `${total}: ${enumerar(partes)}.` : `${total}.`
+}
+
+const enumerar = (partes) => (partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}` : partes[0])
 
 // «2 × Halcón, 1 × Set de cartas y 3 más»
 export function resumenDeProductos(productos, visibles = 2) {

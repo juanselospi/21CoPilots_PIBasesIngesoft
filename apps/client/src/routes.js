@@ -48,3 +48,6 @@ const panelByRole = {
 export function panelPath(rol) {
     return panelByRole[rol] ?? null
 }
+
+// Formulario de contacto de la tienda (PB-04)
+export const CONTACT_PATH = '/contacto'
