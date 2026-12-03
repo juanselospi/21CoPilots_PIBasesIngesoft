@@ -16,7 +16,8 @@ import { CHECKOUT_PATH, CONFIRMATION_PATH } from '../../routes.js'
 import { hayFueraDeStock } from '../../utils/carrito.js'
 import { valoresDeLaDireccion } from '../../utils/direccion.js'
 import {
-    ENTREGA_VACIA, PAGO_VACIO, creditoQueSeUsa, cuerpoDeConfirmacion, pasoDeLosCampos, restantePorPagar, totalConEnvio,
+    ENTREGA_VACIA, PAGO_VACIO, avisoDeLaDireccion, creditoQueSeUsa, cuerpoDeConfirmacion, pasoDeLosCampos,
+    restantePorPagar, totalConEnvio,
 } from '../../utils/checkout.js'
 
 const CLIENT_ROLE = 'cliente'
@@ -204,6 +205,7 @@ function CheckoutSteps({ account, deliveries }) {
                             selected={selectedDelivery}
                             onSelect={(modalidadEntrega) => setDelivery((actual) => ({ ...actual, modalidadEntrega }))}
                             serverError={stepError}
+                            addressHint={avisoDeLaDireccion(account.direccion)}
                             onContinue={(values) => {
                                 setDelivery(values)
                                 setStepError(null)

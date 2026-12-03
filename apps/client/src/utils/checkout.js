@@ -43,6 +43,15 @@ export function creditoQueSeUsa(pago, saldo, total) {
 // Lo que falta despues del credito y se cobra con el medio de pago
 export const restantePorPagar = (total, creditoUsado) => redondear(total - creditoUsado)
 
+// El aviso debajo de la dirección, según lo que tenía guardada la cuenta: nada si no había dirección;
+// si era anterior a las cuatro partes, solo vino la exacta y hay que decir qué falta
+export function avisoDeLaDireccion(direccionDeLaCuenta) {
+    if (!direccionDeLaCuenta?.exacta) return null
+    const completa = ['provincia', 'canton', 'distrito'].every((parte) => direccionDeLaCuenta[parte])
+    if (!completa) return 'Tomamos la dirección exacta guardada en su cuenta. Complete la provincia, el cantón y el distrito.'
+    return 'Es la dirección guardada en su cuenta. Si la cambia, el cambio aplica solo a este pedido.'
+}
+
 // Lo que hay que llenar en la entrega. La direccion solo se pide si la modalidad la necesita
 export function reglasDeEntrega(modalidad) {
     const reglas = { modalidadEntrega: { obligatorio: true } }

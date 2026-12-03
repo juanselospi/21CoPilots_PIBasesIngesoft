@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-    PAGO_VACIO, camposDelPago, creditoQueSeUsa, cuerpoDeConfirmacion, formatoCvv, formatoTarjeta, formatoVencimiento,
+    PAGO_VACIO, avisoDeLaDireccion, camposDelPago, creditoQueSeUsa, cuerpoDeConfirmacion, formatoCvv, formatoTarjeta, formatoVencimiento,
     largoConEspacios, marcaDeTarjeta, nombreDelMetodo,
     pasoDeLosCampos, reglasDeEntrega, reglasDePago, restantePorPagar, tarjetaVencida, totalConEnvio, ultimosDigitos,
 } from './checkout.js'
@@ -21,6 +21,14 @@ test('entrega: la dirección se pide solo si la modalidad la necesita', () => {
     const valores = { modalidadEntrega: 'mensajero', ...DIRECCION_VACIA, canton: '  ' }
     assert.deepEqual(Object.keys(validarCampos(valores, reglasDeEntrega(conDireccion))), ['provincia', 'canton', 'distrito', 'exacta'])
     assert.deepEqual(validarCampos(valores, reglasDeEntrega(sinDireccion)), {})
+})
+
+test('entrega: el aviso dice de dónde viene la dirección y qué falta', () => {
+    assert.equal(avisoDeLaDireccion(null), null)
+    assert.equal(avisoDeLaDireccion({ provincia: null, canton: null, distrito: null, exacta: null }), null)
+    assert.match(avisoDeLaDireccion(SAN_PEDRO), /^Es la dirección guardada en su cuenta\. Si la cambia, el cambio aplica solo a este pedido\.$/)
+    const anterior = { provincia: null, canton: null, distrito: null, exacta: 'San Pedro, Montes de Oca' }
+    assert.match(avisoDeLaDireccion(anterior), /^Tomamos la dirección exacta guardada en su cuenta\. Complete la provincia, el cantón y el distrito\.$/)
 })
 
 test('vencimiento: sirve hasta el último día del mes', () => {

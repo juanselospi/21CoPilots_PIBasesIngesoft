@@ -5,8 +5,9 @@ import { useFormulario } from '../../hooks/useFormulario.js'
 import { reglasDeEntrega } from '../../utils/checkout.js'
 import StepTitle from './StepTitle.jsx'
 
-// Paso 1: la modalidad con su costo y la direccion, que no se pide con "Entrega personal"
-function DeliveryStep({ deliveries, values, selected, onSelect, serverError, onContinue }) {
+// Paso 1: la modalidad con su costo y la direccion, que no se pide con "Entrega personal".
+// `addressHint` dice de donde salio la direccion que viene llena (null si Mi cuenta no tenia)
+function DeliveryStep({ deliveries, values, selected, onSelect, serverError, onContinue, addressHint = null }) {
     const {
         valores, errores, formularioRef, cambiarCampo, validar, erroresServidor, atributosCampo, idError,
     } = useFormulario(values, reglasDeEntrega(selected))
@@ -63,7 +64,7 @@ function DeliveryStep({ deliveries, values, selected, onSelect, serverError, onC
                         valores={valores}
                         onChange={cambiarCampo}
                         atributosCampo={atributosCampo}
-                        describedBy={hintId}
+                        describedBy={addressHint ? hintId : undefined}
                         renderField={({ campo, etiqueta, inputId, control }) => (
                             <div className='checkout-field'>
                                 <label htmlFor={inputId}>{etiqueta}</label>
@@ -72,7 +73,7 @@ function DeliveryStep({ deliveries, values, selected, onSelect, serverError, onC
                             </div>
                         )}
                     />
-                    <p id={hintId} className='checkout-hint'>Si la cambia aquí, solo aplica a este pedido; la de Mi cuenta queda igual.</p>
+                    {addressHint && <p id={hintId} className='checkout-hint'>{addressHint}</p>}
                 </div>
             )}
 
