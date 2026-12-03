@@ -271,7 +271,7 @@ Prioridad MoSCoW entre paréntesis. Est. = puntos de historia.
 | HU-12 | Confirmación del pedido, pago y facturación (cont.) | Alta (M) | 13 | S2 -> S3 | Parcial: la factura sigue con «POR DEFINIR» en la cédula jurídica y la dirección del negocio (SCRUM-172 y SCRUM-200). |
 | HU-06 | Búsqueda y filtrado de productos (cliente) | Media (S) | 5 | S3 | Terminada: la búsqueda por código exacto entró el 29/11 (PR #154). |
 | HU-14 | Seguimiento de pedidos | Alta (M) | 5 | S2 / S3 | Repartida: cambio de estado y cancelación en HU-17 (S2); seguimiento del cliente en HU-29 (S3). |
-| PB-03 | Pedidos activos simultáneos sin límite | Alta (M) | 2 | S3 | Implementado desde S2; falta la verificación con capturas (SCRUM-202). |
+| PB-03 | Pedidos activos simultáneos sin límite | Alta (M) | 2 | S3 | **Terminada** (02/12). Cinco compras seguidas del mismo cliente sin rechazo, con prueba automática; capturas en `evidencias/pedidos/pedidos-activos-sin-limite/` (SCRUM-202). |
 | PB-04 | Canal de contacto al correo del negocio | Alta (M) | 2 | S3 | Pendiente (SCRUM-201). Depende de que el cliente pase el correo real. |
 | PB-26 | Configurar las tarifas de envío | - | - | S3 | Sigue con montos de prueba hasta que el cliente pase los reales (SCRUM-200). |
 | PB-27 | Datos fiscales del negocio | - | - | S3 | Sigue en «POR DEFINIR» hasta que el cliente pase los datos (SCRUM-200). |

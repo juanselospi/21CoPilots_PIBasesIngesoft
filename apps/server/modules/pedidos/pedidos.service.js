@@ -3,8 +3,10 @@
  *
  * El carrito está en carrito/carrito.service.js.
  *
+ * RF-29 (RN-12): un cliente puede tener varios pedidos activos a la vez;
+ * confirmar no revisa cuántos tiene.
+ *
  * POR IMPLEMENTAR
- *   RF-29         Sin límite de pedidos activos (RN-12)
  *   RF-31         Comprobante
  *
  * Confirmar es una sola transacción: bloquea el stock de cada línea, lo
