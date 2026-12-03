@@ -1,4 +1,4 @@
-// Reglas y textos de la pestaña «Bitácora» de Configuración.
+// Reglas y textos de la pestaña «Bitácora» de «Cuentas y bitácora».
 
 import { priceFormat } from '../components/product-card/productFormat.js'
 import { movementTypes } from '../pages/merchandise/merchandiseFormat.js'

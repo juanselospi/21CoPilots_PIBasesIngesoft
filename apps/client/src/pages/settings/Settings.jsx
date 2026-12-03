@@ -14,7 +14,7 @@ const sections = [
     { key: 'bitacora', label: 'Bitácora', Icon: ScrollText, Content: AuditLog },
 ]
 
-// Pantalla «Configuración» del panel; la pestaña abierta vive en la URL (?seccion=bitacora).
+// Pantalla «Cuentas y bitácora» del panel (ruta /admin/configuracion); la pestaña abierta vive en la URL (?seccion=bitacora).
 // Un empleado solo ve la bitácora: no llega a pedir las listas de cuentas, que el servidor
 // le rechazaría y anotaría como acceso denegado.
 function Settings() {
@@ -27,11 +27,11 @@ function Settings() {
     return (
         <main className='products'>
             <section className='products-header'>
-                <h1>Configuración</h1>
+                <h1>Cuentas y bitácora</h1>
             </section>
 
             {available.length > 1 && (
-                <div className='products-view-toggle settings-tabs' role='tablist' aria-label='Secciones de configuración'>
+                <div className='products-view-toggle settings-tabs' role='tablist' aria-label='Secciones de cuentas y bitácora'>
                     {available.map(({ key, label, Icon }) => (
                         <button
                             key={key}

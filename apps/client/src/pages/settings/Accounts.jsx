@@ -29,7 +29,7 @@ const noticeByAction = {
     reactivar: ({ nombre }) => `Se reactivó la cuenta de ${nombre}.`,
 }
 
-// Secciones «Empleados» (HU-02) y «Auditores» (HU-30) de Configuración: consulta, crea, desactiva
+// Secciones «Empleados» (HU-02) y «Auditores» (HU-30) de «Cuentas y bitácora»: consulta, crea, desactiva
 // y reactiva cuentas. `kind` es EMPLOYEES o AUDITORS de accountKinds.js.
 function Accounts({ kind }) {
     const { usuario } = useSesion()

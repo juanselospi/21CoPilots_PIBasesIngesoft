@@ -1,4 +1,4 @@
-// Lo que cambia entre las cuentas de empleado y las de auditor en Configuración.
+// Lo que cambia entre las cuentas de empleado y las de auditor en «Cuentas y bitácora».
 // La tabla, el formulario y las acciones son los mismos (Accounts.jsx y AccountForm.jsx).
 
 import { cambiarActivoAuditor, crearAuditor, listarAuditores } from '../../api/auditores.js'

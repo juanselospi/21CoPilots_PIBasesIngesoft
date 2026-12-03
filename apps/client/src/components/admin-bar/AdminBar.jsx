@@ -16,7 +16,7 @@ const sections = [
     { to: '/admin/ventas', label: 'Ventas' },
     { to: '/admin/pedidos', label: 'Pedidos' },
     { to: '/admin/reportes', label: 'Reportes' },
-    { to: '/admin/configuracion', label: 'Configuración' },
+    { to: '/admin/configuracion', label: 'Cuentas y bitácora' },
 ]
 
 // Barra de arriba del panel: a la izquierda el logo y las pantallas; a la derecha
