@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import './Footer.css'
-import { catalogPath } from '../../routes.js'
+import { CONTACT_PATH, catalogPath } from '../../routes.js'
 
 function Footer({ categories }) {
     return (
@@ -18,7 +18,7 @@ function Footer({ categories }) {
 
             <div className='footer-column'>
                 <h3>Contacto</h3>
-                <a href='mailto:correo@negocio.com'>correo@negocio.com</a>
+                <Link to={CONTACT_PATH}>Escríbenos</Link>
             </div>
 
             <div className='footer-column'>

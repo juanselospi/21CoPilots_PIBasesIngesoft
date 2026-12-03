@@ -35,3 +35,6 @@ export function adminOrderPath(correo, numCarrito) {
 export function backState(location) {
     return { from: location.pathname + location.search }
 }
+
+// Formulario de contacto de la tienda (PB-04)
+export const CONTACT_PATH = '/contacto'

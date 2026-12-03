@@ -12,6 +12,7 @@ import { crearPasarelaDePago, PagosRepository } from "./modules/pagos/index.js";
 import { crearFacturacionElectronica, FacturacionRepository } from "./modules/facturacion/index.js";
 
 import { crearModuloAdmin } from "./modules/admin/index.js";
+import { crearModuloContacto } from "./modules/contacto/index.js";
 import { crearModuloCatalogo } from "./modules/catalogo/index.js";
 import { crearModuloInventario } from "./modules/inventario/index.js";
 import { crearModuloClientes } from "./modules/clientes/index.js";
@@ -99,6 +100,8 @@ export function componerSistema(configuracion, { pool = crearPool(configuracion.
 
   const reportes = crearModuloReportes({ pool, exigirRol });
 
+  const contacto = crearModuloContacto({ enviadorDeCorreo, contacto: configuracion.contacto });
+
   // Observadores del bus de eventos para registros
   registrarSuscriptorDeBitacora(busDeEventos, {
     guardar: (registro) => admin.servicio.registrarEnBitacora(registro),
@@ -108,7 +111,7 @@ export function componerSistema(configuracion, { pool = crearPool(configuracion.
   });
 
   return {
-    modulos: { admin, catalogo, inventario, clientes, pedidos, reportes },
+    modulos: { admin, catalogo, inventario, clientes, pedidos, reportes, contacto },
     identificarUsuario,
     busDeEventos,
     verificarBaseDeDatos: () => pool.query("SELECT 1"),
