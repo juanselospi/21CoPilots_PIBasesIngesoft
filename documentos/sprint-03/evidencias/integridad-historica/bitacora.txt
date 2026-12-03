@@ -1,0 +1,20 @@
+-- SCRUM-208: los cuatro cambios de la prueba de integridad histórica en la bitácora
+SET TIME ZONE 'America/Costa_Rica';
+SET
+SELECT to_char(fecha, 'DD/MM HH24:MI') AS fecha, correo_usuario, categoria, evento,
+       entidad_id, valor_anterior, valor_nuevo
+FROM admin.bitacora
+WHERE categoria = 'catalogo'
+  AND entidad_id IN ('Discos de vinilo', 'JUG-002', 'ANI-001', 'MTG-001')
+  AND fecha::date = DATE '2026-12-02'
+ORDER BY id;
+    fecha    |    correo_usuario    | categoria |          evento          |    entidad_id    |                                                         valor_anterior                                                          |                              valor_nuevo                              
+-------------+----------------------+-----------+--------------------------+------------------+---------------------------------------------------------------------------------------------------------------------------------+-----------------------------------------------------------------------
+ 02/12 18:18 | admin@dchobbies.test | catalogo  | parametro_modificado     | Discos de vinilo | {"margenGanancia": 30, "porcentajeImportacion": 25}                                                                             | {"margenGanancia": 60, "porcentajeImportacion": 40}
+ 02/12 18:22 | admin@dchobbies.test | catalogo  | producto_modificado      | JUG-002          | {"nombre": "Rompecabezas 1000 piezas — mapa fantasía"}                                                                          | {"nombre": "Rompecabezas RENOMBRADO"}
+ 02/12 18:22 | admin@dchobbies.test | catalogo  | parametro_modificado     | JUG-002          | {"costoItem": 16, "margenGanancia": 30, "porcentajeImportacion": null}                                                          | {"costoItem": 99, "margenGanancia": 5, "porcentajeImportacion": null}
+ 02/12 18:25 | admin@dchobbies.test | catalogo  | estado_producto_cambiado | ANI-001          | {"estado": "activo"}                                                                                                            | {"estado": "descontinuado"}
+ 02/12 18:36 | admin@dchobbies.test | catalogo  | producto_eliminado       | MTG-001          | {"estado": "activo", "nombre": "Magic: The Gathering — Commander Deck", "categoria": "Juegos de cartas (TCG)", "costoItem": 40} | {"estado": "eliminado"}
+(5 rows)
+
+
