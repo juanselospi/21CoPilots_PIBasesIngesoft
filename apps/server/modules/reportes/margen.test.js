@@ -5,6 +5,7 @@ import { ReportesService } from "./reportes.service.js";
 import { ReportesRepository } from "./reportes.repository.js";
 import { EntradaInvalida } from "../../shared/errores/errores-de-dominio.js";
 import { PERIODO_CON_VENTAS, centavos, conectarALaBase } from "./prueba-con-base.js";
+import { esperarTurnoDePrueba } from "../../prueba-del-sistema.js";
 
 const PERIODO = { desde: "2026-11-01", hasta: "2026-11-30" };
 
@@ -89,6 +90,7 @@ test("HU-20 en la base: cambiar hoy el margen o el costo no cambia un período p
 
   const cliente = await pool.connect();
   await cliente.query("BEGIN");
+  await esperarTurnoDePrueba(cliente);
   try {
     const repositorio = new ReportesRepository({ pool: cliente });
     const antes = await repositorio.margen(PERIODO_CON_VENTAS);

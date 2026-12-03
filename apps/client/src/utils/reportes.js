@@ -9,7 +9,7 @@ import { priceFormat } from '../components/product-card/productFormat.js'
 import { dateTimeFormat } from '../pages/merchandise/merchandiseFormat.js'
 import { fechaCorta, tituloDelMes } from './calendario.js'
 import { EVENTOS, detalleDelValor } from './bitacora.js'
-import { ESTADOS } from './pedidosAdmin.js'
+import { CANALES, ESTADOS } from './pedidosAdmin.js'
 
 // Igual que el servidor (validar-consulta-de-reporte.js)
 export const TOP_MAXIMO = 100
@@ -31,6 +31,17 @@ export const FILTROS = {
     usuario: { etiqueta: 'Usuario', control: 'texto', tipo: 'email', placeholder: 'Correo del administrador o empleado' },
     top: { etiqueta: 'Top', control: 'numero', placeholder: 'Todos' },
     agrupacion: { etiqueta: 'Agrupar', control: 'agrupacion' },
+    canal: { etiqueta: 'Canal', control: 'canal' },
+}
+
+// Los canales por los que entra un pedido, para el filtro del reporte de ventas por período
+export const CANALES_DE_REPORTE = Object.entries(CANALES).map(([value, label]) => ({ value, label }))
+
+// Cómo se lee el valor de un filtro en el encabezado del archivo exportado
+export function textoDelFiltro(nombre, valor) {
+    if (nombre === 'agrupacion') return AGRUPACIONES.find(({ value }) => value === valor)?.label ?? valor
+    if (nombre === 'canal') return CANALES[valor] ?? valor
+    return valor
 }
 
 export const filtroDe = (nombre) => FILTROS[nombre] ?? { etiqueta: etiquetaDeCampo(nombre), control: 'texto' }
@@ -108,6 +119,8 @@ export const PRESENTACIONES = {
     },
     'productos-sin-ventas': {
         descripcion: 'Productos activos que no se vendieron en el período, los que llevan más tiempo sin venderse primero.',
+        // Cuando ninguno se vendió nunca la columna viene vacía y su nombre la haría pasar por un monto
+        formatos: { ultimaVenta: 'fecha-hora' },
     },
 }
 
@@ -163,6 +176,7 @@ export function leerConsultaDeReportes(parametros, reportes = []) {
     const hasta = fecha('hasta')
     const valores = { desde, hasta: desde && hasta && desde > hasta ? '' : hasta }
     for (const filtro of reporte?.filtros ?? []) valores[filtro] = parametros.get(filtro) ?? ''
+    if (valores.canal && !Object.hasOwn(CANALES, valores.canal)) valores.canal = ''
     return { reporte, valores }
 }
 

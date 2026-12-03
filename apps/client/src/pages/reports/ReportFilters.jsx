@@ -2,7 +2,7 @@ import { useState } from 'react'
 import DateField from '../../components/date-field/DateField.jsx'
 import Select from '../../components/select/Select.jsx'
 import { useFamilias } from '../../hooks/useFamilias.js'
-import { AGRUPACIONES, TOP_MAXIMO, filtroDe, validarFiltrosDeReporte } from '../../utils/reportes.js'
+import { AGRUPACIONES, CANALES_DE_REPORTE, TOP_MAXIMO, filtroDe, validarFiltrosDeReporte } from '../../utils/reportes.js'
 
 const idError = (campo) => `report-filter-${campo}-error`
 
@@ -63,6 +63,17 @@ function ReportFilters({ reporte, valores, onSubmit }) {
         const valor = borrador[filtro] ?? ''
         if (tipo === 'familia') {
             return <FamilySelect value={valor} onChange={(siguiente) => cambiar(filtro, siguiente)} {...atributos(filtro)} />
+        }
+        if (tipo === 'canal') {
+            return (
+                <Select
+                    className='products-sort'
+                    value={valor}
+                    onChange={(siguiente) => cambiar(filtro, siguiente)}
+                    options={[{ value: '', label: 'Todos los canales' }, ...CANALES_DE_REPORTE]}
+                    {...atributos(filtro)}
+                />
+            )
         }
         if (tipo === 'agrupacion') {
             return (

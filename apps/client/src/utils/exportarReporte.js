@@ -3,7 +3,7 @@
 // y los totales generales al final. Los montos van como números, no como texto, para que se
 // puedan sumar en la hoja de cálculo.
 
-import { AGRUPACIONES, aNumero, esFormatoNumerico, filtroDe, formatearValor, periodoComoTexto, valorDeCelda } from './reportes.js'
+import { aNumero, esFormatoNumerico, filtroDe, formatearValor, periodoComoTexto, textoDelFiltro, valorDeCelda } from './reportes.js'
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/
 const dosDigitos = (numero) => String(numero).padStart(2, '0')
@@ -32,13 +32,12 @@ export function celdaParaExportar(valor, formato = 'texto') {
     return { valor: formatearValor(valor, formato), formato: 'texto' }
 }
 
-// «agrupacion: semana» -> «Agrupar: Por semana»; los filtros sin valor no se aplicaron
+// «agrupacion: semana» -> «Agrupar: Por semana», «canal: web» -> «Canal: Tienda en línea»; los filtros sin valor no se aplicaron
 function filtrosComoTexto(filtros = {}) {
     return Object.entries(filtros)
         .filter(([, valor]) => valor !== null && valor !== undefined && valor !== '')
         .map(([nombre, valor]) => {
-            const texto = nombre === 'agrupacion' ? AGRUPACIONES.find(({ value }) => value === valor)?.label ?? valor : valor
-            return `${filtroDe(nombre).etiqueta}: ${texto}`
+            return `${filtroDe(nombre).etiqueta}: ${textoDelFiltro(nombre, valor)}`
         })
 }
 
