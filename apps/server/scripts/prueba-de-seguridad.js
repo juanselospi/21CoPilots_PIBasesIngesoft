@@ -38,6 +38,7 @@ const PERMITIDAS_AL_AUDITOR = new Set([
   "GET /api/admin/bitacora",
   "GET /api/reportes/",
   "GET /api/reportes/:clave",
+  "GET /api/catalogo/admin/familias",
   "GET /api/admin/sesion",
   "PATCH /api/admin/contrasena",
 ]);
@@ -134,7 +135,13 @@ anotar(`bitacora acceso_denegado del auditor (${rechazos} rechazos)`, rechazos, 
 console.log("\n3. Contrasena fallida de un usuario que existe");
 const antes = (await bitacora(sesion.administrador)).meta.total;
 anotar(`login    ${CUENTAS.cliente.correo} con contrasena mala`, 401, (await pedir("POST", "/api/admin/sesion", null, { correo: CUENTAS.cliente.correo, contrasena: CONTRASENA_MALA })).estado);
-const despues = await bitacora(sesion.administrador);
+// El servidor guarda el intento sin esperarlo, para responder igual de rápido exista o no la cuenta;
+// por eso se le da hasta un segundo antes de leer la bitácora
+let despues = await bitacora(sesion.administrador);
+for (let espera = 0; espera < 10 && despues.meta.total === antes; espera++) {
+  await new Promise((resolver) => setTimeout(resolver, 100));
+  despues = await bitacora(sesion.administrador);
+}
 const nuevos = despues.datos.slice(0, despues.meta.total - antes);
 const delIntento = nuevos.filter((registro) => JSON.stringify(registro).includes(CUENTAS.cliente.correo));
 anotar("bitacora registros nuevos con el correo del cliente", 1, delIntento.length);
