@@ -92,7 +92,7 @@ Los datos de prueba tienen 30 clientes y unos 200 pedidos de septiembre a noviem
 | Qué falta | Por qué | Tarea |
 |---|---|---|
 | Reportes 2, 3, 4 y 6 | Están en revisión en Jira pero no en `develop` | SCRUM-182 a SCRUM-184, SCRUM-192 |
-| Reportes 7 y 10 | En curso y por hacer | SCRUM-189, SCRUM-191 |
+| Reporte 10 | Por hacer (el reporte 7 ya está hecho, ver la sección 4.7) | SCRUM-191 |
 | Exportar a CSV y Excel | En curso | SCRUM-177 |
 | Eventos de sesión en la bitácora, incluida la contraseña fallida de un usuario válido | No está en `develop`; la prueba de seguridad lo marca como el único caso que falla | SCRUM-194 |
 | Panel del auditor | Falta la pantalla; el servidor ya está | SCRUM-220 |
@@ -291,6 +291,59 @@ La bitácora registró los cuatro cambios con quién y cuándo, con el valor ant
 | 18:36 | `producto_eliminado` | MTG-001 | activo → eliminado |
 
 Todos los hizo `admin@dchobbies.test`, con categoría `catalogo`. **La prueba pasa:** cambiar después de la venta el costo, el margen, la importación o el nombre de un producto o de su familia, desactivarlo o eliminarlo no cambia los reportes de un período pasado.
+
+### 4.7 Reporte 7
+
+El reporte 7 tiene dos partes: **«Inventario valorizado»** y **«Productos bajo su existencia mínima»**. Las existencias y el valor son los **de hoy**; las fechas solo llenan las unidades vendidas en el período, para ver qué inventario se mueve y cuál está quieto. Las capturas se tomaron con el período de octubre de 2026, **después** de la prueba de la sección 4.6, así que reflejan sus cambios: JUG-002 cuesta $99, ANI-001 está desactivado y MTG-001 eliminado. Evidencias en `evidencias/reporte-7/`.
+
+**Inventario por familia.** Cada familia con sus productos, existencias, valor (existencias × costo unitario), unidades vendidas y cuántos productos están bajo su mínimo. Los números coinciden con una suma directa sobre `catalogo.producto` en las seis familias: 21 productos, 126 unidades, $3 506,85 y 276 unidades vendidas en octubre. TCG tiene 49 unidades vendidas y no las 71 de la sección 4.5 porque el inventario no incluye a MTG-001, que está eliminado, aunque sus ventas sí siguen en los reportes de ventas.
+
+![Inventario valorizado por familia, con su gráfico](evidencias/reporte-7/por-familia.png)
+
+**Una familia por producto.** Al abrir «Funko Pop», cada producto con su estado, existencias, existencia mínima, costo unitario, valor y lo vendido. Los totales son los de la fila de la familia (17 unidades, $181,70 y 63 vendidas), y el gráfico pasa a «Valor del inventario de la familia por producto».
+
+![Inventario de Funko Pop por producto](evidencias/reporte-7/por-producto.png)
+
+**Exportar.** El reporte por familia exportado a CSV y a Excel tiene las mismas seis filas, en el mismo orden, y el mismo total general que la pantalla, con el período, la moneda y la fecha de generación arriba. Los conteos salen como enteros y el valor como moneda.
+
+![El reporte exportado a Excel](evidencias/reporte-7/exportar.png)
+
+**Productos bajo su existencia mínima.** Los productos activos con las existencias en su mínimo o por debajo, los que más faltan primero. «Faltan 0» quiere decir que el producto está justo en su mínimo, que también es una alerta (C-31). Salieron los cinco que da la consulta directa; ANI-001 ya no aparece porque se desactivó.
+
+![Productos bajo su existencia mínima](evidencias/reporte-7/bajo-minimo.png)
+
+**Editar la existencia mínima.** El formulario «Editar producto» tiene el campo nuevo «Existencia mínima», con la ayuda «Avisa cuando las existencias lleguen a este número. 0 = sin aviso.». A FUN-005, con 5 unidades, le pusimos mínimo 10. La bitácora lo registró como `producto_modificado`, de `{"existenciaMinima": 2}` a `{"existenciaMinima": 10}`.
+
+![El campo de existencia mínima en el formulario](evidencias/reporte-7/editar-minimo.png)
+
+Después, FUN-005 aparece de primero en el reporte, con 5 existencias, mínimo 10 y faltan 5.
+
+![FUN-005 aparece bajo su existencia mínima](evidencias/reporte-7/bajo-minimo-despues.png)
+
+**Verificación de RF-45.** Las existencias de diez productos, leídas directo en `catalogo.producto`, son las mismas que muestra el reporte por producto (`evidencias/reporte-7/verificacion-rf45.txt`):
+
+```sql
+SELECT sku, nombre, categoria AS familia, stock, existencia_minima, estado
+FROM catalogo.producto
+WHERE estado <> 'eliminado'
+ORDER BY categoria, sku
+LIMIT 10;
+```
+
+| SKU | Familia | Existencias | Estado | En el reporte |
+|---|---|---|---|---|
+| ANI-001 | Coleccionables | 2 | descontinuado | 2 ✓ |
+| ANI-002 | Coleccionables | 1 | descontinuado | 1 ✓ |
+| VIN-001 | Discos de vinilo | 4 | activo | 4 ✓ |
+| VIN-002 | Discos de vinilo | 3 | activo | 3 ✓ |
+| VIN-003 | Discos de vinilo | 2 | activo | 2 ✓ |
+| VIN-004 | Discos de vinilo | 3 | activo | 3 ✓ |
+| VIN-005 | Discos de vinilo | 0 | activo | 0 ✓ |
+| FUN-001 | Funko Pop | 2 | activo | 2 ✓ |
+| FUN-002 | Funko Pop | 4 | activo | 4 ✓ |
+| FUN-003 | Funko Pop | 0 | activo | 0 ✓ |
+
+Los productos descontinuados sí entran en el inventario, porque lo que queda de ellos también tiene valor; solo los eliminados quedan fuera.
 
 ### 4.8 Otras evidencias
 
