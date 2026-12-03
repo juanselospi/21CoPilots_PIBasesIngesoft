@@ -101,7 +101,7 @@ export class ImportacionDeExcel extends PlantillaDeImportacion {
 
     if (fila.porcentajeIva !== null && fila.porcentajeIva !== this.#porcentajeIva) {
       motivos.push(
-        `El %_IVA es ${fila.porcentajeIva} % y el sistema usa ${this.#porcentajeIva} %.`
+        `El %_IVA es ${fila.porcentajeIva} % y el sistema usa ${this.#porcentajeIva} %. Cámbielo a ${this.#porcentajeIva} %.`
       );
     }
 
@@ -154,7 +154,7 @@ async function leerLibro(archivo) {
     try {
       return await cargar(await normalizarXlsx(archivo));
     } catch {
-      throw new EntradaInvalida("El archivo no es un Excel (.xlsx) válido.", ["archivo"]);
+      throw new EntradaInvalida("El archivo no es un Excel (.xlsx) válido. Use la plantilla oficial.", ["archivo"]);
     }
   }
 }

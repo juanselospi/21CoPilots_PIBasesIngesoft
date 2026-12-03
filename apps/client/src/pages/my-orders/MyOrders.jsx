@@ -44,7 +44,7 @@ function MyOrders() {
                 ))}
             </div>
 
-            {pedidos.cargando && <p className='my-orders-card my-orders-status' role='status'>Cargando tus pedidos…</p>}
+            {pedidos.cargando && <p className='my-orders-card my-orders-status' role='status'>Cargando sus pedidos…</p>}
 
             {pedidos.error && (
                 <div className='my-orders-card my-orders-status my-orders-status-error' role='alert'>
@@ -66,7 +66,7 @@ function MyOrders() {
             )}
 
             {pedidos.datos?.length > 0 && (
-                <ul className='my-orders-card my-orders-list' aria-label='Tus pedidos'>
+                <ul className='my-orders-card my-orders-list' aria-label='Sus pedidos'>
                     {pedidos.datos.map((pedido) => (
                         <li key={pedido.numCarrito}>
                             {/* El detalle vuelve aqui con su flecha */}

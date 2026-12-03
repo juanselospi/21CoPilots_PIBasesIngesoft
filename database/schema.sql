@@ -479,11 +479,16 @@ CREATE TABLE catalogo.producto (
 CREATE TABLE clientes.cliente (
     correo_usuario character varying(255) NOT NULL,
     cedula character varying(20) NOT NULL,
-    direccion text,
+    direccion_exacta text,
     num_compras integer DEFAULT 0 NOT NULL,
     fecha_aceptacion_terminos timestamp with time zone,
+    provincia character varying(10),
+    canton character varying(60),
+    distrito character varying(60),
     CONSTRAINT ck_cliente_cedula CHECK ((btrim((cedula)::text) <> ''::text)),
-    CONSTRAINT ck_cliente_num_compras CHECK ((num_compras >= 0))
+    CONSTRAINT ck_cliente_direccion_por_partes CHECK ((((provincia IS NULL) AND (canton IS NULL) AND (distrito IS NULL)) OR ((provincia IS NOT NULL) AND (COALESCE(btrim((canton)::text), ''::text) <> ''::text) AND (COALESCE(btrim((distrito)::text), ''::text) <> ''::text) AND (COALESCE(btrim(direccion_exacta), ''::text) <> ''::text)))),
+    CONSTRAINT ck_cliente_num_compras CHECK ((num_compras >= 0)),
+    CONSTRAINT ck_cliente_provincia CHECK (((provincia)::text = ANY ((ARRAY['San José'::character varying, 'Alajuela'::character varying, 'Cartago'::character varying, 'Heredia'::character varying, 'Guanacaste'::character varying, 'Puntarenas'::character varying, 'Limón'::character varying])::text[])))
 );
 
 
@@ -673,18 +678,23 @@ CREATE TABLE pedidos.pedido (
     fecha_pedido_realizado timestamp with time zone DEFAULT now() NOT NULL,
     fecha_entrega timestamp with time zone,
     modalidad_entrega character varying(20) NOT NULL,
-    direccion text,
+    direccion_exacta text,
     costo_entrega numeric(12,2) DEFAULT 0 NOT NULL,
     codigo_oferta character varying(30),
     canal character varying(20) DEFAULT 'web'::character varying NOT NULL,
     creado_por character varying(255),
     nombre_destinatario character varying(150),
     telefono_destinatario character varying(20),
+    provincia character varying(10),
+    canton character varying(60),
+    distrito character varying(60),
     CONSTRAINT ck_pedido_canal CHECK (((canal)::text = ANY ((ARRAY['web'::character varying, 'whatsapp'::character varying, 'facebook'::character varying, 'telefono'::character varying, 'presencial'::character varying])::text[]))),
     CONSTRAINT ck_pedido_costo_entrega CHECK ((costo_entrega >= (0)::numeric)),
     CONSTRAINT ck_pedido_destinatario CHECK (((nombre_destinatario IS NULL) OR (btrim((nombre_destinatario)::text) <> ''::text))),
+    CONSTRAINT ck_pedido_direccion_por_partes CHECK ((((provincia IS NULL) AND (canton IS NULL) AND (distrito IS NULL)) OR ((provincia IS NOT NULL) AND (COALESCE(btrim((canton)::text), ''::text) <> ''::text) AND (COALESCE(btrim((distrito)::text), ''::text) <> ''::text) AND (COALESCE(btrim(direccion_exacta), ''::text) <> ''::text)))),
     CONSTRAINT ck_pedido_fecha_entrega CHECK (((fecha_entrega IS NULL) OR (fecha_entrega >= fecha_pedido_realizado))),
     CONSTRAINT ck_pedido_modalidad CHECK (((modalidad_entrega)::text = ANY ((ARRAY['mensajero'::character varying, 'uber_flash'::character varying, 'correos_cr'::character varying, 'entrega_personal'::character varying])::text[]))),
+    CONSTRAINT ck_pedido_provincia CHECK (((provincia)::text = ANY ((ARRAY['San José'::character varying, 'Alajuela'::character varying, 'Cartago'::character varying, 'Heredia'::character varying, 'Guanacaste'::character varying, 'Puntarenas'::character varying, 'Limón'::character varying])::text[]))),
     CONSTRAINT ck_pedido_telefono_destinatario CHECK (((telefono_destinatario IS NULL) OR (btrim((telefono_destinatario)::text) <> ''::text)))
 );
 

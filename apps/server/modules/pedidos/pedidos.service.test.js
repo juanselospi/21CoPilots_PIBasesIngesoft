@@ -5,6 +5,8 @@ import { PedidosService } from "./pedidos.service.js";
 import { totalConEntrega } from "./entrega/modalidades-de-entrega.js";
 import { EntradaInvalida } from "../../shared/errores/errores-de-dominio.js";
 
+const HEREDIA = Object.freeze({ provincia: "Heredia", canton: "Heredia", distrito: "Heredia", exacta: "Del parque 100 m sur" });
+
 // Tarifas como las de pedidos.tarifa_envio, con montos de prueba.
 const TARIFAS = [
   { modalidad: "mensajero", monto: 3.5 },
@@ -30,7 +32,7 @@ test("RN-16: cada modalidad suma su costo al total del pedido", async () => {
   const servicio = crearServicio();
 
   for (const { modalidad, monto } of TARIFAS) {
-    const { costoEntrega } = await servicio.cotizarEntrega({ modalidadEntrega: modalidad, direccion: "Heredia" });
+    const { costoEntrega } = await servicio.cotizarEntrega({ modalidadEntrega: modalidad, direccion: HEREDIA });
     assert.equal(costoEntrega, monto);
     assert.equal(totalConEntrega({ subtotal: 100, impuesto: 13, costoEntrega }), 113 + monto);
   }

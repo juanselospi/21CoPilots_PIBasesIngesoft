@@ -11,7 +11,7 @@ export function problemaDelCosto(costoItem) {
   if (costoItem === null) return "El costo es obligatorio.";
   if (Number.isNaN(costoItem)) return "El costo tiene que ser un número.";
   if (costoItem < 0) return "El costo no puede ser negativo.";
-  if (costoItem > LIMITES.costo) return "El costo es demasiado grande.";
+  if (costoItem > LIMITES.costo) return "El costo es demasiado grande. Revise que no tenga dígitos de más.";
   return null;
 }
 

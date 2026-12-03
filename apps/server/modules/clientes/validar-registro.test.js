@@ -4,13 +4,15 @@ import assert from "node:assert/strict";
 import { validarRegistro } from "./validar-registro.js";
 import { EntradaInvalida } from "../../shared/errores/errores-de-dominio.js";
 
+const HEREDIA = Object.freeze({ provincia: "Heredia", canton: "Heredia", distrito: "Heredia", exacta: "Del parque 100 m sur" });
+
 const valido = {
   nombre: "Ana Mora",
   correo: "Ana@Correo.test",
   contrasena: "Clave#2026",
   cedula: "1-2345-6789",
   telefono: "8888 1234",
-  direccion: "Heredia centro",
+  direccion: HEREDIA,
   aceptaTerminos: true,
 };
 
@@ -32,7 +34,7 @@ test("normaliza correo, cédula y teléfono", () => {
     contrasena: "Clave#2026",
     cedula: "123456789",
     telefono: "8888-1234",
-    direccion: "Heredia centro",
+    direccion: HEREDIA,
   });
 });
 
@@ -59,7 +61,10 @@ test("informa todos los campos con problemas a la vez", () => {
     "contrasena",
     "cedula",
     "telefono",
-    "direccion",
+    "provincia",
+    "canton",
+    "distrito",
+    "exacta",
     "aceptaTerminos",
   ]);
 });

@@ -2,6 +2,7 @@
 
 import { CANTIDAD_MAXIMA } from './carrito.js'
 import { reglaDelComprobante } from './checkout.js'
+import { DIRECCION_VACIA, REGLAS_DE_LA_DIRECCION, direccionDelFormulario } from './direccion.js'
 import { CANALES } from './pedidosAdmin.js'
 import { reglasTelefono } from './reglasCliente.js'
 
@@ -23,7 +24,7 @@ export const nombreDelMetodoDeVenta = (metodo) =>
     METODOS_DE_PAGO_DE_VENTA.find(({ value }) => value === metodo)?.label ?? metodo
 
 export const VENTA_VACIA = {
-    correoCliente: '', nombre: '', telefono: '', canal: '', modalidadEntrega: '', direccion: '', metodoPago: '', numComprobante: '',
+    correoCliente: '', nombre: '', telefono: '', canal: '', modalidadEntrega: '', ...DIRECCION_VACIA, metodoPago: '', numComprobante: '',
 }
 
 // Con cuenta se elige al cliente; sin cuenta basta el nombre. La dirección solo si la modalidad la necesita
@@ -35,7 +36,7 @@ export function reglasDeVenta({ sinCuenta, exigeDireccion, conSinpe = false }) {
             : { correoCliente: { obligatorio: true } }),
         canal: { obligatorio: true },
         modalidadEntrega: { obligatorio: true },
-        ...(exigeDireccion && { direccion: { obligatorio: true } }),
+        ...(exigeDireccion && REGLAS_DE_LA_DIRECCION),
         metodoPago: { obligatorio: true },
         ...(conSinpe && { numComprobante: reglaDelComprobante }),
     }
@@ -85,7 +86,7 @@ export function cuerpoDeLaVenta(valores, lineas, { sinCuenta, exigeDireccion }) 
         lineas: lineas.map(({ sku, cantidad }) => ({ sku, cantidad })),
         canal: valores.canal,
         modalidadEntrega: valores.modalidadEntrega,
-        direccion: exigeDireccion ? valores.direccion.trim() : undefined,
+        direccion: exigeDireccion ? direccionDelFormulario(valores) : undefined,
         metodoPago: valores.metodoPago,
         ...(valores.metodoPago === SINPE && { numComprobante: valores.numComprobante.trim() }),
     }

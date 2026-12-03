@@ -53,8 +53,8 @@ function ResetPassword() {
         return (
             <div className='access-form access-result' role='status'>
                 <span className='access-result-icon' aria-hidden='true'><Check size={28} /></span>
-                <h1>Tu contraseña se actualizó</h1>
-                <p>Ya puedes iniciar sesión con la contraseña nueva.</p>
+                <h1>Su contraseña se actualizó</h1>
+                <p>Ya puede iniciar sesión con la contraseña nueva.</p>
                 <Link to='/acceso' className='access-submit'>Iniciar sesión</Link>
             </div>
         )
@@ -65,7 +65,7 @@ function ResetPassword() {
             <div className='access-form access-result' role='alert'>
                 <span className='access-result-icon access-result-icon-error' aria-hidden='true'><X size={28} /></span>
                 <h1>El enlace no funciona</h1>
-                <p>El enlace no es válido o ya venció. Cada enlace se puede usar una sola vez, pide uno nuevo.</p>
+                <p>El enlace no es válido o ya venció. Cada enlace sirve una sola vez; pida uno nuevo.</p>
                 <Link to='/recuperar-contrasena' className='access-submit'>Pedir otro enlace</Link>
                 <Link to='/acceso' className='access-secondary'>Volver a iniciar sesión</Link>
             </div>
@@ -121,7 +121,7 @@ function ResetForm({ token, onDone, onInvalidToken }) {
         <form ref={formularioRef} className='access-form' onSubmit={handleSubmit} noValidate>
             <div className='access-heading'>
                 <h1>Nueva contraseña</h1>
-                <p>Escribe la contraseña nueva para tu cuenta.</p>
+                <p>Escriba la contraseña nueva para su cuenta.</p>
             </div>
 
             {error && <p className='access-error' role='alert'>{error}</p>}

@@ -18,7 +18,7 @@ function CreditSection({ email }) {
     const listId = useId()
 
     if (creditos.cargando) {
-        return <p className='my-account-card my-account-status' role='status'>Cargando tu saldo a favor…</p>
+        return <p className='my-account-card my-account-status' role='status'>Cargando su saldo a favor…</p>
     }
 
     if (creditos.error) {
@@ -41,8 +41,8 @@ function CreditSection({ email }) {
                     <strong>Saldo a favor</strong>
                     <p>
                         {saldo > 0
-                            ? 'Se usa al pagar tu próxima compra. No se puede retirar en efectivo.'
-                            : 'No tienes saldo a favor.'}
+                            ? 'Se usa al pagar su próxima compra. No se puede retirar en efectivo.'
+                            : 'No tiene saldo a favor.'}
                     </p>
                 </div>
                 <span className='my-account-credit-amount'>{priceFormat.format(saldo)}</span>

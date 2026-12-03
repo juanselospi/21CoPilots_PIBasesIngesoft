@@ -11,7 +11,7 @@ function CheckoutSummary({ selectedDelivery, creditUsed = 0 }) {
 
     return (
         <aside className='checkout-summary' aria-labelledby={titleId}>
-            <h2 id={titleId}>Tu pedido</h2>
+            <h2 id={titleId}>Su pedido</h2>
             <dl className='checkout-totals'>
                 <div>
                     <dt>Subtotal</dt>
@@ -23,7 +23,7 @@ function CheckoutSummary({ selectedDelivery, creditUsed = 0 }) {
                 </div>
                 <div>
                     <dt>Envío</dt>
-                    <dd>{selectedDelivery ? priceFormat.format(selectedDelivery.costo) : 'Escoge la entrega'}</dd>
+                    <dd>{selectedDelivery ? priceFormat.format(selectedDelivery.costo) : 'Elija la entrega'}</dd>
                 </div>
                 {creditUsed > 0 && (
                     <div>

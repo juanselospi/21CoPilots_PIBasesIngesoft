@@ -8,6 +8,8 @@ import { useFormulario } from '../../hooks/useFormulario.js'
 import { useSesion } from '../../hooks/useSesion.js'
 import { reglasContrasena } from '../../utils/politicaContrasena.js'
 import { reglasCedula, reglasTelefono } from '../../utils/reglasCliente.js'
+import AddressFields from '../../components/address-fields/AddressFields.jsx'
+import { DIRECCION_VACIA, REGLAS_DE_LA_DIRECCION, direccionDelFormulario } from '../../utils/direccion.js'
 
 const DUPLICATED = 409
 const signUpFields = {
@@ -21,7 +23,7 @@ const signUpFields = {
     },
     telefono: { obligatorio: true, ...reglasTelefono },
     cedula: { obligatorio: true, ...reglasCedula },
-    direccion: { obligatorio: true },
+    ...REGLAS_DE_LA_DIRECCION,
     aceptaTerminos: {
         obligatorio: true,
         tipo: 'casilla',
@@ -30,7 +32,7 @@ const signUpFields = {
 }
 const emptySignUp = {
     nombre: '', correo: '', contrasena: '', confirmarContrasena: '',
-    telefono: '', cedula: '', direccion: '', aceptaTerminos: false,
+    telefono: '', cedula: '', ...DIRECCION_VACIA, aceptaTerminos: false,
 }
 
 // Junta el aria-describedby del error (si hay) con el de la ayuda o la lista que va debajo del campo
@@ -67,7 +69,7 @@ function SignUpForm({ backTo, onLogIn }) {
                 contrasena: valores.contrasena,
                 cedula: valores.cedula.trim(),
                 telefono: valores.telefono.trim(),
-                direccion: valores.direccion.trim(),
+                direccion: direccionDelFormulario(valores),
             })
             reloadSession()
             navigate(backTo ?? '/', { replace: true })
@@ -122,7 +124,7 @@ function SignUpForm({ backTo, onLogIn }) {
         <form ref={formularioRef} className='access-form access-form-wide' onSubmit={handleSubmit} noValidate>
             <div className='access-heading'>
                 <h1>Crear cuenta</h1>
-                <p>Empiezas en nivel 1. Con cada compra subes de nivel y obtienes descuentos.</p>
+                <p>Empieza en el nivel 1. Con cada compra sube de nivel y obtiene descuentos.</p>
             </div>
 
             {/* Dos columnas en escritorio y una en celular (Access.css). Los requisitos van
@@ -170,10 +172,22 @@ function SignUpForm({ backTo, onLogIn }) {
                     hint: 'La cédula se necesita para la factura.',
                 })}
 
-                {textField('direccion', 'Dirección', {
-                    autoComplete: 'street-address',
-                    placeholder: 'Provincia, cantón, distrito y otras señas',
-                })}
+                <div className='access-area-direccion'>
+                    <AddressFields
+                        legend='Dirección'
+                        valores={valores}
+                        onChange={setField}
+                        atributosCampo={atributosCampo}
+                        disabled={sending}
+                        renderField={({ campo, etiqueta, inputId, control }) => (
+                            <div className='access-field'>
+                                <label htmlFor={inputId}>{etiqueta}</label>
+                                {control}
+                                {errores[campo] && <p id={idError(campo)} className='access-field-error'>{errores[campo]}</p>}
+                            </div>
+                        )}
+                    />
+                </div>
             </div>
 
             <div className='access-terms'>
@@ -194,10 +208,10 @@ function SignUpForm({ backTo, onLogIn }) {
                 <details id={termsId} className='access-terms-text'>
                     <summary>Ver términos y condiciones</summary>
                     <p>
-                        Texto provisional. Al crear la cuenta aceptas que DC Hobbies guarde tu nombre, correo,
-                        teléfono, dirección y cédula para procesar tus pedidos, hacer las entregas y emitir la
-                        factura. Tus datos no se comparten con terceros y puedes pedir que se corrijan cuando
-                        quieras, según la Ley 8968 de protección de datos personales.
+                        Texto provisional. Al crear la cuenta acepta que DC Hobbies guarde su nombre, correo,
+                        teléfono, dirección y cédula para procesar sus pedidos, hacer las entregas y emitir la
+                        factura. Sus datos no se comparten con terceros y puede pedir que se corrijan cuando
+                        quiera, según la Ley 8968 de protección de datos personales.
                     </p>
                 </details>
             </div>
@@ -211,9 +225,9 @@ function SignUpForm({ backTo, onLogIn }) {
 
             <div className='access-footer'>
                 <p>
-                    ¿Ya tienes cuenta?{' '}
+                    ¿Ya tiene cuenta?{' '}
                     <button type='button' className='access-link' onClick={onLogIn}>
-                        Inicia sesión<ChevronRight size={16} />
+                        Iniciar sesión<ChevronRight size={16} />
                     </button>
                 </p>
             </div>

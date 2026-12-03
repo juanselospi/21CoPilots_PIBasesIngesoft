@@ -29,7 +29,7 @@ function Header({ categories, user, loadingSession, onLogOut, cartCount }) {
                 <Link to='/' className='header-logo'><Logo /></Link>
 
                 <form key={currentSearch} className='header-search' role='search' onSubmit={search}>
-                    <input type='search' name='q' aria-label='Buscar en la tienda por nombre o código' placeholder='Buscar por nombre o código...' defaultValue={currentSearch} />
+                    <input type='search' name='q' aria-label='Buscar en la tienda por nombre o código' placeholder='Buscar por nombre o código…' defaultValue={currentSearch} />
                     <button type='submit' aria-label='Buscar'><Search size={20} /></button>
                 </form>
 
@@ -38,7 +38,7 @@ function Header({ categories, user, loadingSession, onLogOut, cartCount }) {
                     <Link to={panelPath(user.rol)} className='header-link'><LayoutDashboard size={20} />Panel</Link>
                 )}
                 {!loadingSession && (user ? (
-                    <UserMenu user={user} onLogOut={onLogOut} logOutMessage='Vas a salir de tu cuenta.' />
+                    <UserMenu user={user} onLogOut={onLogOut} logOutMessage='Va a salir de su cuenta.' />
                 ) : (
                     <Link to='/acceso' className='header-link'><UserRound size={20} />Iniciar sesión</Link>
                 ))}

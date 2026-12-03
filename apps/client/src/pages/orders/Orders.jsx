@@ -76,7 +76,7 @@ function Orders() {
             <input
                 type='search'
                 className='products-search'
-                placeholder='Buscar por nombre o correo del cliente...'
+                placeholder='Buscar por nombre o correo del cliente…'
                 aria-label='Buscar pedidos por nombre o correo del cliente'
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}

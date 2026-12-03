@@ -47,7 +47,7 @@ export class ClientesController {
     respuesta.json({ datos: aMisCreditos(await this.#servicio.obtenerMisCreditos(peticion.usuario.correo)) });
   };
 
-  // PATCH /me con { direccion?, telefonos? }
+  // PATCH /me con { direccion?: { provincia, canton, distrito, exacta }, telefonos? }
   corregirMiCuenta = async (peticion, respuesta) => {
     const cliente = await this.#servicio.actualizarMiCuenta(peticion.usuario.correo, peticion.body);
     respuesta.json({ datos: aClientePropio(cliente) });

@@ -9,6 +9,8 @@ import {
   SinExistencias,
 } from "../../../shared/errores/errores-de-dominio.js";
 
+const HEREDIA = Object.freeze({ provincia: "Heredia", canton: "Heredia", distrito: "Heredia", exacta: "Del parque 100 m sur" });
+
 // Escenario: Ana tiene en el carrito 2 LEG-001 (hay 3) y 4 BOO-001 (hay 1,
 // admite contrapedido). La "base" solo guarda los cambios si la transacción
 // termina bien, como la real.
@@ -135,7 +137,7 @@ function crearEscenario({ resultadoDelPago = "aprobado", carrito, stock, saldo =
 const ANA = "ana@correo.test";
 const checkout = {
   modalidadEntrega: "mensajero",
-  direccion: "Heredia",
+  direccion: HEREDIA,
   metodoPago: "tarjeta",
   datosTarjeta: { numero: "4111111111111111" },
 };
@@ -275,7 +277,7 @@ test("revisa todos los datos del checkout a la vez", async () => {
 
   await assert.rejects(servicio.confirmar(ANA, { modalidadEntrega: "mensajero", metodoPago: "tarjeta" }), (error) => {
     assert.ok(error instanceof EntradaInvalida);
-    assert.deepEqual(error.detalles.campos, ["direccion", "datosTarjeta"]);
+    assert.deepEqual(error.detalles.campos, ["provincia", "canton", "distrito", "exacta", "datosTarjeta"]);
     return true;
   });
 });
@@ -336,7 +338,7 @@ test("contra entrega no emite factura todavía", async () => {
 test("con crédito suficiente el pedido se paga sin pasarela y sin medio de pago", async () => {
   const { servicio, estado } = crearEscenario({ saldo: 500 });
 
-  const pedido = await servicio.confirmar(ANA, { modalidadEntrega: "mensajero", direccion: "Heredia", usarCredito: true });
+  const pedido = await servicio.confirmar(ANA, { modalidadEntrega: "mensajero", direccion: HEREDIA, usarCredito: true });
 
   assert.deepEqual(estado.cobros, []);
   assert.deepEqual(estado.pagos.map((p) => [p.metodoPago, p.monto, p.estadoPago]), [["credito", 274.7, "aprobado"]]);
@@ -379,7 +381,7 @@ test("HU-28: con crédito parcial quedan en la bitácora los dos cobros, el del 
 test("si el crédito no alcanza y no hay medio de pago se pide uno, y un rechazo devuelve el crédito", async () => {
   const sinMedio = crearEscenario({ saldo: 100 });
   await assert.rejects(
-    sinMedio.servicio.confirmar(ANA, { modalidadEntrega: "mensajero", direccion: "Heredia", usarCredito: true }),
+    sinMedio.servicio.confirmar(ANA, { modalidadEntrega: "mensajero", direccion: HEREDIA, usarCredito: true }),
     (error) => error instanceof EntradaInvalida && error.detalles.campos.includes("metodoPago")
   );
   assert.deepEqual(sinMedio.estado.pagos, []);
@@ -424,7 +426,7 @@ test("SINPE Móvil queda por confirmar con su comprobante y sin factura todavía
 
   const pedido = await servicio.confirmar(ANA, {
     modalidadEntrega: "mensajero",
-    direccion: "Heredia",
+    direccion: HEREDIA,
     metodoPago: "sinpe_movil",
     numComprobante: " 87654321 ",
   });
@@ -438,7 +440,7 @@ test("SINPE Móvil sin comprobante no se confirma", async () => {
   const { servicio, estado } = crearEscenario({ resultadoDelPago: "pendiente" });
 
   await assert.rejects(
-    servicio.confirmar(ANA, { modalidadEntrega: "mensajero", direccion: "Heredia", metodoPago: "sinpe_movil" }),
+    servicio.confirmar(ANA, { modalidadEntrega: "mensajero", direccion: HEREDIA, metodoPago: "sinpe_movil" }),
     (error) => error instanceof EntradaInvalida && error.detalles.campos.includes("numComprobante")
   );
   assert.deepEqual(estado.pagos, []);

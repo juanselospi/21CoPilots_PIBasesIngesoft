@@ -57,7 +57,7 @@ export class PedidosController {
     respuesta.json({ datos: modalidades.map(aModalidad) });
   };
 
-  // POST / con { modalidadEntrega, direccion, metodoPago, datosTarjeta? }
+  // POST / con { modalidadEntrega, direccion: { provincia, canton, distrito, exacta }, metodoPago, datosTarjeta? }
   confirmar = async (peticion, respuesta) => {
     const pedido = await this.#servicio.confirmar(peticion.usuario.correo, peticion.body ?? {});
     respuesta.status(201).json({ datos: aPedidoConfirmado(pedido) });

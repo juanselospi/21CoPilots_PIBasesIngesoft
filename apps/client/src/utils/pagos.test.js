@@ -45,9 +45,9 @@ test('confirmar: con SINPE se pide revisar el comprobante; con efectivo, haber r
 })
 
 test('factura: el cliente sabe por qué todavía no la tiene', () => {
-    assert.equal(avisoDeFacturaPendiente('sinpe_movil'), 'La factura se emite cuando la tienda confirme tu SINPE Móvil.')
-    assert.equal(avisoDeFacturaPendiente('contra_entrega'), 'La factura se emite cuando pagues el pedido.')
-    assert.equal(avisoDeFacturaPendiente('efectivo'), 'La factura se emite cuando la tienda confirme tu pago.')
+    assert.equal(avisoDeFacturaPendiente('sinpe_movil'), 'La factura se emite cuando la tienda confirme su SINPE Móvil.')
+    assert.equal(avisoDeFacturaPendiente('contra_entrega'), 'La factura se emite cuando pague el pedido.')
+    assert.equal(avisoDeFacturaPendiente('efectivo'), 'La factura se emite cuando la tienda confirme su pago.')
 
     assert.equal(avisoSinFactura([pago('sinpe_movil', 'pendiente')]), avisoDeFacturaPendiente('sinpe_movil'))
     assert.match(avisoSinFactura([pago('sinpe_movil', 'rechazado')]), /rechazado/)

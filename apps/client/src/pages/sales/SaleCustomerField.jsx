@@ -41,7 +41,7 @@ function SaleCustomerField({ selected, onSelect, attributes, error, errorId }) {
             <div className='product-form-input'>
                 <input
                     type='search'
-                    placeholder='Buscar por nombre, correo o cédula...'
+                    placeholder='Buscar por nombre, correo o cédula…'
                     autoComplete='off'
                     {...attributes}
                     value={search}

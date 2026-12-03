@@ -166,7 +166,7 @@ export class InventarioService {
       if (cantidad === 0) return null;
       if (producto.stock + cantidad < 0) {
         throw new ReglaDeNegocioViolada(
-          `Solo hay ${producto.stock} unidades de ${sku}; no se pueden restar ${-cantidad}.`,
+          `Solo hay ${producto.stock === 1 ? "1 unidad" : `${producto.stock} unidades`} de ${sku}; el ajuste puede restar hasta ${producto.stock}.`,
           "RF-20"
         );
       }

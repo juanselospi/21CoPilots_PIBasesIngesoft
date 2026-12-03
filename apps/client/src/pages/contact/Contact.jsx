@@ -65,8 +65,8 @@ function ContactForm({ usuario }) {
             <main className='contact'>
                 <div className='contact-card contact-result' role='status'>
                     <span className='contact-result-icon' aria-hidden='true'><Check size={28} /></span>
-                    <h1>Recibimos tu mensaje</h1>
-                    <p>Te responderemos a <strong>{valores.correo.trim()}</strong> lo antes posible.</p>
+                    <h1>Recibimos su mensaje</h1>
+                    <p>Le responderemos a <strong>{valores.correo.trim()}</strong> lo antes posible.</p>
                     <div className='contact-result-actions'>
                         <Link to='/catalogo' className='contact-submit'>Seguir comprando</Link>
                         <button type='button' className='contact-secondary' onClick={writeAnother}>
@@ -82,7 +82,7 @@ function ContactForm({ usuario }) {
         <main className='contact'>
             <div className='contact-heading'>
                 <h1>Contáctanos</h1>
-                <p>¿Tienes una consulta sobre un producto o un pedido? Escríbenos y te responderemos por correo.</p>
+                <p>¿Tiene una consulta sobre un producto o un pedido? Escríbanos y le responderemos por correo.</p>
             </div>
 
             <form ref={formularioRef} className='contact-card contact-form' onSubmit={handleSubmit} noValidate>

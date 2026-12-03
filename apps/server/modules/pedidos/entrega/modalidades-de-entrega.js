@@ -5,7 +5,8 @@
  * cambia: el nombre que ve el cliente y si hace falta una dirección.
  */
 
-import { EntradaInvalida } from "../../../shared/errores/errores-de-dominio.js";
+import { crearValidacion } from "../../../shared/validacion/validar-campos.js";
+import { leerDireccion } from "../../clientes/direccion.js";
 
 export const MODALIDADES = Object.freeze({
   mensajero: { nombre: "Mensajero", exigeDireccion: true },
@@ -16,29 +17,32 @@ export const MODALIDADES = Object.freeze({
 });
 
 /**
- * Revisa la modalidad y la dirección del checkout.
+ * Revisa la modalidad y la dirección de entrega, que va en cuatro partes
+ * (clientes/direccion.js) y solo se pide si la modalidad envía el pedido.
  * @returns la modalidad y la dirección listas para guardar en el pedido
- * @throws {EntradaInvalida} con los campos que tienen problemas
+ * @throws {EntradaInvalida} con cada campo que tiene problemas y su mensaje
  */
 export function validarEntrega({ modalidadEntrega, direccion } = {}) {
+  const validacion = crearValidacion();
   const modalidad = MODALIDADES[modalidadEntrega];
-  const direccionLimpia = typeof direccion === "string" ? direccion.trim() || null : null;
 
-  const problemas = [];
-  const campos = [];
+  let direccionLimpia = null;
   if (!modalidad) {
-    campos.push("modalidadEntrega");
-    problemas.push(`La modalidad de entrega tiene que ser una de: ${Object.keys(MODALIDADES).join(", ")}.`);
-  } else if (modalidad.exigeDireccion && !direccionLimpia) {
-    campos.push("direccion");
-    problemas.push(`Indique la dirección de entrega para ${modalidad.nombre}.`);
+    validacion.anotar(
+      "modalidadEntrega",
+      `La modalidad de entrega tiene que ser una de: ${Object.keys(MODALIDADES).join(", ")}.`
+    );
+  } else if (modalidad.exigeDireccion) {
+    direccionLimpia = leerDireccion(direccion, validacion);
   }
-  if (problemas.length > 0) throw new EntradaInvalida(problemas.join(" "), campos);
+  validacion.lanzarSiHayProblemas();
 
-  return {
-    modalidadEntrega,
-    direccion: modalidad.exigeDireccion ? direccionLimpia : null,
-  };
+  return { modalidadEntrega, direccion: direccionLimpia };
+}
+
+/** Pasa a otra validación los problemas de la entrega, cada uno en su campo. */
+export function anotarProblemasDeEntrega(error, validacion) {
+  for (const { campo, mensaje } of error.detalles.errores) validacion.anotar(campo, mensaje);
 }
 
 // Por ahora el envío se suma sin impuesto; falta confirmarlo con el cliente

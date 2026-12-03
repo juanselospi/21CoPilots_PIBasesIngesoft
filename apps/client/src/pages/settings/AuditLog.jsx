@@ -95,7 +95,7 @@ function ValueDetail({ value }) {
 
 const DESCRIPTION = 'Quién entró al sistema, cobró, cambió precios, pedidos, existencias o cuentas, y qué valores tenían antes y después.'
 
-// Pestaña «Bitácora» de Configuración (RF-52, HU-28): quién hizo qué, con filtros por categoría,
+// Pestaña «Bitácora» de «Cuentas y bitácora» (RF-52, HU-28): quién hizo qué, con filtros por categoría,
 // evento, usuario y fechas. Con `asPage` es la página «Bitácora» del panel del auditor, con su propio h1.
 function AuditLog({ asPage = false }) {
     const [searchParams, setSearchParams] = useSearchParams()

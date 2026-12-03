@@ -12,13 +12,15 @@ import { manejadorDeErrores } from "../../../shared/http/manejador-de-errores.js
 import { EntradaInvalida, RecursoNoEncontrado, SinExistencias } from "../../../shared/errores/errores-de-dominio.js";
 import { EVENTOS } from "../../../shared/eventos/eventos-de-dominio.js";
 
+const HEREDIA = Object.freeze({ provincia: "Heredia", canton: "Heredia", distrito: "Heredia", exacta: "Del parque 100 m sur" });
+
 const ADMIN = "admin@dchobbies.test";
 const ANA = "ana@correo.test";
 const VENTA = Object.freeze({
   correoCliente: "Ana@Correo.test",
   canal: "whatsapp",
   modalidadEntrega: "mensajero",
-  direccion: "Heredia",
+  direccion: HEREDIA,
   metodoPago: "sinpe_movil",
   numComprobante: "12345678",
   lineas: [

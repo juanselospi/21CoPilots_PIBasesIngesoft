@@ -56,9 +56,9 @@ export function mensajeAlConfirmar({ metodoPago, numComprobante }) {
 
 // Por qué el cliente todavía no tiene factura, según el medio del pago pendiente
 export function avisoDeFacturaPendiente(metodoPago) {
-    if (metodoPago === CONTRA_ENTREGA) return 'La factura se emite cuando pagues el pedido.'
-    if (metodoPago === SINPE) return 'La factura se emite cuando la tienda confirme tu SINPE Móvil.'
-    return 'La factura se emite cuando la tienda confirme tu pago.'
+    if (metodoPago === CONTRA_ENTREGA) return 'La factura se emite cuando pague el pedido.'
+    if (metodoPago === SINPE) return 'La factura se emite cuando la tienda confirme su SINPE Móvil.'
+    return 'La factura se emite cuando la tienda confirme su pago.'
 }
 
 // Lo que se le explica al cliente en un pedido que no tiene factura
@@ -67,7 +67,7 @@ export function avisoSinFactura(pagos = []) {
     if (pendiente) return avisoDeFacturaPendiente(pendiente.metodoPago)
     const rechazado = pagos.some(({ estadoPago }) => estadoPago === RECHAZADO)
     if (rechazado && !pagos.some(({ estadoPago }) => estadoPago === APROBADO)) {
-        return 'Tu pago fue rechazado. Escríbenos para resolverlo.'
+        return 'Su pago fue rechazado. Escríbanos para resolverlo.'
     }
     return 'Este pedido no tiene factura.'
 }

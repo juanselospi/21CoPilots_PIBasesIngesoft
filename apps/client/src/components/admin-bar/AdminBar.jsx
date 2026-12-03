@@ -16,7 +16,7 @@ const sections = [
     { to: '/admin/ventas', label: 'Ventas' },
     { to: '/admin/pedidos', label: 'Pedidos' },
     { to: '/admin/reportes', label: 'Reportes' },
-    { to: '/admin/configuracion', label: 'Configuración' },
+    { to: '/admin/configuracion', label: 'Cuentas y bitácora' },
 ]
 
 // Barra de arriba del panel: a la izquierda el logo y las pantallas; a la derecha
@@ -65,7 +65,7 @@ function AdminBar({ user, onLogOut }) {
                 </button>
                 <Link to='/' className='admin-bar-link'><Store size={20} />Ver tienda</Link>
                 <span className='admin-bar-separator' aria-hidden='true' />
-                <UserMenu user={user} onLogOut={onLogOut} logOutMessage='Vas a salir del panel de administración.' />
+                <UserMenu user={user} onLogOut={onLogOut} logOutMessage='Va a salir del panel de administración.' />
             </div>
 
             <ModalPresence>

@@ -203,7 +203,7 @@ function Products() {
             <input
                 type='search'
                 className='products-search'
-                placeholder='Buscar por nombre o código...'
+                placeholder='Buscar por nombre o código…'
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
             />

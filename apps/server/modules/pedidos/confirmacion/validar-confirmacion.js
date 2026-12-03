@@ -5,7 +5,7 @@
 import { EntradaInvalida } from "../../../shared/errores/errores-de-dominio.js";
 import { crearValidacion, texto } from "../../../shared/validacion/validar-campos.js";
 import { problemaDelComprobante } from "../../pagos/reglas-de-comprobante.js";
-import { validarEntrega } from "../entrega/modalidades-de-entrega.js";
+import { anotarProblemasDeEntrega, validarEntrega } from "../entrega/modalidades-de-entrega.js";
 
 // Los que puede escoger el cliente en la tienda; efectivo y datáfono son de ventas en el negocio
 export const METODOS_DE_PAGO_EN_LINEA = Object.freeze(["tarjeta", "sinpe_movil", "contra_entrega"]);
@@ -25,7 +25,7 @@ export function validarConfirmacion(datos = {}) {
     entrega = validarEntrega(datos);
   } catch (error) {
     if (!(error instanceof EntradaInvalida)) throw error;
-    validacion.anotar(error.detalles.campos, error.message);
+    anotarProblemasDeEntrega(error, validacion);
   }
 
   const usarCredito = datos.usarCredito ?? false;

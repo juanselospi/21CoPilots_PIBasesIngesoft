@@ -18,7 +18,7 @@ function Footer({ categories }) {
 
             <div className='footer-column'>
                 <h3>Contacto</h3>
-                <Link to={CONTACT_PATH}>Escríbenos</Link>
+                <Link to={CONTACT_PATH}>Escríbanos</Link>
             </div>
 
             <div className='footer-column'>

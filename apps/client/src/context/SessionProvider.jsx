@@ -5,7 +5,7 @@ import { getSession, logOut } from '../api/sesion.js'
 import { useRecursoRemoto } from '../hooks/useRecursoRemoto.js'
 import { SessionContext } from './SessionContext.js'
 
-const EXPIRED_NOTICE = 'Tu sesión venció, vuelve a iniciar sesión.'
+const EXPIRED_NOTICE = 'Su sesión venció. Inicie sesión de nuevo.'
 
 // Pide la sesion una vez al cargar la pagina y la reparte con useSesion.
 // Si no se pudo hacer la consulta se trata igual que si no hubiera sesion.

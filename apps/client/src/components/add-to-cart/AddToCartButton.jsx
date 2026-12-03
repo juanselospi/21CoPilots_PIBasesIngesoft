@@ -93,8 +93,8 @@ function AddToCartButton({ sku, quantity = 1, className, onAdded }) {
                 <ModalPresence>
                     {askingLogIn && (
                         <ConfirmDialog
-                            title='Inicia sesión para comprar'
-                            message='Para agregar productos al carrito necesitas iniciar sesión. Si todavía no tienes cuenta, la puedes crear en el siguiente paso. Este producto se agrega solo cuando entres.'
+                            title='Inicie sesión para comprar'
+                            message='Para agregar productos al carrito necesita iniciar sesión. Si todavía no tiene cuenta, la puede crear en el siguiente paso. Este producto se agrega al carrito en cuanto entre.'
                             confirmLabel='Iniciar sesión'
                             busyLabel='Abriendo…'
                             cancelLabel='Ahora no'

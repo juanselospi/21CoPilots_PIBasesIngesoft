@@ -10,6 +10,7 @@
  */
 
 import { enTransaccion } from "../../shared/db/unidad-de-trabajo.js";
+import { columnasDeLaDireccion, direccionDeLaFila } from "../clientes/direccion.js";
 
 // Lo mismo que sinTildes() de validar-consulta-de-pedidos.js, pero en SQL (sin la extensión unaccent)
 const CON_TILDE = "áàäâãéèëêíìïîóòöôõúùüûñçÁÀÄÂÃÉÈËÊÍÌÏÎÓÒÖÔÕÚÙÜÛÑÇ";
@@ -159,10 +160,21 @@ export class PedidosRepository {
     );
     const { rows } = await cliente.query(
       `INSERT INTO pedidos.pedido
-              (correo_cliente, num_carrito, modalidad_entrega, direccion, costo_entrega, canal, creado_por, nombre_destinatario, telefono_destinatario)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+              (correo_cliente, num_carrito, modalidad_entrega, provincia, canton, distrito, direccion_exacta,
+               costo_entrega, canal, creado_por, nombre_destinatario, telefono_destinatario)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
        RETURNING fecha_pedido_realizado`,
-      [correo, numCarrito, modalidadEntrega, direccion, costoEntrega, canal, creadoPor, nombreDestinatario, telefonoDestinatario]
+      [
+        correo,
+        numCarrito,
+        modalidadEntrega,
+        ...columnasDeLaDireccion(direccion),
+        costoEntrega,
+        canal,
+        creadoPor,
+        nombreDestinatario,
+        telefonoDestinatario,
+      ]
     );
     await this.registrarEstado(cliente, correo, numCarrito, "colocado");
     return rows[0].fecha_pedido_realizado;
@@ -326,7 +338,8 @@ export class PedidosRepository {
     const { rows } = await this.#pool.query(
       `SELECT v.correo_cliente, v.cliente, v.cedula, v.num_carrito, v.fecha_pedido_realizado,
               v.modalidad_entrega, v.subtotal, v.impuesto, v.costo_entrega, v.estado,
-              p.canal, p.creado_por, p.nombre_destinatario, p.telefono_destinatario, p.direccion, p.fecha_entrega,
+              p.canal, p.creado_por, p.nombre_destinatario, p.telefono_destinatario,
+              p.provincia, p.canton, p.distrito, p.direccion_exacta, p.fecha_entrega,
               u.nombre AS nombre_creado_por
          FROM reportes.v_pedidos_por_cliente v
          JOIN pedidos.pedido p
@@ -340,7 +353,7 @@ export class PedidosRepository {
 
     return {
       ...pedidoDeLaVista(fila),
-      direccion: fila.direccion,
+      direccion: direccionDeLaFila(fila),
       fechaEntrega: fila.fecha_entrega,
       nombreCreadoPor: fila.nombre_creado_por,
     };

@@ -16,7 +16,7 @@ test('un pago con credito resta y dice que fue, aunque no traiga motivo', () => 
 
     assert.equal(movimiento.etiqueta, 'Usado')
     assert.equal(movimiento.signo, '−')
-    assert.equal(movimiento.motivo, 'Pago con tu saldo a favor')
+    assert.equal(movimiento.motivo, 'Pago con su saldo a favor')
     assert.equal(movimiento.numCarrito, 7)
 })
 

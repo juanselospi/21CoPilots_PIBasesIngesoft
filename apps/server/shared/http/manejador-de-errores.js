@@ -29,9 +29,9 @@ const CODIGO_HTTP_POR_ERROR = {
  */
 const ERROR_DE_POSTGRES = {
   23001: { codigo: "REGISTRO_HISTORICO", mensaje: "Los registros históricos no se pueden modificar." }, // DD-16
-  23503: { codigo: "REFERENCIA_INVALIDA", mensaje: "Los datos hacen referencia a un registro que no existe o que todavía se usa." },
-  23505: { codigo: "REGISTRO_DUPLICADO", mensaje: "Ya existe un registro con esos datos." },
-  23514: { codigo: "RESTRICCION_VIOLADA", mensaje: "La operación viola una restricción de los datos." },
+  23503: { codigo: "REFERENCIA_INVALIDA", mensaje: "Los datos hacen referencia a un registro que no existe o que todavía se usa. Recargue la página e intente de nuevo." },
+  23505: { codigo: "REGISTRO_DUPLICADO", mensaje: "Ya existe un registro con esos datos. Cambie el dato repetido e intente de nuevo." },
+  23514: { codigo: "RESTRICCION_VIOLADA", mensaje: "Algunos datos no cumplen las reglas del sistema. Revíselos e intente de nuevo." },
 };
 
 export function manejadorDeErrores(error, _peticion, respuesta, _siguiente) {

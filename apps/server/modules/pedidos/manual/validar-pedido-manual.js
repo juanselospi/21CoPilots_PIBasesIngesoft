@@ -5,7 +5,7 @@
 
 import { EntradaInvalida } from "../../../shared/errores/errores-de-dominio.js";
 import { crearValidacion, texto } from "../../../shared/validacion/validar-campos.js";
-import { validarEntrega } from "../entrega/modalidades-de-entrega.js";
+import { anotarProblemasDeEntrega, validarEntrega } from "../entrega/modalidades-de-entrega.js";
 import { validarLinea } from "../carrito/validar-linea.js";
 import { CANALES } from "../administracion/validar-consulta-de-pedidos.js";
 import { CORREO_DE_VENTA_SIN_CUENTA } from "../../../shared/cuentas/venta-sin-cuenta.js";
@@ -25,7 +25,7 @@ const MAXIMO_DE_LINEAS = 50;
 /**
  * Para alguien sin cuenta llega `clienteNuevo: { nombre, telefono? }` en vez de
  * `correoCliente`; esos datos quedan como destinatario. Su dirección es la
- * de la entrega, `direccion`.
+ * de la entrega, `direccion` (en cuatro partes, como en el checkout).
  * @returns `{ correo, sinCuenta, nombreDestinatario, telefonoDestinatario, lineas, canal, metodoPago, modalidadEntrega, direccion }`
  * @throws {EntradaInvalida} con todos los campos que tienen problemas
  */
@@ -37,7 +37,7 @@ export function validarPedidoManual(datos = {}) {
     entrega = validarEntrega(datos);
   } catch (error) {
     if (!(error instanceof EntradaInvalida)) throw error;
-    validacion.anotar(error.detalles.campos, error.message);
+    anotarProblemasDeEntrega(error, validacion);
   }
 
   const canal = texto(datos.canal)?.toLowerCase() ?? null;

@@ -1,24 +1,34 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-    PAGO_VACIO, camposDelPago, creditoQueSeUsa, cuerpoDeConfirmacion, formatoCvv, formatoTarjeta, formatoVencimiento,
+    PAGO_VACIO, avisoDeLaDireccion, camposDelPago, creditoQueSeUsa, cuerpoDeConfirmacion, formatoCvv, formatoTarjeta, formatoVencimiento,
     largoConEspacios, marcaDeTarjeta, nombreDelMetodo,
     pasoDeLosCampos, reglasDeEntrega, reglasDePago, restantePorPagar, tarjetaVencida, totalConEnvio, ultimosDigitos,
 } from './checkout.js'
+import { DIRECCION_VACIA } from './direccion.js'
 import { validarCampos } from './validarCampos.js'
 
 const HOY = new Date(2026, 10, 6)
 const conDireccion = { modalidad: 'mensajero', costo: 3.5, exigeDireccion: true }
 const sinDireccion = { modalidad: 'entrega_personal', costo: 0, exigeDireccion: false }
+const SAN_PEDRO = { provincia: 'San José', canton: 'Montes de Oca', distrito: 'San Pedro', exacta: 'Del Mall 200 m norte' }
 
 test('entrega: sin modalidad solo pide la modalidad', () => {
-    assert.deepEqual(Object.keys(validarCampos({ modalidadEntrega: '', direccion: '' }, reglasDeEntrega())), ['modalidadEntrega'])
+    assert.deepEqual(Object.keys(validarCampos({ modalidadEntrega: '', ...DIRECCION_VACIA }, reglasDeEntrega())), ['modalidadEntrega'])
 })
 
 test('entrega: la dirección se pide solo si la modalidad la necesita', () => {
-    const valores = { modalidadEntrega: 'mensajero', direccion: '  ' }
-    assert.deepEqual(Object.keys(validarCampos(valores, reglasDeEntrega(conDireccion))), ['direccion'])
+    const valores = { modalidadEntrega: 'mensajero', ...DIRECCION_VACIA, canton: '  ' }
+    assert.deepEqual(Object.keys(validarCampos(valores, reglasDeEntrega(conDireccion))), ['provincia', 'canton', 'distrito', 'exacta'])
     assert.deepEqual(validarCampos(valores, reglasDeEntrega(sinDireccion)), {})
+})
+
+test('entrega: el aviso dice de dónde viene la dirección y qué falta', () => {
+    assert.equal(avisoDeLaDireccion(null), null)
+    assert.equal(avisoDeLaDireccion({ provincia: null, canton: null, distrito: null, exacta: null }), null)
+    assert.match(avisoDeLaDireccion(SAN_PEDRO), /^Es la dirección guardada en su cuenta\. Si la cambia, el cambio aplica solo a este pedido\.$/)
+    const anterior = { provincia: null, canton: null, distrito: null, exacta: 'San Pedro, Montes de Oca' }
+    assert.match(avisoDeLaDireccion(anterior), /^Tomamos la dirección exacta guardada en su cuenta\. Complete la provincia, el cantón y el distrito\.$/)
 })
 
 test('vencimiento: sirve hasta el último día del mes', () => {
@@ -60,7 +70,7 @@ test('pago: revisa el formato de la tarjeta', () => {
     assert.deepEqual(errores({ numeroTarjeta: '4111-1111-1111-0000' }), {})
     assert.equal(errores({ numeroTarjeta: '41111' }).numeroTarjeta, 'Las tarjetas Visa llevan 16 dígitos.')
     assert.equal(errores({ vencimiento: '13/29' }).vencimiento, 'Ingrese el mes y el año, por ejemplo 08/29.')
-    assert.equal(errores({ vencimiento: '10/26' }).vencimiento, 'Esta tarjeta ya venció.')
+    assert.equal(errores({ vencimiento: '10/26' }).vencimiento, 'Esta tarjeta ya venció. Use otra tarjeta u otro medio de pago.')
     assert.equal(errores({ cvv: '12' }).cvv, 'Ingrese los 3 dígitos de atrás de la tarjeta.')
 })
 
@@ -128,11 +138,11 @@ test('vencimiento: pone la barra mientras se escribe', () => {
 
 test('cuerpo: de la tarjeta solo sale el número limpio', () => {
     const pago = { metodoPago: 'tarjeta', numeroTarjeta: '4111 1111-1111 1111', vencimiento: '08/29', cvv: '123' }
-    const cuerpo = cuerpoDeConfirmacion({ modalidadEntrega: 'mensajero', direccion: ' San Pedro ' }, pago, conDireccion)
+    const cuerpo = cuerpoDeConfirmacion({ modalidadEntrega: 'mensajero', ...SAN_PEDRO, distrito: ' San Pedro ' }, pago, conDireccion)
 
     assert.deepEqual(cuerpo, {
         modalidadEntrega: 'mensajero',
-        direccion: 'San Pedro',
+        direccion: SAN_PEDRO,
         metodoPago: 'tarjeta',
         datosTarjeta: { numero: '4111111111111111' },
         numComprobante: null,
@@ -143,7 +153,7 @@ test('cuerpo: de la tarjeta solo sale el número limpio', () => {
 
 test('cuerpo: sin tarjeta ni dirección cuando no hacen falta', () => {
     const cuerpo = cuerpoDeConfirmacion(
-        { modalidadEntrega: 'entrega_personal', direccion: 'San Pedro' },
+        { modalidadEntrega: 'entrega_personal', ...SAN_PEDRO },
         { ...PAGO_VACIO, metodoPago: 'sinpe_movil', numeroTarjeta: '4111111111111111' },
         sinDireccion,
     )
@@ -152,7 +162,7 @@ test('cuerpo: sin tarjeta ni dirección cuando no hacen falta', () => {
 })
 
 test('cuerpo: el comprobante va limpio y solo con SINPE Móvil', () => {
-    const entrega = { modalidadEntrega: 'entrega_personal', direccion: '' }
+    const entrega = { modalidadEntrega: 'entrega_personal', ...DIRECCION_VACIA }
     const sinpe = cuerpoDeConfirmacion(entrega, { ...PAGO_VACIO, metodoPago: 'sinpe_movil', numComprobante: ' 12345678 ' }, sinDireccion)
     assert.equal(sinpe.numComprobante, '12345678')
 
@@ -180,7 +190,7 @@ test('crédito: si cubre todo no pide medio de pago ni lo manda', () => {
 
     assert.deepEqual(validarCampos(pago, reglasDePago('', HOY, { creditoCubreTodo: true })), {})
     const cuerpo = cuerpoDeConfirmacion(
-        { modalidadEntrega: 'entrega_personal', direccion: '' }, pago, sinDireccion, { creditoCubreTodo: true },
+        { modalidadEntrega: 'entrega_personal', ...DIRECCION_VACIA }, pago, sinDireccion, { creditoCubreTodo: true },
     )
     assert.equal(cuerpo.metodoPago, null)
     assert.equal(cuerpo.datosTarjeta, null)
@@ -192,7 +202,7 @@ test('crédito: si no alcanza el resto se paga con el medio escogido', () => {
     const pago = { ...PAGO_VACIO, usarCredito: true, metodoPago: 'tarjeta', numeroTarjeta: '4111 1111 1111 1111' }
 
     assert.deepEqual(Object.keys(validarCampos({ ...pago, metodoPago: '' }, reglasDePago('', HOY))), ['metodoPago'])
-    const cuerpo = cuerpoDeConfirmacion({ modalidadEntrega: 'entrega_personal', direccion: '' }, pago, sinDireccion)
+    const cuerpo = cuerpoDeConfirmacion({ modalidadEntrega: 'entrega_personal', ...DIRECCION_VACIA }, pago, sinDireccion)
     assert.deepEqual([cuerpo.metodoPago, cuerpo.datosTarjeta, cuerpo.usarCredito], ['tarjeta', { numero: '4111111111111111' }, true])
 })
 
@@ -203,7 +213,8 @@ test('total: suma el envío sin arrastrar decimales', () => {
 })
 
 test('errores del servidor: cada campo vuelve a su paso', () => {
-    assert.equal(pasoDeLosCampos(['direccion']), 1)
+    assert.equal(pasoDeLosCampos(['distrito']), 1)
+    assert.equal(pasoDeLosCampos(['exacta']), 1)
     assert.equal(pasoDeLosCampos(['modalidadEntrega', 'metodoPago']), 1)
     assert.equal(pasoDeLosCampos(['datosTarjeta']), 2)
     assert.equal(pasoDeLosCampos(['numComprobante']), 2)

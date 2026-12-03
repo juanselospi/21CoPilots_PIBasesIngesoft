@@ -2,8 +2,10 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react'
 import { corregirMiCuenta } from '../../api/clientes.js'
 import { useFormulario } from '../../hooks/useFormulario.js'
+import AddressFields from '../../components/address-fields/AddressFields.jsx'
+import { textoDeLaDireccion } from '../../utils/direccion.js'
 import {
-    LIMITE_DIRECCION, MAXIMO_TELEFONOS, campoTelefono, camposDelServidor, cambiosDeContacto,
+    MAXIMO_TELEFONOS, campoTelefono, camposDelServidor, cambiosDeContacto,
     cantidadDeTelefonos, definicionDeContacto, valoresDeContacto,
 } from '../../utils/datosDeContacto.js'
 
@@ -106,13 +108,13 @@ function ContactSection({ account, onSaved }) {
                 {open ? <ChevronUp size={20} aria-hidden='true' /> : <ChevronDown size={20} aria-hidden='true' />}
             </button>
 
-            {saved && <p className='my-account-saved' role='status'>Tus datos de contacto se actualizaron.</p>}
+            {saved && <p className='my-account-saved' role='status'>Sus datos de contacto se actualizaron.</p>}
 
             {!open && (
                 <dl className='my-account-data'>
                     <div>
                         <dt>Dirección</dt>
-                        <dd>{account.direccion}</dd>
+                        <dd>{textoDeLaDireccion(account.direccion) || 'Sin dirección'}</dd>
                     </div>
                     <div>
                         <dt>{account.telefonos.length > 1 ? 'Teléfonos' : 'Teléfono'}</dt>
@@ -125,20 +127,19 @@ function ContactSection({ account, onSaved }) {
                 <form id={formId} ref={formularioRef} className='my-account-form' onSubmit={handleSubmit} noValidate>
                     {error && <p className='my-account-error' role='alert'>{error}</p>}
 
-                    <ContactField
-                        label='Dirección'
-                        multiline
-                        value={valores.direccion}
-                        onChange={(valor) => setField('direccion', valor)}
+                    <AddressFields
+                        legend='Dirección'
+                        valores={valores}
+                        onChange={setField}
+                        atributosCampo={atributosCampo}
                         disabled={saving}
-                        inputAttributes={{
-                            ...atributosCampo('direccion'),
-                            autoComplete: 'street-address',
-                            maxLength: LIMITE_DIRECCION,
-                            placeholder: 'Provincia, cantón, distrito y otras señas',
-                        }}
-                        error={errores.direccion}
-                        errorId={idError('direccion')}
+                        renderField={({ campo, etiqueta, inputId, control }) => (
+                            <div className='my-account-field'>
+                                <label htmlFor={inputId}>{etiqueta}</label>
+                                <div className='my-account-input'>{control}</div>
+                                {errores[campo] && <p id={idError(campo)} className='my-account-field-error'>{errores[campo]}</p>}
+                            </div>
+                        )}
                     />
 
                     {Array.from({ length: phones }, (_, i) => {

@@ -13,13 +13,13 @@ const dialogByAction = {
     desactivar: ({ nombre }) => ({
         title: `Desactivar a ${nombre}`,
         message: 'Ya no podrá entrar al panel y se cierran sus sesiones abiertas. La cuenta no se borra: lo que hizo sigue en la bitácora.',
-        confirmLabel: 'Desactivar',
+        confirmLabel: 'Desactivar cuenta',
         busyLabel: 'Desactivando…',
     }),
     reactivar: ({ nombre }) => ({
         title: `Reactivar a ${nombre}`,
         message: 'Podrá volver a entrar al panel con su correo y su contraseña.',
-        confirmLabel: 'Reactivar',
+        confirmLabel: 'Reactivar cuenta',
         busyLabel: 'Reactivando…',
     }),
 }
@@ -29,7 +29,7 @@ const noticeByAction = {
     reactivar: ({ nombre }) => `Se reactivó la cuenta de ${nombre}.`,
 }
 
-// Secciones «Empleados» (HU-02) y «Auditores» (HU-30) de Configuración: consulta, crea, desactiva
+// Secciones «Empleados» (HU-02) y «Auditores» (HU-30) de «Cuentas y bitácora»: consulta, crea, desactiva
 // y reactiva cuentas. `kind` es EMPLOYEES o AUDITORS de accountKinds.js.
 function Accounts({ kind }) {
     const { usuario } = useSesion()

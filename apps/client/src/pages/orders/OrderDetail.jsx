@@ -19,6 +19,7 @@ import { OrderStatusChip, PaymentStatusChip } from './OrderChips.jsx'
 import OrderLines from './OrderLines.jsx'
 import { OrderPayments, PaymentReviewDialog } from './OrderPayments.jsx'
 import ModalPresence from '../../components/modal-presence/ModalPresence.jsx'
+import { textoDeLaDireccion } from '../../utils/direccion.js'
 
 const formatDate = (fecha) => dateTimeFormat.format(new Date(fecha))
 
@@ -255,7 +256,7 @@ function OrderContent({ order, cambios, busy, onAction, onEdit, onReviewPayment 
                         <dt>Modalidad</dt>
                         <dd>{MODALIDADES[order.modalidadEntrega] ?? order.modalidadEntrega ?? '—'}</dd>
                         <dt>Dirección</dt>
-                        <dd>{order.direccion ?? '—'}</dd>
+                        <dd>{textoDeLaDireccion(order.direccion) || '—'}</dd>
                         {order.nombreDestinatario && (
                             <>
                                 <dt>Destinatario</dt>

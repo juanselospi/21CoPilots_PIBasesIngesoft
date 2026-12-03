@@ -6,6 +6,7 @@ import { useCarrito } from '../../hooks/useCarrito.js'
 import { useRecursoRemoto } from '../../hooks/useRecursoRemoto.js'
 import { MY_ORDERS_PATH, backState, catalogPath, invoicePath } from '../../routes.js'
 import { nombreDelMetodo } from '../../utils/checkout.js'
+import { textoDeLaDireccion } from '../../utils/direccion.js'
 import { APROBADO, PENDIENTE, avisoDeFacturaPendiente } from '../../utils/pagos.js'
 import { PaymentStatusChip } from '../orders/OrderChips.jsx'
 
@@ -27,7 +28,7 @@ function OrderConfirmation() {
             <div className='checkout-section checkout-confirmation'>
                 <div className='checkout-confirmation-heading'>
                     <CircleCheck size={48} aria-hidden='true' />
-                    <h1>¡Gracias por tu compra!</h1>
+                    <h1>¡Gracias por su compra!</h1>
                     <p className='checkout-confirmation-number'>Pedido n.º {pedido.numCarrito}</p>
                 </div>
 
@@ -51,7 +52,7 @@ function OrderConfirmation() {
                     {pedido.direccion && (
                         <div>
                             <dt>Dirección</dt>
-                            <dd>{pedido.direccion}</dd>
+                            <dd>{textoDeLaDireccion(pedido.direccion)}</dd>
                         </div>
                     )}
                 </dl>
@@ -84,7 +85,7 @@ function OrderConfirmation() {
                     </div>
                     {pedido.creditoUsado > 0 && (
                         <div>
-                            <dt>Pagado con tu crédito a favor</dt>
+                            <dt>Pagado con su crédito a favor</dt>
                             <dd>{priceFormat.format(pedido.creditoUsado)}</dd>
                         </div>
                     )}
@@ -111,7 +112,7 @@ function InvoiceNote({ pedido, state }) {
     }
 
     return pedido.pago.resultado === APROBADO
-        ? <p className='checkout-emulated'>Tu pago se aprobó, pero la factura no se pudo emitir todavía.</p>
+        ? <p className='checkout-emulated'>Su pago se aprobó, pero la factura todavía no se pudo emitir. Si no aparece en Mis pedidos, escríbanos.</p>
         : null
 }
 

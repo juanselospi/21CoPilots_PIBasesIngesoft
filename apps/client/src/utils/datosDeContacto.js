@@ -1,10 +1,11 @@
 // Ayudas para el formulario de contacto de Mi cuenta (direccion y telefonos).
-// useFormulario trabaja con campos sueltos, por eso cada telefono va en su propio campo: telefono0, telefono1...
+// useFormulario trabaja con campos sueltos, por eso cada parte de la direccion va en su campo
+// (provincia, canton, distrito, exacta) y cada telefono en el suyo: telefono0, telefono1...
 import { reglasTelefono } from './reglasCliente.js'
+import { REGLAS_DE_LA_DIRECCION, direccionDelFormulario, mismaDireccion, valoresDeLaDireccion } from './direccion.js'
 
 // Es el maximo que acepta el servidor
 export const MAXIMO_TELEFONOS = 5
-export const LIMITE_DIRECCION = 500
 
 export const campoTelefono = (indice) => `telefono${indice}`
 
@@ -13,7 +14,7 @@ export const cantidadDeTelefonos = (cuenta) => Math.max(1, cuenta.telefonos?.len
 
 // Valores iniciales del formulario a partir de lo que devuelve el servidor
 export function valoresDeContacto(cuenta) {
-    const valores = { direccion: cuenta.direccion ?? '' }
+    const valores = valoresDeLaDireccion(cuenta.direccion)
     for (let i = 0; i < MAXIMO_TELEFONOS; i++) {
         valores[campoTelefono(i)] = cuenta.telefonos?.[i] ?? ''
     }
@@ -22,7 +23,7 @@ export function valoresDeContacto(cuenta) {
 
 // Reglas para validarCampos, solo de los telefonos que se ven en pantalla
 export function definicionDeContacto(cantidad) {
-    const definicion = { direccion: { obligatorio: true } }
+    const definicion = { ...REGLAS_DE_LA_DIRECCION }
     for (let i = 0; i < cantidad; i++) {
         definicion[campoTelefono(i)] = { obligatorio: true, ...reglasTelefono }
     }
@@ -33,8 +34,8 @@ export function definicionDeContacto(cantidad) {
 export function cambiosDeContacto(valores, cantidad, cuenta) {
     const cambios = {}
 
-    const direccion = valores.direccion.trim()
-    if (direccion !== (cuenta.direccion ?? '')) cambios.direccion = direccion
+    const direccion = direccionDelFormulario(valores)
+    if (!mismaDireccion(direccion, cuenta.direccion)) cambios.direccion = direccion
 
     const telefonos = Array.from({ length: cantidad }, (_, i) => valores[campoTelefono(i)].trim())
     if (telefonos.join(',') !== (cuenta.telefonos ?? []).join(',')) cambios.telefonos = telefonos

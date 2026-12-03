@@ -17,7 +17,7 @@ export class ErrorDeDominio extends Error {
 /** El recurso solicitado no existe o no es visible para quien pregunta. */
 export class RecursoNoEncontrado extends ErrorDeDominio {
   constructor(recurso, identificador) {
-    super(`No existe ${recurso} con identificador ${identificador}.`, {
+    super(`No se encontró ${recurso} ${identificador}. Recargue la página e intente de nuevo.`, {
       codigo: "RECURSO_NO_ENCONTRADO",
     });
   }
