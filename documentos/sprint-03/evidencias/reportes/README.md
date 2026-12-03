@@ -195,3 +195,15 @@ Está en el PR #185, que todavía no se integra a `develop`.
 | 3 | En la bitácora de pedidos, a 1366 px de ancho hay que deslizar la tabla para ver «Valor nuevo», y el valor anterior y el nuevo se parten en muchas líneas | Revisarlo en el PR #185 antes de integrarlo |
 | 4 | Los datos de prueba tienen dos familias de videojuegos: «Videojuegos», de los pedidos de prueba, y «Video Juegos», del catálogo del cliente. Las dos salen en los reportes 2, 3 y 5 | No es un error de los reportes; se resuelve cuando las semillas usen solo las familias del negocio |
 | 5 | Dos pruebas de la base suponen los datos de `npm run db:reset` y fallan con los de `npm run db:cliente`, donde los productos de prueba que se vendieron están descontinuados: «HU-19 en la base: un producto que cambia de familia…» y «HU-26 en la base: la lista sin ventas cambia con el período…». Además, «HU-20 en la base: cambiar hoy el margen o el costo…» falló una vez al correr todas juntas y pasó en las tres corridas siguientes; parece un choque entre pruebas que cambian el catálogo al mismo tiempo | Que esas pruebas se salten, como ya lo hacen sin datos de volumen, cuando no encuentran los productos que necesitan, y revisar la que falló una vez |
+
+## Hallazgos resueltos
+
+Prueba del 02/12 en Chrome, a 1366 px, con la cuenta del propietario y los datos de `npm run db:reset`. Capturas en `hallazgos-resueltos/`.
+
+| # | Qué cambió | Captura |
+|---|---|---|
+| 1 | «Productos sin ventas» ya no dice «Montos en dólares» ni en pantalla ni en los archivos: «Última venta» se muestra como fecha aunque venga vacía en todas las filas | `4-sin-ventas-sin-montos.jpg`, `5-sin-ventas-ultima-venta-como-fecha.jpg` |
+| 2 | El filtro «Canal» del reporte 4 es una lista con los cinco canales y «Todos los canales». Un canal que no existe en la URL se ignora en vez de dar error, y el archivo exportado dice el nombre del canal («Canal: WhatsApp») | `1-canal-como-lista.jpg`, `2-ventas-por-periodo-whatsapp.jpg`, `3-canal-invalido-en-la-url-se-ignora.jpg` |
+| 5 | Las pruebas del servidor que cambian el catálogo dentro de su transacción esperan su turno con un candado de la base, y las que necesitan datos de prueba se saltan si no los encuentran. Pasan tres veces seguidas con `db:reset` y dos con `db:cliente` | - |
+
+Con WhatsApp, de septiembre a noviembre, el reporte da $836,94 (3 pedidos), $1 516,12 (9) y $600,06 (5), lo mismo que una suma directa sobre `reportes.v_lineas_venta` filtrada por ese canal.
