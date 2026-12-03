@@ -38,7 +38,7 @@ No salió ningún fallo en el flujo de los sprints anteriores.
 
 ## Lo que encontró
 
-| Hallazgo | Qué hacer |
+| Hallazgo | Qué se hizo |
 |---|---|
-| La contraseña incorrecta de un usuario que existe no queda en la bitácora | Ya está en SCRUM-194 (ver `../seguridad/README.md`) |
-| El servidor guarda en la bitácora `pago_confirmado`, `pago_rechazado`, `auditor_creado` y `estado_auditor_cambiado` (PR #160 y #165), pero `apps/client/src/utils/bitacora.js` no los tiene en `EVENTOS` ni en `ENTIDADES`. No se pueden filtrar en Configuración, Bitácora, y en la tabla salen con el nombre crudo | Tarea nueva de frontend en el Sprint 3, en HU-28 |
+| La contraseña incorrecta de un usuario que existe no queda en la bitácora | Se corrigió con SCRUM-194 (PR #179) y la prueba de seguridad del 2/12 lo confirma (ver `../seguridad/README.md`) |
+| El servidor guarda en la bitácora `pago_confirmado`, `pago_rechazado`, `auditor_creado` y `estado_auditor_cambiado` (PR #160 y #165), pero `apps/client/src/utils/bitacora.js` no los tiene en `EVENTOS` ni en `ENTIDADES`. No se pueden filtrar en Configuración, Bitácora, y en la tabla salen con el nombre crudo | Se corrigió con SCRUM-196 (PR #186): la pantalla ya conoce todos los eventos del servidor (ver `../bitacora/`) |

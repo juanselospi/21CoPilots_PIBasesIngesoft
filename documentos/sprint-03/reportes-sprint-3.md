@@ -51,7 +51,7 @@ Cómo responden a las preguntas del PDF:
 
 | Reporte | Por qué no |
 |---|---|
-| 9 - Clientes nuevos vs. recurrentes | Buena parte de la pregunta ya la responde el reporte 1 (cantidad de pedidos y última compra por cliente). Preferimos asegurar la exactitud de los obligatorios, como pidel PDF |
+| 9 - Clientes nuevos vs. recurrentes | Buena parte de la pregunta ya la responde el reporte 1 (cantidad de pedidos y última compra por cliente). Preferimos asegurar la exactitud de los obligatorios, como pide el PDF |
 | Ventas por canal (propuesto en la versión anterior de este documento) | Cruza solo pedido y línea del pedido, y el PDF pide que un reporte propio cruce al menos dos entidades y lo aprueben los profes. En su lugar, el reporte 4 se puede filtrar por canal |
 | Movimientos de inventario (propuesto en la versión anterior) | Lo cubren el historial de movimientos de la pantalla "Mercancía" y el reporte 7 |
 | Clientes frecuentes (propuesto en la versión anterior) | Es el reporte 1 obligatorio |

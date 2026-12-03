@@ -2,7 +2,7 @@
 
 Reportes de negocio y cierre del sistema · Equipo Twenty One CoPilots · Cliente: Daniel Cabezas
 
-Sprint: 11 de noviembre - 4 de diciembre de 2026 · Estado al 29 de noviembre de 2026 (congelamiento) · Documento base: Documento del Sprint 2 v1.0
+Sprint: 11 de noviembre - 4 de diciembre de 2026 · Estado al 3 de diciembre de 2026 (entrega) · Documento base: Documento del Sprint 2 v1.0
 
 | Integrante | Carné | Rol Scrum |
 |---|---|---|
@@ -11,7 +11,7 @@ Sprint: 11 de noviembre - 4 de diciembre de 2026 · Estado al 29 de noviembre de
 | Agustín Soto | C4K199 | Developer |
 | Jeferson Marín | C24549 | Developer |
 
-Este es el texto del documento. El PDF (`sprint-3.pdf`) se arma con este archivo y con los de cada sección: `sprint-backlog-sprint-3.md` (sección 5), `product-backlog-sprint-3.md` (sección 6), `historias-de-usuario.md` (sección 7) y `retrospectiva.md` (sección 8). Si cambia alguno, hay que volver a generar el PDF.
+Las secciones 5 a 8 están completas en sus propios archivos: `sprint-backlog-sprint-3.md` (sección 5), `product-backlog-sprint-3.md` (sección 6), `historias-de-usuario.md` (sección 7) y `retrospectiva.md` (sección 8). El PDF (`sprint-3.pdf`) las incluye.
 
 ## 1. Introducción
 
@@ -19,17 +19,18 @@ Este documento resume lo que hicimos en el Sprint 3 de **DC Hobbies Cultura Geek
 
 La meta que pusimos en el Sprint Backlog fue: *«Cerrar el proyecto. Que el administrador pueda analizar el negocio con los 5 reportes obligatorios y 4 electivos (con filtros, gráficos y exportación), que las ventas viejas no cambien aunque después se modifique o se borre un producto o una familia, que lo importante quede en la bitácora y que todo el ciclo funcione junto sin romper nada de los sprints anteriores».*
 
-**Resultado del sprint al 29/11, en pocas palabras:**
+**Resultado del sprint:**
 
-- **Reportes:** el módulo de reportes del servidor y la pantalla con filtros, tabla, totales y gráficos están listos. Están el reporte 1 (ventas por cliente) y el 5 (matriz cliente x familia), y el 8 (pedidos por estado) espera su revisión. Los reportes 2, 3, 4, 6, 7 y 10 y la exportación no están en `develop`.
-- **Integridad histórica:** terminada. Cada línea de un pedido guarda el nombre, la familia, el costo y los márgenes del día de la venta, y la base no deja cambiarlos.
-- **Auditoría y auditor:** la bitácora guarda los cambios del panel, los accesos denegados y la revisión de pagos. El auditor tiene su rol de solo lectura en la base y el servidor. Faltan los eventos de sesión, incluida la contraseña fallida de un usuario válido, y el panel del auditor.
-- **Tienda:** búsqueda por código exacto, «Mis pedidos» con filtros, línea de tiempo y «Recibí mi pedido», carrito del visitante y validación de la tarjeta según su marca.
-- **Pendientes del Sprint 2:** la recuperación de contraseña se probó con una bandeja real; la factura sigue esperando los datos fiscales del cliente.
-- **Pruebas:** 536 pruebas del servidor, 136 del cliente y 292 de la base, todas bien. La prueba de seguridad pasa 60 de 61 casos y la regresión del flujo completo no encontró fallos.
-- **Sprint Backlog:** 32 de 59 tareas terminadas y 33 de 102 puntos completos; 6 de 21 historias terminadas, 6 parciales y 9 pendientes.
+- **Reportes:** los 5 obligatorios y los electivos 6, 7, 8 y 10 están en `develop`. Son 11 reportes en el menú, con período obligatorio, filtros, tabla con formato de moneda y totales, mensaje cuando no hay datos y exportación a CSV y a Excel; 7 llevan gráfico. Los reportes 2 y 3 coinciden con una consulta SQL directa (sección 4.5).
+- **Integridad histórica:** terminada. Cada línea de un pedido guarda el nombre, la familia, el costo y los márgenes del día de la venta, y la base no deja cambiarlos. En la prueba de la sección 4.6 se cambiaron, desactivaron y eliminaron productos y familias con ventas, y los reportes de octubre dieron exactamente lo mismo.
+- **Auditoría y auditor:** la bitácora guarda las sesiones (también la contraseña incorrecta de un usuario válido), los cobros, las facturas y los cambios del panel, y se filtra por categoría, usuario y fechas. El auditor tiene su panel de solo lectura con la bitácora y los reportes, y el servidor le responde 403 en todo lo demás.
+- **Pedidos y pagos:** al editar un pedido pagado, los diálogos muestran lo pagado, el crédito y lo que falta cobrar antes de confirmar. Los pagos con SINPE Móvil, contra entrega y efectivo se confirman en el panel, y la factura sale al confirmar.
+- **Tienda:** búsqueda por código exacto, «Mis pedidos» con filtros, línea de tiempo y «Recibí mi pedido», carrito del visitante, validación de la tarjeta según su marca, formulario de contacto y dirección en cuatro partes.
+- **Pendientes del Sprint 2:** la recuperación de contraseña se probó con una bandeja real, los pedidos activos sin límite quedaron verificados y las existencias iniciales quedan en el historial. La factura sigue esperando los datos fiscales del cliente.
+- **Pruebas:** 617 pruebas del servidor (más 2 omitidas), 197 del cliente y 305 de la base, todas bien. La prueba de seguridad pasa 79 de 79 casos y la regresión del flujo completo no encontró fallos.
+- **Sprint Backlog:** 53 de 59 tareas terminadas y 84 de 102 puntos completos; 19 de 21 historias terminadas y 2 parciales, que esperan datos o una confirmación del cliente.
 
-Al 29/11 quedan cuatro días hasta la entrega. Lo que entre antes del 3/12 se actualiza en las secciones 5 a 7 y en este resumen.
+Lo que no quedó completo está en la sección 2.7.
 
 ## 2. Resumen de lo implementado
 
@@ -43,10 +44,20 @@ El sistema sigue con la misma arquitectura: un cliente web en React, un servidor
 |---|---|---|
 | Reportes | Menú de reportes, período obligatorio, filtros de cada reporte, tabla con formato de moneda y totales, gráfico y mensaje cuando no hay datos | #158, #162 |
 | Reporte 1, ventas por cliente | Monto, pedidos, ticket promedio y última compra por cliente, con Top N y gráfico de barras | #166 |
+| Reporte 2, ventas por familia | Monto, unidades y participación de cada familia, con gráfico de pastel; cada familia se abre por producto | #175, #184 |
+| Reporte 3, margen por familia y por producto | Venta, costo, utilidad y margen obtenido frente al configurado, con su diferencia y barras agrupadas; cada familia se abre por producto | #176, #184 |
+| Reporte 4, ventas por período | Por día, semana o mes, con la variación respecto al período anterior y gráfico de líneas; se filtra por familia y por canal | #162, #177 |
 | Reporte 5, matriz cliente x familia | Clientes en las filas, familias en las columnas y totales por fila y columna; el nombre del cliente queda fijo al deslizar la tabla | #164, #167 |
-| Reporte 8, pedidos por estado | Cantidad, pagados, monto y horas promedio para llegar a cada estado | #168 (en revisión) |
-| Pagos por confirmar | El servidor deja un SINPE pendiente con su comprobante; el administrador lo confirma, lo rechaza con un motivo o marca «Pago recibido» en contra entrega; la factura sale al confirmar | #159, #160 |
-| Montos al editar un pedido pagado | El servidor calcula, sin guardar, el total actual y el nuevo, lo pagado, el crédito y lo que falta cobrar | #157 |
+| Reporte 6, más vendidos y sin ventas | Top 10 por unidades y por monto, y los productos activos que no se vendieron en el período | #178 |
+| Reporte 7, inventario valorizado | Existencias x costo por familia y por producto, y productos bajo su existencia mínima; la existencia mínima se edita en el producto | #195 |
+| Reporte 8, pedidos por estado | Cantidad, pagados, monto y horas promedio para llegar a cada estado | #168 |
+| Reporte 10, bitácora de pedidos | Cada cambio a un pedido con quién lo hizo, cuándo, el valor anterior y el nuevo; se filtra por usuario | #185 |
+| Exportar | Cada reporte a CSV y a Excel, con las mismas filas y el total de la pantalla, el período y los filtros | #183 |
+| Bitácora | Filtros por categoría, evento, usuario y fechas; conoce todos los eventos que guarda el servidor | #186 |
+| Cuentas de auditor | El propietario crea, lista y desactiva auditores en «Cuentas y bitácora» | #165, #190 |
+| Pagos por confirmar | Un SINPE queda pendiente con su comprobante; el administrador lo confirma, lo rechaza con un motivo o marca «Pago recibido» en contra entrega y efectivo; la factura sale al confirmar y el listado filtra los pagos por confirmar | #159, #160, #196 |
+| Montos al editar un pedido pagado | Los diálogos de agregar, quitar, cambiar la cantidad y reemplazar muestran lo pagado, el total actual y el nuevo, el crédito y lo que falta cobrar; el detalle y el listado avisan cuando falta cobrar | #157, #191, #192 |
+| Existencias iniciales | Las unidades con que se crea un producto quedan como un ingreso en el historial de inventario | #187 |
 | Eliminar productos con historial | Un producto con ventas queda «eliminado» y su historial se conserva | #151 |
 
 ### 2.3 Tienda
@@ -58,10 +69,15 @@ El sistema sigue con la misma arquitectura: un cliente web en React, un servidor
 | Carrito del visitante | Avisa que hay que iniciar sesión y, al entrar, agrega lo que eligió antes | #149, #150 |
 | Tarjeta | Valida el número según su marca y lo muestra en grupos de 4 | #152, #153 |
 | Recuperar la contraseña | El enlace llega a una bandeja real y un enlace usado se rechaza apenas se abre | #161 |
+| Pago con SINPE Móvil | El checkout pide el número de comprobante y el pedido queda con el pago «por confirmar» en «Mis pedidos» | #196 |
+| Contacto | Formulario en `/contacto`, con enlace en el pie de página; el mensaje llega al correo del negocio | #188 |
+| Dirección en cuatro partes | El registro, «Mi cuenta», el checkout y la venta manual piden provincia, cantón, distrito y dirección exacta | #201 |
+| Mensajes | Los mensajes del sistema tratan de usted y los botones dicen qué acción hacen | #201 |
 
 ### 2.4 Seguridad
 
-- **Tercer perfil, el auditor.** Solo lee la bitácora y los reportes. El servidor le responde 403 en todo lo demás y cada intento queda en la bitácora como acceso denegado. El propietario crea, lista y desactiva auditores; al desactivarlo se cierran sus sesiones (PR #165).
+- **Tercer perfil, el auditor.** Solo lee la bitácora y los reportes, desde su propio panel en `/auditoria` y sin botones para cambiar nada. El servidor le responde 403 en todo lo demás y cada intento queda en la bitácora como acceso denegado. El propietario crea, lista y desactiva auditores; al desactivarlo se cierran sus sesiones (PR #165 y #190).
+- **Sesiones en la bitácora.** Entrar, salir, los intentos fallidos (con un correo sin cuenta o con la contraseña incorrecta de un usuario válido) y los bloqueos quedan registrados. La respuesta no espera a que se guarde el registro, así tarda lo mismo exista o no la cuenta, y la contraseña escrita no se guarda (PR #179).
 - **Reportes solo para administradores y auditores.** Sin sesión responden 401 y un cliente recibe 403.
 - **Prueba de seguridad con sesiones reales.** El script `npm run prueba:seguridad` entra con las cuentas de prueba y recorre todas las rutas del servidor (PR #170).
 - Se mantiene lo del Sprint 2: contraseñas con hash y política, sesiones con vencimiento, bloqueo después de 5 intentos fallidos y consultas parametrizadas.
@@ -76,8 +92,11 @@ El sistema sigue con la misma arquitectura: un cliente web en React, un servidor
 | 027 | Especialización `admin.auditor` | HU-30 |
 | 028 | Comprobante del pago, quién lo confirmó o rechazó, cuándo y el motivo | HU-32 |
 | 029 | Vista base `reportes.v_lineas_venta`, de la que leen todos los reportes | HU-18 a HU-26 |
+| 030 | Dirección del cliente y del pedido en cuatro partes: provincia, cantón, distrito y dirección exacta (C-35) | HU-11, HU-12 |
 
 Los datos de prueba tienen 30 clientes y unos 200 pedidos de septiembre a noviembre, productos de todas las familias, un producto eliminado, uno desactivado y una familia con el margen cambiado después de tener ventas.
+
+Los scripts finales están en `database/`: `schema.sql` (DDL), `reportes.sql` (vistas y funciones de los reportes) y los datos de prueba en `semillas/demo/`. El diagrama ER final es `documentos/diseño/EER 21 CoPilots.drawio.xml` y cada cambio está justificado en `documentos/diseño/modelo-datos.md` (PR #200).
 
 ### 2.6 Reglas de negocio aplicadas
 
@@ -91,18 +110,18 @@ Los datos de prueba tienen 30 clientes y unos 200 pedidos de septiembre a noviem
 
 | Qué falta | Por qué | Tarea |
 |---|---|---|
-| Reporte 10 | Por hacer (el reporte 7 ya está hecho, ver la sección 4.7) | SCRUM-191 |
-| Exportar a CSV y Excel | En curso | SCRUM-177 |
-| Pantallas de HU-31 y HU-32 | El servidor ya está | SCRUM-222, SCRUM-225 |
-| Datos fiscales y tarifas reales | El cliente todavía no los pasa | SCRUM-172, SCRUM-200 |
-| PB-03, PB-04 y PB-33 | Verificación, formulario de contacto y existencias iniciales | SCRUM-202, SCRUM-201, SCRUM-199 |
+| Datos fiscales y tarifas reales | El cliente todavía no los pasa. La factura dice «POR DEFINIR» en la cédula jurídica y la dirección del negocio, y el envío usa montos de prueba | SCRUM-172, SCRUM-200 |
+| Correo del negocio para el formulario de contacto | El cliente todavía no lo pasa; mientras tanto, los mensajes llegan al correo del equipo | SCRUM-172 |
+| Permisos del auditor confirmados por el cliente | Se implementó la propuesta de solo lectura de `matriz-permisos.md` § 5 mientras el cliente la confirma | SCRUM-217 |
+| Registrar el cobro de una diferencia en un pedido pagado | El panel muestra lo que falta cobrar, pero todavía no deja anotar que se cobró. Salió el 2/12, después del congelamiento | SCRUM-229 |
+| Precio con impuesto guardado en la línea | Con algunos productos hay un centavo de diferencia entre lo que cobró el checkout y lo que calcula la edición | SCRUM-230 |
 
 ### 2.8 Guía rápida para revisar el sistema
 
 1. En `database`: `npm run db:up` y `npm run db:reset`.
 2. En `apps/server`: `npm ci` y `npm run start`. En `apps/client`: `npm ci` y `npm run dev`.
 3. Entrar con `admin@dchobbies.test` / `Admin123!`, `auditor@dchobbies.test` / `Auditor123!` o `cliente@correo.test` / `Cliente123!`.
-4. El recorrido completo, paso por paso, está en `guion-demo.md`.
+4. El recorrido completo, paso por paso, está en `guion-demo.md`. La guía para instalar y ejecutar desde cero está en `README.md` y `database/guia.md`.
 
 ## 3. Cambios respecto al Sprint 2 y su justificación
 
@@ -143,6 +162,7 @@ Las líneas anteriores a la migración 024 se llenaron con el costo del último 
 | S3-C09 | Perfil de auditor de solo lectura (HU-30) | Requerimiento extra del 26/11 |
 | S3-C10 | Montos claros al editar un pedido pagado (HU-31) | Demo del Sprint 2, 10/11 |
 | S3-C11 | Confirmar pagos con SINPE, efectivo y contra entrega (HU-32) | Demo del Sprint 2, 10/11 |
+| S3-C12 | Dirección en cuatro partes (C-35, migración 030) | Equipo, 2/12 |
 
 El requerimiento extra del 26/11 también hizo explícito que la contraseña fallida de un usuario válido quede en la bitácora. Ya estaba en HU-28, así que se agregó como criterio y no sumó puntos.
 
@@ -151,20 +171,21 @@ El requerimiento extra del 26/11 también hizo explícito que la contraseña fal
 - Módulo `reportes` en el servidor: un catálogo de reportes donde cada uno declara sus filtros y su consulta; la ruta, la validación del período y el caso vacío son los mismos para todos.
 - La pantalla de reportes es una sola y deduce las columnas, el formato y el gráfico de las filas que llegan, con ajustes por reporte.
 - El rol `auditor` entra en la misma revisión de permisos de las rutas que ya usaban el administrador y el cliente.
+- El auditor tiene su propio panel en el cliente web (`/auditoria`), protegido con `AuditorRoute`, que reutiliza las pantallas de la bitácora y de los reportes.
 
 ## 4. Evidencia de las pruebas
 
 ### 4.1 Entorno y datos de prueba
 
-Base reconstruida con `npm run db:reset`, con los datos de volumen de la sección 2.5, sobre `develop` al 29/11 (hasta el PR #166) más los PR abiertos que se nombran.
+Base reconstruida con `npm run db:reset`, con los datos de volumen de la sección 2.5. Las pruebas automatizadas se corrieron el 3/12 sobre `develop` con todos los PR del sprint (hasta el #201). Cada prueba manual dice en su carpeta de evidencias contra qué versión se hizo.
 
 ### 4.2 Pruebas automatizadas
 
 | Suite | Resultado |
 |---|---|
-| Base de datos (`npm run db:test`) | 292 de 292 |
-| Servidor (`npm test`) | 536 de 536 |
-| Cliente | 136 de 136, más lint y build sin errores |
+| Base de datos (`npm run db:test`) | 305 de 305 |
+| Servidor (`npm test`) | 617 de 617, más 2 omitidas |
+| Cliente | 197 de 197, más lint y build sin errores |
 
 ### 4.3 Prueba de seguridad
 
@@ -178,7 +199,7 @@ Falló un caso: la contraseña incorrecta de un usuario válido no quedaba en la
 
 ### 4.4 Prueba de regresión
 
-Detalle y 18 capturas en `evidencias/regresion/`. El flujo completo de los sprints anteriores (importar el Excel, familias, productos, ingreso de mercancía, registro, carrito, pago rechazado y aprobado, factura, edición de un pedido pagado con crédito, en tránsito, «Recibí mi pedido», saldo a favor y la venta en los reportes) funcionó sin fallos. Encontró un problema: la pantalla de la bitácora no conoce los eventos de pagos y de auditores que guarda el servidor.
+Detalle y 18 capturas en `evidencias/regresion/`. El flujo completo de los sprints anteriores (importar el Excel, familias, productos, ingreso de mercancía, registro, carrito, pago rechazado y aprobado, factura, edición de un pedido pagado con crédito, en tránsito, «Recibí mi pedido», saldo a favor y la venta en los reportes) funcionó sin fallos. Encontró un problema: la pantalla de la bitácora no conocía los eventos de pagos y de auditores que guarda el servidor. Se corrigió con SCRUM-196 (PR #186), y las capturas de `evidencias/bitacora/` muestran esos eventos.
 
 ### 4.5 Verificación de totales contra SQL directo
 
@@ -350,12 +371,17 @@ Los productos descontinuados sí entran en el inventario, porque lo que queda de
 
 ### 4.8 Otras evidencias
 
+- Pruebas funcionales de cada reporte, con capturas de los filtros, el resultado, el gráfico, la exportación y los cruces entre reportes (SCRUM-207): `evidencias/reportes/`. Los hallazgos de esa prueba y su corrección (PR #197) están en `evidencias/reportes/hallazgos-resueltos/`.
+- Bitácora con las sesiones, los intentos fallidos, el bloqueo, los cobros y el catálogo: `evidencias/bitacora/`.
+- Perfil de auditor: `evidencias/auditor/`.
+- Confirmación de pagos (HU-32): `evidencias/confirmacion-de-pagos/`.
+- Montos al editar un pedido pagado (HU-31): `evidencias/montos-edicion-pedido/`.
+- Pedidos activos sin límite (PB-03): `evidencias/pedidos/pedidos-activos-sin-limite/`.
 - Recuperación de contraseña con una bandeja real: `evidencias/acceso/recuperacion-de-contrasena/`.
-- Pruebas funcionales de cada reporte (SCRUM-207): pendientes al 29/11.
 
 ## 5. Sprint Backlog del Sprint 3
 
-Va completo en el PDF, desde `sprint-backlog-sprint-3.md`: el resumen por épica con el estado al 29/11 y las 59 tareas con su responsable, prioridad, fecha límite, dependencias y estado.
+Va completo en el PDF, desde `sprint-backlog-sprint-3.md`: el resumen por épica con el estado al cierre y las 59 tareas con su responsable, prioridad, fecha límite, dependencias y estado.
 
 ## 6. Product Backlog actualizado
 
@@ -378,6 +404,7 @@ Va completa en el PDF desde `retrospectiva.md`.
 | PB-24, tablero de inicio | Los reportes cubren buena parte |
 | PB-28, texto de términos | El texto lo tiene que dar el cliente |
 | PB-32, carrito del administrador | Aporta poco; el administrador puede comprar con una cuenta de cliente |
+| SCRUM-229 y SCRUM-230, mejoras de HU-31 | Salieron el 2/12, después del congelamiento; HU-31 cumple sus criterios sin ellas (sección 2.7) |
 | PB-07 a PB-15 | Fuera del alcance desde el SRS |
 
 **Por confirmar con el cliente:** la cédula jurídica, la dirección y las tarifas reales; el correo del negocio para el formulario de contacto; los permisos del auditor; y si 2 unidades es un buen valor por defecto para la existencia mínima.
