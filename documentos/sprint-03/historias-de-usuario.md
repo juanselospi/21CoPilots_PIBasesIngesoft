@@ -1,10 +1,10 @@
 # Historias de usuario y criterios de aceptación del Sprint 3
 
-Estado al 29 de noviembre de 2026 (congelamiento) · Entrega: 3 de diciembre de 2026
+Estado al 3 de diciembre de 2026 (entrega)
 
-Estas son las historias del Sprint 3 con el mismo formato del Sprint 2: historia, épica, requerimientos, puntos, criterios en formato Gherkin, estado y evidencia. Los criterios salen de `product-backlog-sprint-3.md`. Esta sección pasa tal cual al documento del Sprint 3.
+Estas son las historias del Sprint 3 con el mismo formato del Sprint 2: historia, épica, requerimientos, puntos, criterios en formato Gherkin, estado y evidencia. Los criterios salen de `product-backlog-sprint-3.md`.
 
-El estado es el de `develop` al 29/11 más los PR abiertos que se nombran en cada fila. Varias tareas de otros integrantes están en revisión en Jira pero todavía no están en `develop`; esas cuentan como pendientes hasta que se integren. Si algo entra antes de la entrega, hay que actualizar la fila y el resumen.
+El estado es el de `develop` al 3/12, con todos los PR del sprint integrados (hasta el #201).
 
 Los reportes (HU-18 a HU-26) se actualizaron el 2/12 con la prueba funcional en el navegador (SCRUM-207), contra `develop` hasta el PR #184 más el PR #185 del reporte 10. Las capturas, los archivos exportados y los cruces entre reportes están en `evidencias/reportes/`.
 
@@ -36,7 +36,7 @@ De las 21 historias, 19 quedaron terminadas (84 de 102 puntos) y 2 parciales, ni
 | HU-29 - Historial y seguimiento de pedidos del cliente | 5 | Terminada | 3 de 3 | |
 | HU-30 - Perfil de auditor | 5 | Parcial | 5 de 5 | La confirmación del cliente (SCRUM-217) |
 | HU-31 - Montos claros al editar un pedido pagado | 3 | Terminada | 4 de 4 | |
-| HU-32 - Confirmar los pagos con SINPE, efectivo y contra entrega | 5 | Terminada | 5 de 5 | Integrar el PR de SCRUM-225 |
+| HU-32 - Confirmar los pagos con SINPE, efectivo y contra entrega | 5 | Terminada | 5 de 5 | |
 | HU-02 - Iniciar sesión con permisos por rol (cont.) | 5 | Terminada | 1 de 1 | |
 | HU-12 - Confirmar el pedido, pagar y facturar (cont.) | 13 | Parcial | 0 de 1 | SCRUM-172 y SCRUM-200 |
 | HU-06 - Búsqueda y filtrado de productos | 5 | Terminada | 1 de 1 | |
@@ -187,6 +187,8 @@ Como propietario del negocio, quiero darle a una persona una cuenta de auditor q
 
 Base en el PR #164 (migración 027), servidor en el PR #165 y panel del auditor en SCRUM-220. Los permisos siguen la propuesta de solo lectura de `matriz-permisos.md` § 5 mientras el cliente los confirma (SCRUM-217).
 
+El panel del auditor entró en el PR #190. Desde el PR #201, la sección «Configuración» del panel, donde el propietario administra los auditores, se llama «Cuentas y bitácora»; las capturas son de antes del cambio.
+
 | Criterio | Estado | Evidencia y notas |
 |---|---|---|
 | Dado que soy el propietario<br>Cuando creo una cuenta de auditor con nombre, correo y contraseña (con la misma política de contraseñas)<br>Entonces el auditor puede iniciar sesión, y la creación queda en la bitácora | Cumplido | Prueba «el propietario crea un auditor con la contraseña guardada como hash y queda en la bitácora», «la cuenta del auditor sigue la política de contraseñas y no repite un correo». Formulario en Configuración → Auditores (SCRUM-220). Capturas en `evidencias/auditor/`: `2-crear-auditor.png`, `3-auditor-creado.png` y el registro «Auditor creado» en `10-menu-de-la-cuenta.png`. |
@@ -200,6 +202,8 @@ Base en el PR #164 (migración 027), servidor en el PR #165 y panel del auditor 
 Como administrador, quiero ver cuánto se pagó, cuánto crédito se le da al cliente y cuánto falta por cobrar antes de agregar o quitar productos de un pedido ya pagado, para no equivocarme con el dinero del cliente. · EP-03 · Demo del Sprint 2 (10/11) · 3 puntos
 
 El servidor calcula todos los montos sin guardar nada (vista previa, PR #157) y los diálogos del panel los muestran antes de confirmar (SCRUM-222). Antes, el diálogo de quitar decía que lo cobrado quedaba como crédito sin decir cuánto (captura `regresion/11-quitar-linea-pagada.png`, PR #170). Cambiar la cantidad ahora también pasa por un diálogo. Capturas en `evidencias/montos-edicion-pedido/`.
+
+Al probarla salieron dos mejoras que quedaron en el backlog de Jira, fuera del sprint: registrar el cobro de la diferencia de un pedido ya pagado (SCRUM-229) y guardar en la línea el precio con impuesto que se cobró, para quitar un centavo de diferencia con algunos productos (SCRUM-230). No cambian los criterios de esta historia.
 
 | Criterio | Estado | Evidencia y notas |
 |---|---|---|
@@ -290,5 +294,3 @@ Como administrador, quiero que las existencias con que creo un producto queden e
 |---|---|---|
 | HU-30 | Confirmación de los permisos por el cliente | SCRUM-217 |
 | HU-12 | Datos fiscales del negocio | SCRUM-172 y SCRUM-200 |
-
-Cuando una de estas entre, hay que cambiar el estado del criterio, su evidencia y el resumen de arriba.

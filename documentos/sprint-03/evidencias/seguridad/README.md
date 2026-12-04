@@ -30,7 +30,7 @@ Contra `develop` hasta el PR #196, con `npm run db:reset`. **79 de 79 casos bien
 
 Las capturas de la bitácora con los intentos, el bloqueo, los cobros y los cambios del catálogo están en `../bitacora/`.
 
-## Lo que queda pendiente
+## Notas
 
 - **El cliente que escribe una ruta del panel en el navegador** termina en la tienda, porque la ruta del panel lo manda a `/`. No hay captura porque la pantalla no muestra la dirección; lo que lo protege de verdad es el 403 del servidor de la parte 1.
-- **Pantalla del auditor:** el auditor todavía no tiene panel (SCRUM-220), así que sus casos se probaron solo contra la API.
+- **Pantalla del auditor:** el 29/11 el auditor todavía no tenía panel, así que sus casos se probaron solo contra la API. El panel entró el 2/12 (PR #190, SCRUM-220); sus capturas están en `../auditor/`.

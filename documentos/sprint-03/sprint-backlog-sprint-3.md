@@ -2,7 +2,7 @@
 
 **Sprint:** 11 de noviembre - 4 de diciembre de 2026
 
-**Fecha:** 19 de noviembre de 2026 · **Actualizado:** 2 de diciembre de 2026 (las tareas de Jeferson que entraron después del congelamiento; el resumen por épica sigue al 29/11); 29 de noviembre de 2026 (estado de cada tarea al congelamiento; antes, el 27/11, épica E9 y cambios en SCRUM-194 y SCRUM-209 por el requerimiento extra del 26/11, y épica E10 por la retroalimentación de la demo del Sprint 2 del 10/11) · **Cargado en Jira:** 27 de noviembre de 2026, sprint «SCRUM Sprint 3» (SCRUM-160 a SCRUM-228)
+**Fecha:** 19 de noviembre de 2026 · **Actualizado:** 3 de diciembre de 2026, con el estado final de cada tarea · **Cargado en Jira:** 27 de noviembre de 2026, sprint «SCRUM Sprint 3» (SCRUM-160 a SCRUM-228)
 
 **Meta del sprint:** cerrar el proyecto. Que el administrador pueda analizar el negocio con los 5 reportes obligatorios y 4 electivos (con filtros, gráficos y exportación), que las ventas viejas no cambien aunque después se modifique o se borre un producto o una familia, que lo importante (inicios de sesión, pagos y cambios en el panel) quede en la bitácora y que todo el ciclo funcione junto sin romper nada de los sprints anteriores.
 
@@ -10,33 +10,40 @@ Lo manejamos igual que en los sprints anteriores: cada historia es una épica en
 
 El alcance sale del PDF del Sprint 3 ("Reportes de negocio y cierre del sistema"). Como el PDF pide terminar lo pendiente antes de meter cosas nuevas, también entran las historias que quedaron a medias en el Sprint 2 y unos pendientes pequeños del backlog.
 
-Las claves son las de Jira. Las épicas E1 a E10 son SCRUM-160 a SCRUM-169 (columna «Jira» del resumen) y las tareas son SCRUM-170 a SCRUM-228. Al cargarlo en Jira (27/11) agregamos tres tareas que se terminaron entre el 11 y el 19 de noviembre y no estaban en el backlog: SCRUM-226 (eliminar productos con historial, PR #151), SCRUM-227 (carrito del visitante, PR #149 y #150) y SCRUM-228 (validación de la tarjeta según su marca, PR #152 y #153). Esas tres y SCRUM-170, que es la entrega de la lección asincrónica, están terminadas; las demás están en "Por hacer".
+Las claves son las de Jira. Las épicas E1 a E10 son SCRUM-160 a SCRUM-169 (columna «Jira» del resumen) y las tareas son SCRUM-170 a SCRUM-228. Al cargarlo en Jira (27/11) agregamos tres tareas que se terminaron entre el 11 y el 19 de noviembre y no estaban en el backlog: SCRUM-226 (eliminar productos con historial, PR #151), SCRUM-227 (carrito del visitante, PR #149 y #150) y SCRUM-228 (validación de la tarjeta según su marca, PR #152 y #153). Esas tres y SCRUM-170, que es la entrega de la lección asincrónica, ya estaban terminadas cuando se cargó el sprint.
 
-## Estado al 29 de noviembre
+## Estado al cierre (3 de diciembre)
 
-El 29/11 se congelaron las funcionalidades. Cada tarea de la sección 3 tiene ahora su columna «Estado»:
+El 29/11 se congelaron las funcionalidades. Lo que estaba en revisión ese día entró a `develop` entre el 30/11 y el 2/12 (PR #167 a #200). Cada tarea de la sección 3 tiene su columna «Estado»:
 
-- **Terminada:** está en `develop`, o es una tarea de documentación entregada. Si todavía espera la revisión de su PR, se dice cuál.
-- **En revisión:** en Jira está en revisión, pero su código no está en `develop`.
-- **En curso** y **Por hacer:** como están en Jira.
+- **Terminada:** está en `develop`, o es una tarea de documentación entregada.
+- **En revisión**, **En curso** y **Por hacer:** lo que falta, con el motivo en la lista de abajo.
 
 Los puntos completos son los de las historias terminadas según `historias-de-usuario.md`. Una épica puede tener tareas terminadas y no sumar puntos, porque sus historias tienen criterios parciales o pendientes.
 
 | Épica | Historia | Pts | Pts completos | Tareas | Terminadas | Estado |
 |---|---|---|---|---|---|---|
-| E1 (SCRUM-160) | Fundaciones del Sprint 3 | - | - | 8 | 6 | En curso: falta la exportación (SCRUM-177) y los datos del cliente (SCRUM-172) |
-| E2 (SCRUM-161) | HU-27 Integridad histórica | 8 | 8 | 4 | 3 | Terminada: la base guarda los datos de la venta con un disparador, SCRUM-179 queda en revisión |
-| E3 (SCRUM-162) | HU-18 a HU-22 Reportes obligatorios | 26 | 5 | 7 | 3 | Parcial: HU-18 terminada y HU-22 parcial; los reportes 2, 3 y 4 no están en `develop` |
-| E4 (SCRUM-163) | HU-23 a HU-26 Reportes electivos | 16 | 5 | 5 | 2 | Parcial: HU-24 terminada (PR #168); faltan los reportes 7, 10 y 6 |
-| E5 (SCRUM-164) | HU-28 Logs de auditoría | 5 | 0 | 4 | 1 | Parcial: faltan los eventos de sesión, el resto de los pagos y los filtros |
-| E6 (SCRUM-165) | HU-02, HU-12, HU-06, PB-03, PB-04 y PB-33 | 29 | 10 | 8 | 4 | Parcial: HU-02 y HU-06 terminadas |
+| E1 (SCRUM-160) | Fundaciones del Sprint 3 | - | - | 8 | 7 | Falta que el cliente pase sus datos (SCRUM-172) |
+| E2 (SCRUM-161) | HU-27 Integridad histórica | 8 | 8 | 4 | 4 | Terminada |
+| E3 (SCRUM-162) | HU-18 a HU-22 Reportes obligatorios | 26 | 26 | 7 | 7 | Terminada |
+| E4 (SCRUM-163) | HU-23 a HU-26 Reportes electivos | 16 | 16 | 5 | 5 | Terminada |
+| E5 (SCRUM-164) | HU-28 Logs de auditoría | 5 | 5 | 4 | 4 | Terminada |
+| E6 (SCRUM-165) | HU-02, HU-12, HU-06, PB-03, PB-04 y PB-33 | 29 | 16 | 8 | 7 | Parcial: HU-12 espera los datos fiscales del cliente (SCRUM-200); lo demás está terminado |
 | E7 (SCRUM-166) | HU-29 Historial del cliente | 5 | 5 | 2 | 2 | Terminada |
-| E8 (SCRUM-167) | Cierre del Sprint 3 | - | - | 12 | 6 | En curso |
+| E8 (SCRUM-167) | Cierre del Sprint 3 | - | - | 12 | 9 | En curso: faltan SCRUM-206, SCRUM-214 y SCRUM-216 |
 | E9 (SCRUM-168) | HU-30 Perfil de auditor | 5 | 0 | 4 | 3 | Parcial: servidor y panel listos, falta la confirmación del cliente (SCRUM-217) |
-| E10 (SCRUM-169) | HU-31 y HU-32 | 8 | 0 | 5 | 3 | Parcial: el servidor está, faltan las pantallas |
-| | **Total** | **102** | **33** | **59** | **33** | |
+| E10 (SCRUM-169) | HU-31 y HU-32 | 8 | 8 | 5 | 5 | Terminada |
+| | **Total** | **102** | **84** | **59** | **53** | |
 
-Por integrante, de lo que está terminado: Juan 13 de 14, Joaquín 9 de 15, Jeferson 15 de 16 (al 2/12; la que falta es SCRUM-206, que espera que otro integrante pruebe la guía) y Agustín 3 de 14. Lo que sigue en revisión, en curso o por hacer se puede terminar hasta la entrega del 3/12; si entra, hay que actualizar su fila, el resumen de arriba y `historias-de-usuario.md`.
+Por integrante: Juan 12 de 14, Joaquín 12 de 15, Jeferson 15 de 16 y Agustín 14 de 14. Lo que falta:
+
+- SCRUM-172 y SCRUM-200: el cliente todavía no pasa la cédula jurídica, la dirección y las tarifas reales del negocio, ni el correo para el formulario de contacto. La factura sigue con «POR DEFINIR» y el envío con montos de prueba.
+- SCRUM-217: el cliente todavía no confirma los permisos del auditor. Se implementó la propuesta de solo lectura.
+- SCRUM-206: la guía de instalación está en `develop` (PR #182), pero falta que otro integrante la pruebe desde cero.
+- SCRUM-214: la sección 4 de la retrospectiva, con lo que dijo cada integrante.
+- SCRUM-216: cerrar las épicas en Jira al cerrar el sprint, el 4/12.
+
+Después del congelamiento también entró el PR #201, que no tiene tarea en Jira: la dirección del cliente y del pedido en cuatro partes (provincia, cantón, distrito y dirección exacta, migración 030), los mensajes del sistema en «usted» y el nombre «Cuentas y bitácora» para la sección del panel que antes se llamaba «Configuración».
 
 ## 1. Resumen por historia
 
@@ -62,7 +69,7 @@ La épica E10 junta dos observaciones de la demo del Sprint 2 (10/11) que no se 
 
 ## 2. Prioridades y fechas clave
 
-Must = lo pidel PDF del Sprint 3 o algo que lo pide depende de eso. Should = lo pidió el cliente o el profe, pero el sprint se puede aprobar sin eso. Could = si sobra tiempo.
+Must = lo pide el PDF del Sprint 3 o algo que lo pide depende de eso. Should = lo pidió el cliente o el profe, pero el sprint se puede aprobar sin eso. Could = si sobra tiempo.
 
 Las fechas aplican lo que acordamos en la retrospectiva del Sprint 2: decidir el modelo al inicio, pedirle los datos al cliente desde el principio, integrar a mitad del sprint y respetar el congelamiento. La entrega sugerida es el jueves 3 de diciembre y el sprint cierra el viernes 4.
 
@@ -105,7 +112,7 @@ Las tareas van ordenadas por fecha límite dentro de cada épica. "Depende de" i
 | SCRUM-174 | [BD] Vista base de las líneas de venta (datos al momento de la venta, estado vigente, sin pedidos cancelados) e índices por fecha para los reportes | Joaquín Rodríguez | Must | 23 nov | SCRUM-178 | Terminada |
 | SCRUM-175 | [BE] Módulo de reportes en el servidor: rutas solo para administradores, rango de fechas obligatorio, filtros por familia, producto y cliente, y respuesta vacía con mensaje | Jeferson Marín | Must | 23 nov | - | Terminada |
 | SCRUM-176 | [FE] Pantalla "Reportes" del panel: menú de reportes, filtros, tabla con formato de moneda y totales, mensaje cuando no hay datos y componente de gráficos (barras, líneas y pastel) | Agustín Soto | Must | 25 nov | SCRUM-175 | Terminada |
-| SCRUM-177 | [BE+FE] Exportar cada reporte a CSV y a Excel con los mismos datos de la pantalla | Agustín Soto | Must | 27 nov | SCRUM-176 | En curso |
+| SCRUM-177 | [BE+FE] Exportar cada reporte a CSV y a Excel con los mismos datos de la pantalla | Agustín Soto | Must | 27 nov | SCRUM-176 | Terminada (PR #183) |
 
 ### E2 (SCRUM-161) - HU-27 Integridad histórica de las ventas
 
@@ -127,7 +134,7 @@ El detalle de cada reporte (columnas, filtros, gráfico, fuente y cómo se verif
 | SCRUM-183 | [BE] Reporte 3, margen por familia y por producto: venta, costo, utilidad y margen obtenido frente al margen configurado (HU-20) | Jeferson Marín | Must | 25 nov | SCRUM-174, SCRUM-179 | Terminada (PR #176) |
 | SCRUM-184 | [BE] Reporte 4, ventas por período: por día, semana o mes, con la variación respecto al período anterior (HU-21) | Jeferson Marín | Must | 25 nov | SCRUM-174, SCRUM-175 | Terminada (PR #177) |
 | SCRUM-185 | [BE] Reporte 5, matriz cliente x familia con totales por fila y por columna (HU-22) | Joaquín Rodríguez | Must | 25 nov | SCRUM-174, SCRUM-175 | Terminada |
-| SCRUM-186 | [FE] Pantallas de los reportes 1, 2 y 3 con sus gráficos (barras del Top N, pastel de familias y barras de margen) | Agustín Soto | Must | 26 nov | SCRUM-176, SCRUM-181 a SCRUM-183 | Por hacer |
+| SCRUM-186 | [FE] Pantallas de los reportes 1, 2 y 3 con sus gráficos (barras del Top N, pastel de familias y barras de margen) | Agustín Soto | Must | 26 nov | SCRUM-176, SCRUM-181 a SCRUM-183 | Terminada (PR #184) |
 | SCRUM-187 | [FE] Pantallas de los reportes 4 y 5: gráfico de líneas por período y tabla cruzada | Juan Loaiza | Must | 26 nov | SCRUM-176, SCRUM-184, SCRUM-185 | Terminada (PR #167) |
 
 ### E4 (SCRUM-163) - HU-23 a HU-26 Reportes electivos
@@ -137,9 +144,9 @@ El PDF pide al menos 3. Elegimos los reportes 7, 8 y 10 porque el modelo ya tien
 | Clave | Tarea | Responsable | Prio. | Límite | Depende de | Estado |
 |---|---|---|---|---|---|---|
 | SCRUM-188 | [BD] Migración 025: existencia mínima por producto, que reemplaza el umbral fijo de 2 unidades en las alertas | Joaquín Rodríguez | Must | 22 nov | SCRUM-171 | Terminada |
-| SCRUM-189 | [BE+FE] Reporte 7, inventario valorizado (existencias x costo por producto y por familia) y productos por debajo de su existencia mínima (HU-23) | Joaquín Rodríguez | Must | 28 nov | SCRUM-176, SCRUM-188 | En curso |
+| SCRUM-189 | [BE+FE] Reporte 7, inventario valorizado (existencias x costo por producto y por familia) y productos por debajo de su existencia mínima (HU-23) | Joaquín Rodríguez | Must | 28 nov | SCRUM-176, SCRUM-188 | Terminada (PR #195) |
 | SCRUM-190 | [BE+FE] Reporte 8, pedidos por estado: cantidad, monto y tiempo promedio entre estados (HU-24) | Juan Loaiza | Must | 28 nov | SCRUM-176 | Terminada (PR #168) |
-| SCRUM-191 | [BE+FE] Reporte 10, bitácora de modificaciones de pedidos: quién, cuándo y qué cambió (HU-25) | Agustín Soto | Must | 28 nov | SCRUM-176 | Por hacer |
+| SCRUM-191 | [BE+FE] Reporte 10, bitácora de modificaciones de pedidos: quién, cuándo y qué cambió (HU-25) | Agustín Soto | Must | 28 nov | SCRUM-176 | Terminada (PR #185) |
 | SCRUM-192 | [BE+FE] Reporte 6, productos más vendidos (Top 10 por unidades y por monto) y productos activos sin ventas en los últimos X días (HU-26) | Jeferson Marín | Could | 29 nov | SCRUM-176 | Terminada (PR #178) |
 
 ### E5 (SCRUM-164) - HU-28 Logs de auditoría
@@ -149,7 +156,7 @@ El PDF pide al menos 3. Elegimos los reportes 7, 8 y 10 porque el modelo ya tien
 | SCRUM-193 | [BD] Migración 026: bitácora con identificador propio, correo opcional (para registrar intentos con correos que no existen) y categoría del evento | Joaquín Rodríguez | Must | 22 nov | SCRUM-171 | Terminada |
 | SCRUM-194 | [BE] Registrar en la bitácora el inicio y el cierre de sesión, los intentos fallidos y los bloqueos. Desde el 26/11 es requisito explícito que **el intento con un usuario válido y la contraseña incorrecta quede auditado**, con el motivo «contraseña incorrecta» y separado de los correos sin cuenta. El registro no espera a la base antes de responder, para que la respuesta tarde lo mismo exista o no la cuenta, y nunca guarda la contraseña escrita | Jeferson Marín | Must | 26 nov | SCRUM-193 | Terminada (PR #179) |
 | SCRUM-195 | [BE] Registrar los pagos (aprobado, rechazado, contra entrega y con crédito), las facturas emitidas y las funciones de administración que todavía no se registran | Jeferson Marín | Must | 27 nov | SCRUM-193 | Terminada (PR #180) |
-| SCRUM-196 | [FE] Consulta de la bitácora con filtros por categoría, usuario y rango de fechas | Agustín Soto | Must | 28 nov | SCRUM-193 | Por hacer |
+| SCRUM-196 | [FE] Consulta de la bitácora con filtros por categoría, usuario y rango de fechas | Agustín Soto | Must | 28 nov | SCRUM-193 | Terminada (PR #186) |
 
 ### E6 (SCRUM-165) - Pendientes de los sprints anteriores
 
@@ -157,10 +164,10 @@ El PDF pide al menos 3. Elegimos los reportes 7, 8 y 10 porque el modelo ya tien
 |---|---|---|---|---|---|---|
 | SCRUM-197 | [BE] Correo de recuperación con la cuenta del equipo: prueba con una bandeja real y capturas (HU-02, continúa SCRUM-157) | Jeferson Marín | Must | 21 nov | - | Terminada |
 | SCRUM-198 | [BE+FE] Buscar en la tienda por código o SKU exacto (HU-06, RF-10) | Juan Loaiza | Should | 22 nov | - | Terminada |
-| SCRUM-199 | [BE] Existencias iniciales de un producto nuevo como movimiento del historial de inventario (PB-33) | Agustín Soto | Should | 24 nov | - | Por hacer |
+| SCRUM-199 | [BE] Existencias iniciales de un producto nuevo como movimiento del historial de inventario (PB-33) | Agustín Soto | Should | 24 nov | - | Terminada (PR #187) |
 | SCRUM-200 | [BD] Cargar la cédula jurídica, la dirección y las tarifas reales de envío del negocio (HU-12, PB-26, PB-27) | Joaquín Rodríguez | Must | 27 nov | SCRUM-172 (datos del cliente) | Por hacer |
-| SCRUM-201 | [BE+FE] Formulario de contacto en la tienda que llega al correo del negocio (PB-04, RF-56) | Agustín Soto | Should | 27 nov | SCRUM-172, SCRUM-197 | Por hacer |
-| SCRUM-202 | [Docs] Verificar los pedidos activos sin límite: cinco pedidos seguidos del mismo cliente sin rechazo (PB-03, RF-29) | Agustín Soto | Should | 27 nov | - | Por hacer |
+| SCRUM-201 | [BE+FE] Formulario de contacto en la tienda que llega al correo del negocio (PB-04, RF-56) | Agustín Soto | Should | 27 nov | SCRUM-172, SCRUM-197 | Terminada (PR #188) |
+| SCRUM-202 | [Docs] Verificar los pedidos activos sin límite: cinco pedidos seguidos del mismo cliente sin rechazo (PB-03, RF-29) | Agustín Soto | Should | 27 nov | - | Terminada (PR #189) |
 | SCRUM-227 | [FE] Carrito del visitante: aviso de que necesita iniciar sesión y agregar al entrar lo que eligió antes (HU-10, PR #149 y #150). **Terminada** el 11/11 | Jeferson Marín | Should | 11 nov | - | Terminada |
 | SCRUM-228 | [FE] Validar la tarjeta según su marca en el checkout y mostrar el número en grupos de 4 (HU-12, PR #152 y #153). **Terminada** el 11/11 | Jeferson Marín | Should | 11 nov | - | Terminada |
 
@@ -175,16 +182,16 @@ El PDF pide al menos 3. Elegimos los reportes 7, 8 y 10 porque el modelo ya tien
 
 | Clave | Tarea | Responsable | Prio. | Límite | Depende de | Estado |
 |---|---|---|---|---|---|---|
-| SCRUM-205 | [BD] Diagrama ER final, DDL final (`schema.sql`) y scripts de las vistas y funciones de los reportes; `modelo-datos.md` con los cambios del Sprint 3 y su justificación | Joaquín Rodríguez | Must | 30 nov | SCRUM-178, SCRUM-188, SCRUM-193 | En curso |
-| SCRUM-206 | [Docs] Guía para instalar y ejecutar el sistema desde el repositorio y los scripts (README y `database/guia.md`) | Jeferson Marín | Must | 30 nov | - | En revisión |
-| SCRUM-207 | [Docs] Pruebas funcionales de cada reporte con capturas de los filtros, el resultado, el gráfico y la exportación | Agustín Soto | Must | 1 dic | - | Por hacer |
-| SCRUM-208 | [Docs] Verificación de totales contra consultas SQL directas (reportes 2 y 3) y prueba de integridad histórica, con ambas salidas | Joaquín Rodríguez | Must | 1 dic | SCRUM-173 | En curso |
+| SCRUM-205 | [BD] Diagrama ER final, DDL final (`schema.sql`) y scripts de las vistas y funciones de los reportes; `modelo-datos.md` con los cambios del Sprint 3 y su justificación | Joaquín Rodríguez | Must | 30 nov | SCRUM-178, SCRUM-188, SCRUM-193 | Terminada (PR #200) |
+| SCRUM-206 | [Docs] Guía para instalar y ejecutar el sistema desde el repositorio y los scripts (README y `database/guia.md`) | Jeferson Marín | Must | 30 nov | - | En revisión (PR #182, falta que otro integrante pruebe la guía) |
+| SCRUM-207 | [Docs] Pruebas funcionales de cada reporte con capturas de los filtros, el resultado, el gráfico y la exportación | Agustín Soto | Must | 1 dic | - | Terminada (PR #193) |
+| SCRUM-208 | [Docs] Verificación de totales contra consultas SQL directas (reportes 2 y 3) y prueba de integridad histórica, con ambas salidas | Joaquín Rodríguez | Must | 1 dic | SCRUM-173 | Terminada (PR #195) |
 | SCRUM-209 | [Docs] Prueba de seguridad (un cliente no entra a los reportes; el auditor recibe 403 en todo lo que cambia datos; una contraseña fallida de un usuario válido aparece en la bitácora) y prueba de regresión del flujo completo de los sprints anteriores | Juan Loaiza | Must | 1 dic | SCRUM-194, SCRUM-219 | Terminada (PR #170) |
-| SCRUM-210 | [Docs] Manual breve de usuario del módulo de reportes: cómo acceder, filtrar, interpretar y exportar cada reporte | Agustín Soto | Must | 1 dic | - | Por hacer |
+| SCRUM-210 | [Docs] Manual breve de usuario del módulo de reportes: cómo acceder, filtrar, interpretar y exportar cada reporte | Agustín Soto | Must | 1 dic | - | Terminada (PR #194) |
 | SCRUM-211 | [Docs] Demo interna (1 de diciembre) y guion de la demo final: el administrador gestiona productos y familias, un cliente compra y el administrador ve esa venta en los reportes | Juan Loaiza | Must | 1 dic | - | Terminada (PR #169) |
 | SCRUM-212 | [Docs] Historias de usuario y criterios de aceptación de cada reporte con su estado | Juan Loaiza | Must | 2 dic | SCRUM-207 | Terminada (PR #171) |
 | SCRUM-213 | [Docs] Sprint Backlog, Product Backlog final y matriz de trazabilidad al cierre | Juan Loaiza | Must | 2 dic | - | Terminada |
-| SCRUM-214 | [Docs] Retrospectiva final del proyecto | Juan Loaiza | Must | 2 dic | - | Terminada |
+| SCRUM-214 | [Docs] Retrospectiva final del proyecto | Juan Loaiza | Must | 2 dic | - | En curso: falta la sección 4 |
 | SCRUM-215 | [Docs] Documento del Sprint 3: lo implementado, reportes elegidos y su justificación, estrategia de integridad histórica, cambios frente al Sprint 2, evidencias, backlogs, historias y retrospectiva | Juan Loaiza | Must | 2 dic | SCRUM-205 a SCRUM-214 | Terminada |
 | SCRUM-216 | [Docs] Jira al día: cerrar las épicas del Sprint 2 y las del Sprint 3 cuando terminan sus historias | Juan Loaiza | Must | 4 dic | - | Por hacer |
 
@@ -194,10 +201,10 @@ Requerimiento extra del 26/11. El auditor es un tercer perfil de solo lectura: r
 
 | Clave | Tarea | Responsable | Prio. | Límite | Depende de | Estado |
 |---|---|---|---|---|---|---|
-| SCRUM-217 | [Docs] Confirmar con el cliente qué puede ver el auditor y quién crea su cuenta; actualizar `matriz-permisos.md` con la columna del auditor y anotar la decisión en `cambios-siguiente-sprint.md` | Joaquín Rodríguez | Must | 27 nov | - | En curso |
+| SCRUM-217 | [Docs] Confirmar con el cliente qué puede ver el auditor y quién crea su cuenta; actualizar `matriz-permisos.md` con la columna del auditor y anotar la decisión en `cambios-siguiente-sprint.md` | Joaquín Rodríguez | Must | 27 nov | - | Por hacer |
 | SCRUM-218 | [BD] Migración 027: especialización `admin.auditor` (correo, activo, quién la creó), con prueba SQL de que una cuenta de auditor no puede registrar movimientos de inventario ni tener carrito | Joaquín Rodríguez | Must | 28 nov | SCRUM-193, SCRUM-217 | Terminada |
 | SCRUM-219 | [BE] Rol `auditor` en la sesión y en `exigirRol`; la bitácora y los reportes aceptan administrador o auditor, y todo lo que cambia datos sigue siendo solo del administrador; el propietario crea, lista y desactiva cuentas de auditor; pruebas de 401 y 403 por ruta | Jeferson Marín | Must | 29 nov | SCRUM-218 | Terminada |
-| SCRUM-220 | [FE] Panel del auditor de solo lectura (bitácora y reportes, sin botones de acciones) y su ruta protegida; en Configuración, el propietario crea la cuenta del auditor | Agustín Soto | Must | 30 nov | SCRUM-219, SCRUM-196 | Terminada |
+| SCRUM-220 | [FE] Panel del auditor de solo lectura (bitácora y reportes, sin botones de acciones) y su ruta protegida; en Configuración, el propietario crea la cuenta del auditor | Agustín Soto | Must | 30 nov | SCRUM-219, SCRUM-196 | Terminada (PR #190) |
 
 ### E10 (SCRUM-169) - HU-31 y HU-32 Retroalimentación de la demo del Sprint 2
 
@@ -206,10 +213,12 @@ Observaciones del 10/11 sobre lo que ya estaba hecho. No cambian el modelo de pe
 | Clave | Tarea | Responsable | Prio. | Límite | Depende de | Estado |
 |---|---|---|---|---|---|---|
 | SCRUM-221 | [BE] Vista previa de un cambio a un pedido sin guardarlo: total actual y nuevo, monto pagado, crédito que se daría y diferencia por cobrar, con la misma regla de créditos que ya se aplica al guardar (PR #135); la respuesta del cambio guardado trae los mismos montos (HU-31) | Juan Loaiza | Should | 29 nov | - | Terminada |
-| SCRUM-222 | [FE] Los diálogos de agregar, quitar, cambiar la cantidad y reemplazar muestran esos montos antes de confirmar; el aviso de éxito y el detalle del pedido muestran «pagado», «crédito otorgado» y «por cobrar» (HU-31) | Agustín Soto | Should | 30 nov | SCRUM-221 | Por hacer |
+| SCRUM-222 | [FE] Los diálogos de agregar, quitar, cambiar la cantidad y reemplazar muestran esos montos antes de confirmar; el aviso de éxito y el detalle del pedido muestran «pagado», «crédito otorgado» y «por cobrar» (HU-31) | Agustín Soto | Should | 30 nov | SCRUM-221 | Terminada (PR #191) |
 | SCRUM-223 | [BD] Migración 028: en `pagos.pago`, el número de comprobante, quién confirmó o rechazó el pago, cuándo y el motivo del rechazo; con prueba SQL de que un pago aprobado no vuelve a pendiente (HU-32) | Jeferson Marín | Should | 28 nov | - | Terminada |
 | SCRUM-224 | [BE] SINPE Móvil en la tienda queda «pendiente» con su comprobante hasta que un administrador lo confirma o lo rechaza; «Pago recibido» para contra entrega y efectivo; la factura se emite al confirmar; todo queda en la bitácora; filtro de pago por confirmar en el listado del panel (HU-32) | Jeferson Marín | Should | 29 nov | SCRUM-223 | Terminada |
-| SCRUM-225 | [FE] El checkout pide el número de comprobante de SINPE y muestra «pago por confirmar»; «Mis pedidos» muestra el estado del pago; en el detalle del pedido del panel, botones «Confirmar pago», «Rechazar pago» y «Pago recibido» con confirmación (HU-32) | Agustín Soto | Should | 30 nov | SCRUM-224 | Por hacer |
+| SCRUM-225 | [FE] El checkout pide el número de comprobante de SINPE y muestra «pago por confirmar»; «Mis pedidos» muestra el estado del pago; en el detalle del pedido del panel, botones «Confirmar pago», «Rechazar pago» y «Pago recibido» con confirmación (HU-32) | Agustín Soto | Should | 30 nov | SCRUM-224 | Terminada (PR #196) |
+
+El 2/12, al probar HU-31, salieron dos mejoras que quedaron en el backlog de Jira, fuera de este sprint: SCRUM-229 (registrar el cobro de la diferencia de un pedido ya pagado, porque hoy el panel muestra lo que falta cobrar pero no deja anotar que se cobró) y SCRUM-230 (guardar en la línea el precio con impuesto que se cobró, para quitar la diferencia de un centavo entre el checkout y la edición). HU-31 cumple sus criterios sin ellas.
 
 ## 4. Riesgos del sprint
 
